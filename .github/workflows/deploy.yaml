@@ -32,19 +32,11 @@ jobs:
       - name: Setup Pages
         uses: actions/configure-pages@v5
 
-      # work-in-progress mode: publish only the front page, the feed (/feed) and its admin page (/post),
-      # so the other sections (main/, about/, app/, clock/, misc/) stay in the repo but aren't on the site
-      - name: Collect front page and feed
-        run: |
-          mkdir -p _site/images
-          cp src/index.html src/style.css src/script.js _site/
-          cp -r src/fonts src/feed src/post _site/
-          cp src/images/favicon.png src/images/mc-cat.png src/images/mc-cat.jpg src/images/kirby-sprite.png src/images/dark.png _site/images/
-
+      # the whole site: everything in src/
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: _site
+          path: src
 
       - name: Deploy to GitHub Pages
         id: deployment
