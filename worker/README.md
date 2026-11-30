@@ -1,0 +1,51 @@
+# feed api (Cloudflare Worker)
+
+The backend for `/feed` and `/post`. It stores the media files in R2, keeps moments in D1, and
+checks the admin token on uploads. Everything is set up in the Cloudflare dashboard, so you don't need
+to install anything.
+
+Free tier limits: 10 GB of R2 storage, 100k Worker requests a day, and 5 GB of D1. A personal feed
+stays well inside all of them.
+
+## 1. Account and storage
+1. Make a free account at <https://dash.cloudflare.com>.
+2. **R2 Object Storage** → enable R2. It asks for a card even on the free plan; you're only charged
+   if you go past 10 GB. Then **Create bucket** → name it `feed-media` → create.
+3. **Storage & Databases → D1 SQL Database** → **Create** → name it `feed` → create.
+   Open it → **Console** → paste everything in [`schema.sql`](schema.sql) → **Execute**.
+
+## 2. The Worker
+1. **Compute (Workers) → Workers & Pages → Create → Worker** → start from "Hello World".
+   Name it `feed-api` → **Deploy**.
+2. **Edit code** → delete everything → paste the whole of [`worker.js`](worker.js) → **Deploy**.
+3. In the Worker, open **Settings → Bindings** and add:
+   - **R2 bucket**: variable name `MEDIA`, bucket `feed-media`
+   - **D1 database**: variable name `DB`, database `feed`
+4. **Settings → Variables and Secrets**, and add:
+   - **Secret** `ADMIN_TOKEN`: a long random password. To make one, run this in PowerShell:
+     `-join ((48..57)+(97..122) | Get-Random -Count 40 | % {[char]$_})`
+     Save it in your password manager. It's the only thing that lets someone post as you.
+   - **Text** `ALLOWED_ORIGINS`: `https://apalmeirim.github.io`
+5. Deploy again if the dashboard asks you to.
+
+Check it worked: open `https://feed-api.<your-subdomain>.workers.dev/feed`. You should see
+`{"moments":[]}`.
+
+## 3. Connect the site
+1. In [`src/feed/config.js`](../src/feed/config.js), set `api` to the Worker's address
+   (no trailing slash), then commit and push.
+2. On your phone, open `https://apalmeirim.github.io/post/` → ⚙ → paste the api address and the token →
+   **test** → **save**. The token is stored only on that phone.
+3. Add it to your home screen. On iPhone: Share → *Add to Home Screen*. On Android: ⋮ → *Add to Home screen*.
+
+## Updating an existing setup
+When `worker.js` changes, paste it into **Edit code** again and **Deploy**.
+If your database was created before the "blurred cover background" option, run this once in the D1 console:
+`ALTER TABLE moments ADD COLUMN backdrop INTEGER NOT NULL DEFAULT 0;`
+
+## Video tips
+- On iPhone, go to **Settings → Camera → Formats → Most Compatible**. Without it, videos are recorded in
+  HEVC, which plays in Safari but not in most Chrome and Android browsers.
+- Uploads are capped at 95 MB, which is about 1 minute of 1080p. Record at 1080p rather than 4K.
+- Videos aren't compressed on the phone. Photos are: they're resized to 2048px WebP or JPEG, and
+  location data is removed.
