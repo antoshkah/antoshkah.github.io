@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <script>try{if(sessionStorage.getItem("site-fade-in")==="1"){sessionStorage.removeItem("site-fade-in");document.documentElement.classList.add("page-enter")}}catch(e){}</script>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>feed</title>
+    <link rel="icon" type="image/png" href="../images/favicon.png" />
+    <link rel="stylesheet" href="../style.css" />
+    <link rel="stylesheet" href="feed.css" />
+  </head>
+  <body>
+    <main>
+      <div class="fd-page">
+        <p class="fd-note" id="feed-note" hidden></p>
+        <div id="feed"></div>
+      </div>
+      <div class="page-footer" style="justify-content: center; padding: 2rem 0">
+        <a class="icon-button" href="../" aria-label="back">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+        </a>
+        <button class="icon-button site-theme-toggle" id="site-theme-toggle" type="button" aria-label="switch to dark mode">
+          <span class="site-theme-toggle-icon" aria-hidden="true"></span>
+        </button>
+      </div>
+    </main>
+    <script src="config.js"></script>
+    <script src="feed.js"></script>
+    <script>
+      (async function () {
+        const root = document.getElementById("feed");
+        const note = document.getElementById("feed-note");
+        const api = (window.FEED_CONFIG.api || "").replace(/\/+$/, "");
+
+        function showDemo(why) {
+          note.innerHTML = why + ' · open <a href="../post/">/post</a> to preview your own photos and videos';
+          note.hidden = false;
+          Feed.mount(root, Feed.demoData());
+        }
+
+        if (!api) return showDemo("demo moments: no feed api set in config.js yet");
+        try {
+          const res = await fetch(api + "/feed");
+          if (!res.ok) throw new Error(res.status);
+          Feed.mount(root, await res.json());
+        } catch (e) {
+          showDemo("couldn't reach the feed api (" + e.message + "), showing demo moments");
+        }
+      })();
+    </script>
+    <script src="../script.js"></script>
+  </body>
+</html>
