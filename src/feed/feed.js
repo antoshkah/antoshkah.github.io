@@ -42,6 +42,18 @@
     );
   }
 
+  // while a moment (or the photo viewer) is open, the feed underneath stays put instead of scrolling along
+  let locks = 0;
+  function lockScroll() {
+    if (locks++ === 0) document.documentElement.classList.add("fd-locked");
+  }
+  function unlockScroll() {
+    if (--locks <= 0) {
+      locks = 0;
+      document.documentElement.classList.remove("fd-locked");
+    }
+  }
+
   function iconButton(cls, name, label) {
     const b = el("button", "fd-btn " + cls, { type: "button", "aria-label": label, title: label });
     b.innerHTML = iconSvg(name);
@@ -192,7 +204,9 @@
     dlg.addEventListener("close", () => {
       track.querySelectorAll("video").forEach((v) => v.pause());
       dlg.remove();
+      unlockScroll();
     });
+    lockScroll();
     dlg.showModal();
     requestAnimationFrame(() => goTo(start, false));
   }
@@ -217,10 +231,20 @@
       if (m.backdrop) backdropImg.src = thumbOf(m.cover);
       else backdropImg.removeAttribute("src");
 
-      const hero = cover(m, { eager: true, heading: true });
-      hero.classList.add("mo-hero");
-      hero.addEventListener("click", () => openLightbox(m.media, 0, m.title));
-      page.appendChild(hero);
+      // with the blurred background on, the cover is only the background: the page starts with the title.
+      // otherwise the cover sits at the top with the title over it
+      const viewable = m.backdrop ? m.photos : m.media; // what the full screen viewer swipes through
+      const offset = m.backdrop ? 0 : 1; // where the other photos start in it
+      if (m.backdrop) {
+        const head = el("header", "mo-plain-head");
+        head.appendChild(text("h1", "mo-plain-title", m.title || "untitled"));
+        page.appendChild(head);
+      } else {
+        const hero = cover(m, { eager: true, heading: true });
+        hero.classList.add("mo-hero");
+        hero.addEventListener("click", () => openLightbox(m.media, 0, m.title));
+        page.appendChild(hero);
+      }
 
       const body = el("div", "mo-body");
       const meta = el("p", "mo-meta");
@@ -251,27 +275,11 @@
             badge.innerHTML = iconSvg("play");
             b.appendChild(badge);
           }
-          b.addEventListener("click", () => openLightbox(m.media, k + 1, m.title));
+          b.addEventListener("click", () => openLightbox(viewable, k + offset, m.title));
           gallery.appendChild(b);
         });
         body.appendChild(gallery);
       }
-
-      // older / newer
-      const i = list.indexOf(m);
-      const nav = el("nav", "mo-nav");
-      const link = (target, label, cls) => {
-        const b = el("button", "mo-nav-btn " + cls, { type: "button" });
-        b.append(text("span", "mo-nav-dir", label), text("span", "mo-nav-title", target.title || "untitled"));
-        b.addEventListener("click", () => {
-          show(target);
-          if (ctx.onShow) ctx.onShow(target);
-        });
-        return b;
-      };
-      nav.append(i > 0 ? link(list[i - 1], "← newer", "is-newer") : el("span"));
-      nav.append(i >= 0 && i < list.length - 1 ? link(list[i + 1], "older →", "is-older") : el("span"));
-      if (list.length > 1) body.appendChild(nav);
 
       // back to the feed: the site's usual back arrow, at the bottom
       const back = el("button", "icon-button mo-back", { type: "button", "aria-label": "back to feed", title: "back to feed" });
@@ -286,11 +294,16 @@
     dlg.addEventListener("close", () => {
       dlg.querySelectorAll("video").forEach((v) => v.pause());
       dlg.remove();
+      unlockScroll();
       if (ctx.onClose) ctx.onClose();
     });
 
     show(moment);
+    lockScroll();
     dlg.showModal();
+    // start focus on the page itself, not its first link (which would show the location underlined)
+    page.tabIndex = -1;
+    page.focus({ preventScroll: true });
     return dlg;
   }
 

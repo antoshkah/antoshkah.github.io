@@ -1,6 +1,12 @@
 /* feed: moments as 16:9 covers with the title on top, a page per moment, a full screen photo viewer. see feed.js.
    uses the site's --bg / --text, so it follows light and dark mode */
 
+/* while a moment or the photo viewer is open, the feed underneath doesn't scroll */
+html.fd-locked,
+html.fd-locked body {
+  overflow: hidden;
+}
+
 .fd-page {
   width: min(100%, 52rem);
   margin: 0 auto;
@@ -200,6 +206,8 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   padding: 0;
   border: 0;
   overflow-y: auto;
+  overscroll-behavior: contain; /* reaching the top or bottom doesn't hand the scroll to the page behind */
+  -webkit-overflow-scrolling: touch;
   background: var(--bg);
   color: var(--text);
   font: inherit;
@@ -221,6 +229,10 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   inset: 0;
   overflow: hidden;
   pointer-events: none;
+  /* its own layer: the blur is drawn once, not again on every scroll step */
+  transform: translateZ(0);
+  will-change: transform;
+  contain: strict;
 }
 
 .mo-view.has-backdrop .mo-backdrop {
@@ -247,13 +259,28 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   position: relative;
 }
 
-.mo-view.has-backdrop .mo-nav {
-  border-top-color: color-mix(in srgb, var(--text) 30%, transparent);
+/* with the blurred background, the cover isn't repeated at the top: the page opens with the title */
+.mo-plain-head {
+  width: min(100%, 42rem);
+  margin: 0 auto;
+  padding: clamp(3.5rem, 12vh, 7rem) 1.25rem 0;
+}
+
+.mo-plain-title {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3.5rem);
+  font-weight: 700;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
 }
 
 .mo-page {
   width: min(100%, 64rem);
   margin: 0 auto;
+}
+
+.mo-page:focus {
+  outline: none;
 }
 
 .mo-hero {
@@ -359,53 +386,6 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   height: 1rem;
 }
 
-.mo-nav {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  margin-top: 3rem;
-  padding-top: 1.5rem;
-  border-top: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
-}
-
-.mo-nav-btn {
-  display: grid;
-  gap: 0.2rem;
-  min-width: 0;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.mo-nav-btn.is-older {
-  text-align: right;
-}
-
-.mo-nav-dir {
-  font-size: 0.72rem;
-  opacity: 0.6;
-}
-
-.mo-nav-title {
-  overflow: hidden;
-  font-size: 0.88rem;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.mo-nav-btn:hover .mo-nav-title,
-.mo-nav-btn:focus-visible .mo-nav-title {
-  text-decoration: underline;
-}
-
-.mo-nav-btn:focus-visible {
-  outline: none;
-}
-
 /* ---------- full screen photo viewer ---------- */
 .lb {
   width: 100%;
@@ -430,6 +410,7 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   width: 100%;
   height: 100%;
   overflow-x: auto;
+  overscroll-behavior: contain;
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
 }
