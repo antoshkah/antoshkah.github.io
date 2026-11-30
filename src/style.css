@@ -816,6 +816,106 @@ body.theme-dark .wip-app .wip-cut:nth-child(2) {
   }
 }
 
+/* main screen "feed" link: cut-out letters pasted up like the feed page's title, white / black / white / black.
+   (not a .wip: a second .wip in a row would restyle the "app" link through the ".wip + .wip" rules) */
+.cut-feed {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.22rem;
+  padding: 0.3rem 0.2rem;
+  border-bottom: none;
+}
+
+.cut-feed:hover,
+.cut-feed:focus-visible {
+  color: inherit;
+}
+
+.cut-feed .wip-cut {
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.28);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+
+.cut-feed .wip-cut:nth-child(1) {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: 1.85rem;
+  color: #000;
+  background: #fff;
+  transform: rotate(-7deg) translateY(2px);
+}
+
+.cut-feed .wip-cut:nth-child(2) {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 1.6rem;
+  color: #fff;
+  background: #000;
+  transform: rotate(5deg) translateY(-4px);
+}
+
+.cut-feed .wip-cut:nth-child(3) {
+  font-family: "Courier New", monospace;
+  font-weight: 700;
+  font-style: normal;
+  font-size: 1.75rem;
+  color: #000;
+  background: #fff;
+  transform: rotate(-3deg) translateY(1px);
+}
+
+.cut-feed .wip-cut:nth-child(4) {
+  font-family: "Times New Roman", Times, serif;
+  font-style: italic;
+  font-weight: 700;
+  font-size: 1.8rem;
+  color: #fff;
+  background: #000;
+  transform: rotate(6deg) translateY(-2px);
+}
+
+/* dark theme inverts the paste-up */
+body.theme-dark .cut-feed .wip-cut:nth-child(odd) {
+  color: #fff;
+  background: #000;
+}
+
+body.theme-dark .cut-feed .wip-cut:nth-child(even) {
+  color: #000;
+  background: #fff;
+}
+
+/* hover: the letters lift and tilt a bit further, like "app" */
+.cut-feed:hover .wip-cut,
+.cut-feed:focus-visible .wip-cut {
+  box-shadow: 3px 5px 0 rgba(0, 0, 0, 0.32);
+}
+
+.cut-feed:hover .wip-cut:nth-child(1),
+.cut-feed:focus-visible .wip-cut:nth-child(1) {
+  transform: rotate(-10deg) translateY(-2px);
+}
+
+.cut-feed:hover .wip-cut:nth-child(2),
+.cut-feed:focus-visible .wip-cut:nth-child(2) {
+  transform: rotate(8deg) translateY(-8px);
+}
+
+.cut-feed:hover .wip-cut:nth-child(3),
+.cut-feed:focus-visible .wip-cut:nth-child(3) {
+  transform: rotate(-6deg) translateY(-3px);
+}
+
+.cut-feed:hover .wip-cut:nth-child(4),
+.cut-feed:focus-visible .wip-cut:nth-child(4) {
+  transform: rotate(9deg) translateY(-6px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cut-feed .wip-cut {
+    transition: none;
+  }
+}
+
 /* ---------- front page intro: spinning cat -> kirby -> "this site is work in progress" ---------- */
 /* fixed light grey, between the light and dark themes (no dark mode on this page) */
 body.front-page {
