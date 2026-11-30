@@ -407,6 +407,7 @@
       date: $("date").value || Feed.today(),
       location: $("location").value.trim(),
       description: $("description").value.trim(),
+      backdrop: $("backdrop").checked,
     };
   }
 
@@ -501,6 +502,7 @@
       items.forEach(release);
       items = [];
       ["title", "location", "description"].forEach((id) => ($(id).value = ""));
+      $("backdrop").checked = false;
       $("date").value = Feed.today();
       renderCover();
       renderItems();
@@ -562,6 +564,7 @@
     $("em-date").value = m.date;
     $("em-location").value = m.location;
     $("em-description").value = m.description;
+    $("em-backdrop").checked = m.backdrop;
     $("em-result").textContent = "";
     $("edit-moment").showModal();
   }
@@ -574,6 +577,7 @@
         date: $("em-date").value,
         location: $("em-location").value.trim(),
         description: $("em-description").value.trim(),
+        backdrop: $("em-backdrop").checked,
       });
       $("edit-moment").close();
       await loadFeed();

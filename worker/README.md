@@ -38,6 +38,11 @@ Check it worked: open `https://feed-api.<your-subdomain>.workers.dev/feed`. You 
    **test** → **save**. The token is stored only on that phone.
 3. Add it to your home screen. On iPhone: Share → *Add to Home Screen*. On Android: ⋮ → *Add to Home screen*.
 
+## Updating an existing setup
+When `worker.js` changes, paste it into **Edit code** again and **Deploy**.
+If your database was created before the "blurred cover background" option, run this once in the D1 console:
+`ALTER TABLE moments ADD COLUMN backdrop INTEGER NOT NULL DEFAULT 0;`
+
 ## Video tips
 - On iPhone, go to **Settings → Camera → Formats → Most Compatible**. Without it, videos are recorded in
   HEVC, which plays in Safari but not in most Chrome and Android browsers.

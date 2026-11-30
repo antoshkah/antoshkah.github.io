@@ -213,6 +213,44 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   margin: 2.5rem auto 0;
 }
 
+/* optional background: the cover, heavily blurred, fixed behind the page, with a wash of the page colour on top
+   so the text stays readable in light and dark mode */
+.mo-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.mo-view.has-backdrop .mo-backdrop {
+  display: block;
+}
+
+.mo-backdrop img {
+  position: absolute;
+  inset: -15%;
+  width: 130%;
+  height: 130%;
+  object-fit: cover;
+  filter: blur(60px) saturate(1.2);
+}
+
+.mo-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+}
+
+.mo-view.has-backdrop .mo-page {
+  position: relative;
+}
+
+.mo-view.has-backdrop .mo-nav {
+  border-top-color: color-mix(in srgb, var(--text) 30%, transparent);
+}
+
 .mo-page {
   width: min(100%, 64rem);
   margin: 0 auto;

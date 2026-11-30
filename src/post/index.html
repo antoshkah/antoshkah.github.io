@@ -78,6 +78,11 @@
           <textarea class="pa-caption" id="description" rows="3" maxlength="2200" placeholder="what happened…"></textarea>
         </label>
 
+        <label class="pa-check">
+          <input id="backdrop" type="checkbox" />
+          <span>use the cover, blurred, as the moment's page background</span>
+        </label>
+
         <div class="pa-actions">
           <button class="pa-btn" id="preview" type="button" disabled>preview</button>
           <button class="pa-btn pa-btn-main" id="submit" type="button" disabled>post</button>
@@ -123,6 +128,7 @@
         <label class="pa-field"><span>date</span><input id="em-date" type="date" /></label>
         <label class="pa-field"><span>location</span><input id="em-location" type="text" maxlength="80" /></label>
         <label class="pa-field"><span>description</span><textarea class="pa-caption" id="em-description" rows="4" maxlength="2200"></textarea></label>
+        <label class="pa-check"><input id="em-backdrop" type="checkbox" /><span>blurred cover as page background</span></label>
         <p class="pa-hint" id="em-result"></p>
         <div class="pa-actions">
           <button class="pa-btn" id="em-cancel" type="button">cancel</button>

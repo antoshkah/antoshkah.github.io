@@ -102,6 +102,7 @@
         title: m.title || "",
         description: m.description || "",
         location: m.location || "",
+        backdrop: !!m.backdrop, // the moment's page uses its cover, blurred, as the background
         created_at: m.created_at || Date.now(),
         date: /^\d{4}-\d{2}-\d{2}$/.test(m.date || "") ? m.date : isoFromTs(m.created_at || Date.now()),
         media: m.media,
@@ -201,13 +202,20 @@
     const dlg = el("dialog", "mo-view");
     dlg.autofocus = true;
     document.body.appendChild(dlg);
+    // optional background: the cover, blurred, fixed behind the whole page
+    const backdrop = el("div", "mo-backdrop", { "aria-hidden": "true" });
+    const backdropImg = el("img", "", { alt: "" });
+    backdrop.appendChild(backdropImg);
     const page = el("article", "mo-page");
-    dlg.appendChild(page);
+    dlg.append(backdrop, page);
 
     function show(m) {
       dlg.querySelectorAll("video").forEach((v) => v.pause());
       page.innerHTML = "";
       dlg.scrollTop = 0;
+      dlg.classList.toggle("has-backdrop", m.backdrop);
+      if (m.backdrop) backdropImg.src = thumbOf(m.cover);
+      else backdropImg.removeAttribute("src");
 
       const hero = cover(m, { eager: true, heading: true });
       hero.classList.add("mo-hero");
@@ -362,7 +370,7 @@
     const t = Date.now();
     return {
       moments: [
-        { id: "d1", title: "sunday at the beach", date: day(1), created_at: t, location: "costa da caparica",
+        { id: "d1", title: "sunday at the beach", date: day(1), created_at: t, location: "costa da caparica", backdrop: true,
           description: "the dogs found the sea before we did.",
           media: [P("cover", "#c9a27e", "#5b4030", 1920, 1080), P("2", "#7e9cc9", "#26344d", 1080, 1350), P("3", "#9cc97e", "#2f4d26", 1080, 1080),
                   P("4", "#d9a5a0", "#5c2f2b", 1350, 1080), P("5", "#a0c3d9", "#2b475c", 1080, 1440)] },

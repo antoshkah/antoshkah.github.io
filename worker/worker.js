@@ -10,9 +10,9 @@
 //           GET    /m/<key>         a media file (supports Range, so videos can seek)
 // admin:    GET    /me              checks the token
 //           PUT    /m/<key>         upload one file (body = the file)
-//           POST   /moments         { title, description, location, date, media: [ { kind, key, thumb?, poster?, w, h, duration? } ] }
-//                                   (the first media item is the cover)
-//           PATCH  /moments/<id>    any of { title, description, location, date }
+//           POST   /moments         { title, description, location, backdrop, date, media: [ { kind, key, thumb?, poster?, w, h, duration? } ] }
+//                                   (the first media item is the cover; backdrop: true = blurred cover behind its page)
+//           PATCH  /moments/<id>    any of { title, description, location, backdrop, date }
 //           DELETE /moments/<id>    removes the moment and its files
 
 const MAX_MEDIA = 9; // the cover + 8 more
@@ -127,6 +127,7 @@ async function getFeed(env, base) {
         title: r.title,
         description: r.description,
         location: r.location,
+        backdrop: !!r.backdrop,
         date: r.date,
         created_at: r.created_at,
         media: JSON.parse(r.media).map((x) => ({
@@ -173,9 +174,18 @@ async function createMoment(request, env) {
   }
   const id = crypto.randomUUID();
   await env.DB.prepare(
-    "INSERT INTO moments (id, title, description, location, date, created_at, media) VALUES (?, ?, ?, ?, ?, ?, ?)"
+    "INSERT INTO moments (id, title, description, location, backdrop, date, created_at, media) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
   )
-    .bind(id, title, cleanText(body.description, 2200), cleanText(body.location, 80), cleanDate(body.date), Date.now(), JSON.stringify(media))
+    .bind(
+      id,
+      title,
+      cleanText(body.description, 2200),
+      cleanText(body.location, 80),
+      body.backdrop ? 1 : 0,
+      cleanDate(body.date),
+      Date.now(),
+      JSON.stringify(media)
+    )
     .run();
   return json({ id }, 201);
 }
@@ -197,6 +207,7 @@ async function updateMoment(request, env, id) {
   }
   if ("description" in body) set("description", cleanText(body.description, 2200));
   if ("location" in body) set("location", cleanText(body.location, 80));
+  if ("backdrop" in body) set("backdrop", body.backdrop ? 1 : 0);
   if ("date" in body) set("date", cleanDate(body.date));
   if (sets.length) await env.DB.prepare(`UPDATE moments SET ${sets.join(", ")} WHERE id = ?`).bind(...values, id).run();
   return json({ ok: true });
