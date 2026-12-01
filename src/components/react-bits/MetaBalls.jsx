@@ -446,7 +446,7 @@ const MetaBalls = ({
           const ra = d / e;
           const coreA = (rp + ra) * 1.45; // a little room: balls brush the blob (and stretch toward it) but can't settle between two
           if (d >= coreA) continue;
-          const force = -140 * (coreA - d);
+          const force = -140 * Math.min(coreA - d, rp + 0.5); // capped: a ball flung deep in can't shoot back out
           p.fx += ((ax / d) * force) / (rp * rp + 0.05);
           p.fy += ((ay / d) * force) / (rp * rp + 0.05);
         }
@@ -495,17 +495,19 @@ const MetaBalls = ({
       cursor.vy += ((ny - cursor.y) / Math.max(dt, 1e-4) - cursor.vy) * blend;
       cursor.x = nx;
       cursor.y = ny;
-      // anchors: the cursor ball slides around them instead of sitting on (or between) them
+      // anchors: the cursor ball glides around them instead of sitting on (or between) them. it's eased out
+      // (not snapped), with one keep-out distance whether or not a finger is down, so it never jumps
       const rc = s.cursorBallSize * VISIBLE * look.size;
+      const ease = 1 - Math.pow(1 - 0.35, dt * 60);
       for (const an of anchorList) {
         const ax = cursor.x - an.x;
         const ay = cursor.y - an.y;
         const d = Math.hypot(ax, ay) || 1e-4;
         const e = Math.hypot(ax / an.rx, ay / an.ry) || 1e-4;
-        const keep = (rc + d / e) * (pointer.inside && s.enableMouseInteraction ? 1.15 : 1.5); // idle: keep clear
+        const keep = (rc + d / e) * 1.45;
         if (d < keep) {
-          cursor.x = an.x + (ax / d) * keep;
-          cursor.y = an.y + (ay / d) * keep;
+          cursor.x += (an.x + (ax / d) * keep - cursor.x) * ease;
+          cursor.y += (an.y + (ay / d) * keep - cursor.y) * ease;
         }
       }
     };
