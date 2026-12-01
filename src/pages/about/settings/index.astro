@@ -1,0 +1,71 @@
+---
+// settings.json: the site's settings. the only place to switch between light and dark
+// (saved in this browser by script.js, and applied on every page)
+import Page from "../../../layouts/Page.astro";
+import BackButton from "../../../components/BackButton.astro";
+import { url } from "../../../lib/url";
+---
+
+<Page title="settings.json">
+  <main class="center">
+    <section class="settings" aria-label="Settings">
+      <!-- the clock settings' switch (style.css .cs-toggle), bigger; its knob is a full circle in light mode
+           and turns into a moon in dark mode -->
+      <button class="cs-toggle theme-switch" id="dark-mode" type="button" role="switch" aria-checked="false" aria-label="dark mode">
+        <span class="cs-knob" aria-hidden="true"></span>
+      </button>
+    </section>
+    <div class="page-footer">
+      <BackButton href={url("about/")} />
+    </div>
+  </main>
+
+  <script is:inline src={url("script.js")}></script>
+  <script is:inline>
+    (function () {
+      const toggle = document.getElementById("dark-mode");
+
+      function show() {
+        const dark = window.siteTheme.get() === "dark";
+        toggle.classList.toggle("is-on", dark);
+        toggle.setAttribute("aria-checked", String(dark));
+      }
+
+      toggle.addEventListener("click", () => {
+        window.siteTheme.set(window.siteTheme.get() === "dark" ? "light" : "dark");
+      });
+      window.addEventListener("site-theme-change", show); // also when another tab changes it
+      show();
+    })();
+  </script>
+</Page>
+
+<style is:global>
+  .theme-switch {
+    width: 3.6rem;
+    height: 1.9rem;
+    opacity: 1;
+  }
+
+  .theme-switch .cs-knob {
+    left: 0.25rem;
+    width: 1.35rem;
+    height: 1.35rem;
+    box-shadow: inset 0 0 0 0 var(--bg);
+    transition: left 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
+  }
+
+  /* dark: the knob slides right and becomes a crescent moon. the moon is a see-through circle with its
+     lit part drawn by an inset shadow, so it can grow out of the full circle */
+  .theme-switch.is-on .cs-knob {
+    left: calc(100% - 1.35rem - 0.25rem);
+    background: transparent;
+    box-shadow: inset 0.38rem -0.18rem 0 0 var(--bg);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .theme-switch .cs-knob {
+      transition: none;
+    }
+  }
+</style>

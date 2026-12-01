@@ -444,7 +444,7 @@ const MetaBalls = ({
           const d = Math.hypot(ax, ay) || 1e-4;
           const e = Math.hypot(ax / an.rx, ay / an.ry) || 1e-4;
           const ra = d / e;
-          const coreA = (rp + ra) * 0.9;
+          const coreA = (rp + ra) * 1.45; // a little room: balls brush the blob (and stretch toward it) but can't settle between two
           if (d >= coreA) continue;
           const force = -140 * (coreA - d);
           p.fx += ((ax / d) * force) / (rp * rp + 0.05);
@@ -495,6 +495,19 @@ const MetaBalls = ({
       cursor.vy += ((ny - cursor.y) / Math.max(dt, 1e-4) - cursor.vy) * blend;
       cursor.x = nx;
       cursor.y = ny;
+      // anchors: the cursor ball slides around them instead of sitting on (or between) them
+      const rc = s.cursorBallSize * VISIBLE * look.size;
+      for (const an of anchorList) {
+        const ax = cursor.x - an.x;
+        const ay = cursor.y - an.y;
+        const d = Math.hypot(ax, ay) || 1e-4;
+        const e = Math.hypot(ax / an.rx, ay / an.ry) || 1e-4;
+        const keep = (rc + d / e) * (pointer.inside && s.enableMouseInteraction ? 1.15 : 1.5); // idle: keep clear
+        if (d < keep) {
+          cursor.x = an.x + (ax / d) * keep;
+          cursor.y = an.y + (ay / d) * keep;
+        }
+      }
     };
 
     const burst = (x, y) => {

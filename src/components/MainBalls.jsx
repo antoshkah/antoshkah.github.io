@@ -10,14 +10,15 @@ const textColour = () => getComputedStyle(document.body).getPropertyValue("--tex
 
 // the field is `size` units tall; a ball is ~0.5-2 units. scaling by height / shorter side keeps balls the same
 // share of the screen whichever way round it is
-const BASE_SIZE = 30;
+const BASE_SIZE = 21; // smaller field = bigger balls (30 is React Bits' default)
+const BALLS = 8; // fewer, heavier blobs (15 is the default)
 const fieldSize = () => BASE_SIZE * Math.max(1, innerHeight / Math.max(1, innerWidth));
 
-const PAD_X = 16; // px of blob around the text, sideways
-const PAD_Y = 10; // and above / below
+const PAD_X = 14; // px of blob around each menu item, sideways
+const PAD_Y = 8; // and above / below
 
 function menuAnchors() {
-  const items = document.querySelectorAll("#home-menu > *");
+  const items = document.querySelectorAll("#home-menu [data-blob]");
   const out = [];
   items.forEach((item) => {
     const size = parseFloat(getComputedStyle(item).opacity) || 0;
@@ -57,7 +58,7 @@ export default function MainBalls() {
       cursorBallColor={colour}
       enableTransparency={true}
       motion="drift"
-      ballCount={15}
+      ballCount={BALLS}
       speed={0.3}
       animationSize={size}
       clumpFactor={1}

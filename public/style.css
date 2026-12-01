@@ -543,8 +543,15 @@ body.theme-dark .site-theme-toggle-icon {
 }
 
 @media (max-width: 640px) {
+  /* phones: the text shrinks with the screen so the longest link ("def aboutme(): return info", 26 characters)
+     stays on one line down to 320px wide, instead of breaking into two uneven lines */
   .links {
     gap: 1.2rem;
+    font-size: clamp(0.95rem, 5.2vw, 1.45rem);
+  }
+
+  .links .link {
+    white-space: nowrap;
   }
 }
 
