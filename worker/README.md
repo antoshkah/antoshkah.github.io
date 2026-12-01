@@ -44,8 +44,9 @@ If your database was created before the "blurred cover background" option, run t
 `ALTER TABLE moments ADD COLUMN backdrop INTEGER NOT NULL DEFAULT 0;`
 
 ## Video tips
-- On iPhone, go to **Settings → Camera → Formats → Most Compatible**. Without it, videos are recorded in
-  HEVC, which plays in Safari but not in most Chrome and Android browsers.
-- Uploads are capped at 95 MB, which is about 1 minute of 1080p. Record at 1080p rather than 4K.
-- Videos aren't compressed on the phone. Photos are: they're resized to 2048px WebP or JPEG, and
-  location data is removed.
+- The /post page compresses videos before uploading them: anything bigger than 1080p, or over 25 MB, is
+  re-encoded to 1080p H.264 mp4 at about 6 Mbps (roughly 45 MB a minute). 4K clips from a phone shrink
+  about 5×, and HEVC clips come out as H.264, which plays everywhere. This needs a browser with WebCodecs
+  (current Chrome, Edge and Safari); in others, the original file is uploaded.
+- Uploads are capped at 95 MB after compression, which is about 2 minutes of video.
+- Photos are resized to 2048px WebP or JPEG, and location data is removed.

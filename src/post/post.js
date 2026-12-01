@@ -143,9 +143,67 @@
     };
   }
 
-  async function prepareVideo(file) {
+  // ---------- video compression ----------
+  // big or 4K clips are re-encoded on this device to 1080p H.264 (mp4) with Mediabunny, loaded only when needed.
+  // one video at a time, so a phone doesn't try to encode five 4K clips at once.
+  const MEDIABUNNY = "https://cdn.jsdelivr.net/npm/mediabunny@1.66.5/dist/bundles/mediabunny.min.mjs";
+  const VIDEO_PX = 1920; // long edge of uploaded videos (1080p)
+  const VIDEO_BITRATE = 6_000_000; // 6 Mbps: sharp at 1080p, about 45 MB a minute
+  const KEEP_UNDER_MB = 25; // small clips that are already 1080p or less are uploaded as they are
+  let mediabunny = null;
+  let videoQueue = Promise.resolve();
+
+  function compressVideo(file, onProgress) {
+    const run = videoQueue.then(() => compressNow(file, onProgress));
+    videoQueue = run.catch(() => {});
+    return run;
+  }
+
+  const keep = (file, why) => (console.info("keeping the original video: " + why), file);
+
+  // resolves to the smaller mp4, or to the original file when it's already fine or this browser can't re-encode
+  async function compressNow(file, onProgress) {
+    if (!("VideoEncoder" in window)) return keep(file, "no VideoEncoder in this browser");
+    try {
+      mediabunny = mediabunny || (await import(MEDIABUNNY));
+      const M = mediabunny;
+      const input = new M.Input({ source: new M.BlobSource(file), formats: M.ALL_FORMATS });
+      const track = await input.getPrimaryVideoTrack();
+      if (!track) return keep(file, "no video track");
+      const w = track.displayWidth;
+      const h = track.displayHeight;
+      const long = Math.max(w, h);
+      if (long <= VIDEO_PX && file.size < KEEP_UNDER_MB * 1048576) return keep(file, "already small");
+
+      const scale = Math.min(1, VIDEO_PX / long);
+      const even = (n) => Math.max(2, Math.round(n / 2) * 2);
+      const size = { width: even(w * scale), height: even(h * scale) };
+      if (!(await M.canEncodeVideo("avc", size))) return keep(file, "can't encode H.264 here");
+
+      const output = new M.Output({ format: new M.Mp4OutputFormat({ fastStart: "in-memory" }), target: new M.BufferTarget() });
+      const conversion = await M.Conversion.init({
+        input,
+        output,
+        video: Object.assign({ fit: "fill", codec: "avc", quality: new M.Quality({ bitrate: VIDEO_BITRATE }), forceTranscode: true }, size),
+        audio: { codec: "aac" },
+        showWarnings: false,
+      });
+      if (!conversion.isValid) return keep(file, "can't convert: " + conversion.discardedTracks.map((d) => d.reason).join(", "));
+      conversion.onProgress = (p) => onProgress && onProgress(p);
+      await conversion.execute();
+
+      const out = new Blob([output.target.buffer], { type: "video/mp4" });
+      return out.size < file.size ? out : keep(file, "compressed copy wasn't smaller");
+    } catch (e) {
+      console.warn("video compression failed, uploading the original", e);
+      return file;
+    }
+  }
+
+  async function prepareVideo(original, onProgress) {
+    const file = await compressVideo(original, onProgress);
     const mb = file.size / 1048576;
-    if (mb > MAX_VIDEO_MB) throw new Error(`too big (${mb.toFixed(0)} MB, max ${MAX_VIDEO_MB}): trim it or record at 1080p`);
+    if (mb > MAX_VIDEO_MB) throw new Error(`too big (${mb.toFixed(0)} MB, max ${MAX_VIDEO_MB}) even after compressing: trim it`);
     const url = URL.createObjectURL(file);
     const v = document.createElement("video");
     v.muted = true;
@@ -161,9 +219,13 @@
     }
     let poster = null;
     try {
-      v.currentTime = Math.min(0.5, (v.duration || 1) / 2);
-      await once(v, "seeked", 8000);
-      poster = await encode(drawScaled(v, v.videoWidth, v.videoHeight, THUMB_PX), 0.78);
+      // 4K phone clips decode slowly, so give each step time; fall back to the very first frame if seeking stalls
+      if (v.readyState < 2) await once(v, "loadeddata", 20000);
+      try {
+        v.currentTime = Math.min(0.5, (v.duration || 1) / 2);
+        await once(v, "seeked", 20000);
+      } catch {}
+      if (v.readyState >= 2) poster = await encode(drawScaled(v, v.videoWidth, v.videoHeight, THUMB_PX), 0.78);
     } catch {} // no poster is fine: the feed shows the video's first frame instead
     const webm = file.type === "video/webm";
     return {
@@ -186,7 +248,12 @@
   function pick(file, render) {
     const item = { id: Math.random().toString(36).slice(2), file, state: "processing" };
     const isVideo = file.type.startsWith("video/") || /\.mov$/i.test(file.name);
-    (isVideo ? prepareVideo(file) : prepareImage(file))
+    // progress is written straight into the item's message, so the list isn't rebuilt on every tick
+    const onProgress = (p) => {
+      item.progress = p;
+      document.querySelectorAll(`[data-progress="${item.id}"]`).forEach((el) => (el.textContent = progressText(item)));
+    };
+    (isVideo ? prepareVideo(file, onProgress) : prepareImage(file))
       .then((media) => {
         item.media = media;
         item.state = "ready";
@@ -198,6 +265,8 @@
       .finally(render);
     return item;
   }
+
+  const progressText = (item) => (item.progress != null ? `compressing ${Math.floor(item.progress * 100)}%` : "…");
 
   function release(item) {
     if (item && item.media) ["src", "thumbSrc", "posterSrc"].forEach((k) => item.media[k] && URL.revokeObjectURL(item.media[k]));
@@ -264,7 +333,8 @@
       } else {
         const msg = document.createElement("span");
         msg.className = "pa-item-msg";
-        msg.textContent = cover.state === "processing" ? "…" : cover.error;
+        msg.textContent = cover.state === "processing" ? progressText(cover) : cover.error;
+        msg.dataset.progress = cover.id;
         frame.appendChild(msg);
       }
       const over = document.createElement("div");
@@ -323,7 +393,8 @@
       } else {
         const p = document.createElement("span");
         p.className = "pa-item-msg";
-        p.textContent = item.state === "processing" ? "…" : item.error;
+        p.textContent = item.state === "processing" ? progressText(item) : item.error;
+        p.dataset.progress = item.id;
         li.appendChild(p);
       }
       const tools = document.createElement("div");

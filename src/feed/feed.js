@@ -93,7 +93,8 @@
       const v = el("video", "", { muted: "", loop: "", playsinline: "", preload: "none" });
       v.muted = true;
       if (item.poster) v.poster = item.poster;
-      v.src = item.src;
+      else v.preload = "metadata"; // no poster: load just enough to paint the first frame
+      v.src = item.poster ? item.src : item.src + "#t=0.1"; // #t makes Safari show a frame instead of black
       if (autoplay && !reducedMotion) autoplay.observe(v);
       else v.preload = "metadata";
       return v;
@@ -157,7 +158,7 @@
       if (item.kind === "video") {
         const v = el("video", "", { controls: "", playsinline: "", loop: "", preload: "metadata" });
         if (item.poster) v.poster = item.poster;
-        v.src = item.src;
+        v.src = item.poster ? item.src : item.src + "#t=0.1";
         slide.appendChild(v);
       } else {
         const img = el("img", "", { alt: title || "", decoding: "async" });
