@@ -1,0 +1,265 @@
+---
+// the main page: metaballs fill the screen; press and hold anywhere for 3 seconds and the menu drops down.
+// once opened, it stays open for the rest of the visit (coming back from another page doesn't ask again).
+import Page from "../../layouts/Page.astro";
+import ThemeToggle from "../../components/ThemeToggle.astro";
+import MainBalls from "../../components/MainBalls.jsx";
+import { url } from "../../lib/url";
+---
+
+<Page title="main">
+  <main class="center home" id="home">
+    <div class="home-balls" aria-hidden="true">
+      <MainBalls client:only="react" />
+    </div>
+
+    <!-- keyboard and screen reader users: open straight away (holding space or enter for 3 seconds works too) -->
+    <button class="home-skip" id="home-skip" type="button">open the menu</button>
+
+    <nav class="links home-menu" id="home-menu" aria-label="Primary" inert>
+      <a class="link" href={url("feed/")} data-shortcut-key="f" style="--i: 0">feed</a>
+      <a class="link" href={url("app/")} data-shortcut-key="a" style="--i: 1">app</a>
+      <a class="link" href={url("about/")} data-shortcut-key="b" style="--i: 2">about</a>
+      <div class="home-menu-foot" style="--i: 3">
+        <ThemeToggle />
+      </div>
+    </nav>
+
+    <div class="home-hold" id="home-hold" aria-hidden="true">
+      <span>hold</span>
+      <i class="home-hold-bar"><b></b></i>
+    </div>
+  </main>
+
+  <script is:inline>
+    (function () {
+      const HOLD_MS = 3000;
+      const OPEN_KEY = "home-menu-open";
+      const home = document.getElementById("home");
+      const menu = document.getElementById("home-menu");
+      const hold = document.getElementById("home-hold");
+      const skip = document.getElementById("home-skip");
+      let timer = 0;
+
+      function open() {
+        if (home.classList.contains("menu-open")) return;
+        stop();
+        menu.inert = false;
+        home.classList.add("menu-open");
+        skip.hidden = true;
+        try {
+          sessionStorage.setItem(OPEN_KEY, "1");
+        } catch {}
+      }
+
+      function start() {
+        if (home.classList.contains("menu-open") || timer) return;
+        hold.classList.add("is-holding");
+        timer = setTimeout(open, HOLD_MS);
+      }
+
+      function stop() {
+        clearTimeout(timer);
+        timer = 0;
+        hold.classList.remove("is-holding");
+      }
+
+      // press and hold anywhere that isn't a link or button (moving around while holding is fine: the balls follow)
+      addEventListener("pointerdown", (e) => {
+        if (e.button === 0 && !e.target.closest("a, button")) start();
+      });
+      addEventListener("pointerup", stop);
+      addEventListener("pointercancel", stop);
+      addEventListener("blur", stop);
+      // a long press on a phone would otherwise bring up the copy / save menu
+      home.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      addEventListener("keydown", (e) => {
+        if ((e.key === " " || e.key === "Enter") && !e.repeat && !e.target.closest("a, button, input, textarea")) {
+          e.preventDefault();
+          start();
+        }
+      });
+      addEventListener("keyup", (e) => {
+        if (e.key === " " || e.key === "Enter") stop();
+      });
+
+      skip.addEventListener("click", () => {
+        open();
+        const first = menu.querySelector("a");
+        if (first) first.focus({ preventScroll: true });
+      });
+
+      // opened earlier in this visit: drop straight down again
+      try {
+        if (sessionStorage.getItem(OPEN_KEY) === "1") open();
+      } catch {}
+    })();
+  </script>
+  <script is:inline src={url("script.js")}></script>
+</Page>
+
+<style is:global>
+  /* the page itself: no scrolling, no text selection or long-press menus while holding */
+  .home {
+    position: relative;
+    overflow: hidden;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  .home-balls {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+  }
+
+  .home-menu,
+  .home-hold,
+  .home-skip {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* the menu: every item sits on its own blob (drawn by MainBalls.jsx in the balls' colour), so the text is
+     the page colour: light on a dark blob, dark on a light one in dark mode */
+  .home-menu {
+    visibility: hidden;
+    gap: 3.2rem; /* room between the blobs, so each one stays its own */
+  }
+
+  .home-menu .link,
+  .home-menu .link:hover,
+  .home-menu .link:focus-visible {
+    color: var(--bg);
+  }
+
+  .home-menu-foot {
+    display: flex;
+    justify-content: center;
+  }
+
+  .home-menu .icon-button,
+  .home-menu .icon-button:hover {
+    color: var(--bg);
+  }
+
+  /* the theme switch, flipped to show on its blob: the dark moon turns light, the light dot turns dark */
+  .home-menu .site-theme-toggle-icon {
+    filter: invert(1);
+  }
+
+  body.theme-dark .home-menu .site-theme-toggle-icon {
+    filter: none;
+    background-color: var(--bg);
+  }
+
+  .home.menu-open .home-menu {
+    visibility: visible;
+  }
+
+  /* closed: every item waits above its spot, folded up and see-through */
+  .home-menu > * {
+    opacity: 0;
+    transform: translateY(-1.6rem) scaleY(0.6);
+    transform-origin: top center;
+  }
+
+  /* open: they drop into place one after another, with a little overshoot */
+  .home.menu-open .home-menu > * {
+    animation: home-drop 560ms cubic-bezier(0.2, 0.9, 0.25, 1.18) both;
+    animation-delay: calc(var(--i) * 90ms);
+  }
+
+  @keyframes home-drop {
+    from {
+      opacity: 0;
+      transform: translateY(-1.6rem) scaleY(0.6);
+      clip-path: inset(0 0 100% 0);
+    }
+    55% {
+      opacity: 1;
+    }
+    to {
+      opacity: 1;
+      transform: none;
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
+  /* "hold", with a line under it that fills over the 3 seconds */
+  .home-hold {
+    position: fixed;
+    left: 50%;
+    bottom: 2.5rem;
+    transform: translateX(-50%);
+    display: grid;
+    justify-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.7rem;
+    background: var(--bg);
+    font-size: 0.8rem;
+    letter-spacing: 0.08em;
+    transition: opacity 300ms ease;
+  }
+
+  .home-hold span {
+    opacity: 0.65;
+  }
+
+  .home-hold-bar {
+    display: block;
+    width: 4.5rem;
+    height: 1px;
+    background: color-mix(in srgb, var(--text) 20%, transparent);
+  }
+
+  .home-hold-bar b {
+    display: block;
+    height: 100%;
+    background: var(--text);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 200ms ease;
+  }
+
+  .home-hold.is-holding .home-hold-bar b {
+    transform: scaleX(1);
+    transition: transform 3000ms linear;
+  }
+
+  .home.menu-open .home-hold {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  /* only shows when reached with the keyboard */
+  .home-skip {
+    position: fixed;
+    top: 1rem;
+    left: 50%;
+    transform: translate(-50%, -200%);
+    padding: 0.35rem 0.7rem;
+    border: 1px solid currentColor;
+    background: var(--bg);
+    color: inherit;
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+  }
+
+  .home-skip:focus-visible {
+    transform: translate(-50%, 0);
+    outline: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home.menu-open .home-menu > * {
+      animation: none;
+      opacity: 1;
+      transform: none;
+    }
+  }
+</style>

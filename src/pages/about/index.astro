@@ -1,0 +1,24 @@
+---
+import Page from "../../layouts/Page.astro";
+import BackButton from "../../components/BackButton.astro";
+import { url } from "../../lib/url";
+---
+
+<Page title="about">
+  <main class="center">
+    <nav class="links" aria-label="About links">
+      <a class="link" href={url("about/contacts/")} data-shortcut-key="m">def aboutme(): return info</a>
+      <a class="link" href={url("about/website/")} data-shortcut-key="w">self.info()</a>
+    </nav>
+    <div class="page-footer">
+      <BackButton href={url("main/")} />
+      <a class="icon-button" href={url("clock/")} aria-label="clock">
+        <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9"></circle>
+          <polyline points="12 7 12 12 15.5 14"></polyline>
+        </svg>
+      </a>
+    </div>
+  </main>
+  <script is:inline src={url("script.js")}></script>
+</Page>

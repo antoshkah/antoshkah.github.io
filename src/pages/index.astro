@@ -1,0 +1,21 @@
+---
+// the site root: forwards straight to /main/
+import Page from "../layouts/Page.astro";
+import { url } from "../lib/url";
+---
+
+<Page title="apalmeirim">
+  <Fragment slot="head">
+    <meta http-equiv="refresh" content={`0; url=${url("main/")}`} />
+    <link rel="canonical" href={url("main/")} />
+  </Fragment>
+  <main class="center">
+    <nav class="links" aria-label="Primary">
+      <a class="link" href={url("main/")}>main</a>
+      <a class="link" href={url("about/")}>about</a>
+    </nav>
+    <div class="page-footer">
+    </div>
+  </main>
+  <script is:inline src={url("script.js")}></script>
+</Page>

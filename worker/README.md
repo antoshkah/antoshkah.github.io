@@ -32,7 +32,7 @@ Check it worked: open `https://feed-api.<your-subdomain>.workers.dev/feed`. You 
 `{"moments":[]}`.
 
 ## 3. Connect the site
-1. In [`src/feed/config.js`](../src/feed/config.js), set `api` to the Worker's address
+1. In [`public/feed/config.js`](../public/feed/config.js), set `api` to the Worker's address
    (no trailing slash), then commit and push.
 2. On your phone, open `https://apalmeirim.github.io/post/` → ⚙ → paste the api address and the token →
    **test** → **save**. The token is stored only on that phone.

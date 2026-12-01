@@ -96,6 +96,36 @@
   applyStoredTheme();
 })();
 
+// back arrow: its curved tail straightens out, then the straight arrow shoots off left (.back-nudge in style.css).
+// the tail is a cubic curve, morphed point by point in js so it works in every browser (Safari can't animate `d` in css)
+const BACK_CURVED = [20, 19, 20, 14, 16, 10]; // start, control 1, control 2 (the curve always ends at 11,10)
+const BACK_STRAIGHT = [20, 10, 17, 10, 14, 10];
+const BACK_STRAIGHTEN_MS = 150;
+const BACK_LEAD_MS = 320; // how long the arrow moves before the page starts fading
+
+function backTail(p) {
+  const n = BACK_CURVED.map((a, i) => +(a + (BACK_STRAIGHT[i] - a) * p).toFixed(2));
+  return `M${n[0]} ${n[1]}C${n[2]} ${n[3]} ${n[4]} ${n[5]} 11 10H5`;
+}
+
+window.backArrowGo = function (button) {
+  const tail = button.querySelector(".back-tail");
+  button.classList.add("back-nudge");
+  if (!tail || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const t0 = performance.now();
+  (function frame(now) {
+    const t = Math.min(1, (now - t0) / BACK_STRAIGHTEN_MS);
+    tail.setAttribute("d", backTail(1 - Math.pow(1 - t, 3))); // ease out
+    if (t < 1 && button.classList.contains("back-nudge")) requestAnimationFrame(frame);
+  })(t0);
+};
+
+window.backArrowReset = function (button) {
+  button.classList.remove("back-nudge");
+  const tail = button.querySelector(".back-tail");
+  if (tail) tail.setAttribute("d", backTail(0));
+};
+
 // page changes: leaving, the page fades out (a back arrow also nudges left), a short empty beat, then the page we
 // land on fades in. the landing page is already hidden by a tiny script in its <head> (adds .page-enter to <html>),
 // so it never flashes before the fade
@@ -117,7 +147,7 @@
     if (!event.persisted) return;
     root.classList.remove("page-enter");
     if (main) main.classList.remove("page-leaving");
-    document.querySelectorAll(".back-nudge").forEach((el) => el.classList.remove("back-nudge"));
+    document.querySelectorAll(".back-nudge").forEach((el) => window.backArrowReset(el));
   });
 
   function isInternalPageLink(link) {
@@ -136,14 +166,17 @@
     if (!link || !isInternalPageLink(link)) return;
 
     event.preventDefault();
-    if (link.getAttribute("aria-label") === "back") link.classList.add("back-nudge");
-    main.classList.add("page-leaving");
+    // a back arrow gets a head start: it straightens and travels left before the page starts fading
+    const back = link.getAttribute("aria-label") === "back";
+    const lead = back ? BACK_LEAD_MS : 0;
+    if (back) window.backArrowGo(link);
+    setTimeout(() => main.classList.add("page-leaving"), lead);
     try {
       sessionStorage.setItem(FADE_KEY, "1");
     } catch {}
     setTimeout(() => {
       window.location.href = link.href;
-    }, OUT_MS + GAP_MS);
+    }, lead + OUT_MS + GAP_MS);
   });
 })();
 

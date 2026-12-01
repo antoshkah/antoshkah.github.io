@@ -55,8 +55,8 @@ body.theme-dark {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 1.5rem;
-  font-size: 1.25rem;
+  gap: 1.6rem;
+  font-size: 1.45rem;
   letter-spacing: 0.02em;
 }
 
@@ -447,8 +447,8 @@ body.theme-dark {
 }
 
 .icon-button {
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 2.75rem;
+  height: 2.75rem;
   display: grid;
   place-items: center;
   padding: 0;
@@ -472,8 +472,8 @@ body.theme-dark {
 }
 
 .icon-svg {
-  width: 1.25rem;
-  height: 1.25rem;
+  width: 1.45rem;
+  height: 1.45rem;
   display: block;
 }
 
@@ -663,8 +663,32 @@ html.page-enter main {
   transition: transform 280ms ease;
 }
 
+/* back arrow: script.js straightens its curved tail first, then the straight arrow shoots off to the left */
 .back-nudge .icon-svg {
-  transform: translateX(-6px);
+  animation: back-shoot 400ms 60ms cubic-bezier(0.5, 0, 0.3, 1) forwards;
+}
+
+@keyframes back-shoot {
+  0% {
+    transform: translateX(0);
+  }
+  /* a small wind-up to the right, then off to the left */
+  15% {
+    transform: translateX(3px);
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(-42px);
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-nudge .icon-svg {
+    animation: none;
+  }
 }
 
 /* "wip" placeholders: cut-out newspaper letters, ransom-note style */
@@ -733,187 +757,6 @@ html.page-enter main {
   color: #f4efe4;
   background: #1f1f1f;
   transform: rotate(7deg) translateY(-1px);
-}
-
-/* main screen "app" link: the same cut-out letters, pasted up bigger and louder so it stands out */
-.wip-app {
-  gap: 0.22rem;
-  padding: 0.3rem 0.2rem;
-  border-bottom: none;
-}
-
-.wip-app:hover,
-.wip-app:focus-visible {
-  color: inherit;
-}
-
-.wip-app .wip-cut {
-  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.28);
-  transition: transform 180ms ease, box-shadow 180ms ease;
-}
-
-/* strictly black and white: white / black / white */
-.wip-app .wip-cut:nth-child(1) {
-  font-size: 1.9rem;
-  color: #000;
-  background: #fff;
-  transform: rotate(-8deg) translateY(2px);
-}
-
-.wip-app .wip-cut:nth-child(2) {
-  font-family: Impact, "Arial Black", sans-serif;
-  font-size: 1.65rem;
-  color: #fff;
-  background: #000;
-  transform: rotate(6deg) translateY(-4px);
-}
-
-.wip-app .wip-cut:nth-child(3) {
-  font-family: "Courier New", monospace;
-  font-weight: 700;
-  font-style: normal;
-  font-size: 1.75rem;
-  color: #000;
-  background: #fff;
-  transform: rotate(-4deg) translateY(1px);
-}
-
-/* dark theme inverts the paste-up: black / white / black */
-body.theme-dark .wip-app .wip-cut:nth-child(1),
-body.theme-dark .wip-app .wip-cut:nth-child(3) {
-  color: #fff;
-  background: #000;
-}
-
-body.theme-dark .wip-app .wip-cut:nth-child(2) {
-  color: #000;
-  background: #fff;
-}
-
-.wip-app:hover .wip-cut,
-.wip-app:focus-visible .wip-cut {
-  box-shadow: 3px 5px 0 rgba(0, 0, 0, 0.32);
-}
-
-.wip-app:hover .wip-cut:nth-child(1),
-.wip-app:focus-visible .wip-cut:nth-child(1) {
-  transform: rotate(-11deg) translateY(-2px);
-}
-
-.wip-app:hover .wip-cut:nth-child(2),
-.wip-app:focus-visible .wip-cut:nth-child(2) {
-  transform: rotate(9deg) translateY(-8px);
-}
-
-.wip-app:hover .wip-cut:nth-child(3),
-.wip-app:focus-visible .wip-cut:nth-child(3) {
-  transform: rotate(-7deg) translateY(-3px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .wip-app .wip-cut {
-    transition: none;
-  }
-}
-
-/* main screen "feed" link: cut-out letters pasted up like the feed page's title, white / black / white / black.
-   (not a .wip: a second .wip in a row would restyle the "app" link through the ".wip + .wip" rules) */
-.cut-feed {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.22rem;
-  padding: 0.3rem 0.2rem;
-  border-bottom: none;
-}
-
-.cut-feed:hover,
-.cut-feed:focus-visible {
-  color: inherit;
-}
-
-.cut-feed .wip-cut {
-  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.28);
-  transition: transform 180ms ease, box-shadow 180ms ease;
-}
-
-.cut-feed .wip-cut:nth-child(1) {
-  font-family: Georgia, "Times New Roman", serif;
-  font-weight: 700;
-  font-size: 1.85rem;
-  color: #000;
-  background: #fff;
-  transform: rotate(-7deg) translateY(2px);
-}
-
-.cut-feed .wip-cut:nth-child(2) {
-  font-family: Impact, "Arial Black", sans-serif;
-  font-size: 1.6rem;
-  color: #fff;
-  background: #000;
-  transform: rotate(5deg) translateY(-4px);
-}
-
-.cut-feed .wip-cut:nth-child(3) {
-  font-family: "Courier New", monospace;
-  font-weight: 700;
-  font-style: normal;
-  font-size: 1.75rem;
-  color: #000;
-  background: #fff;
-  transform: rotate(-3deg) translateY(1px);
-}
-
-.cut-feed .wip-cut:nth-child(4) {
-  font-family: "Times New Roman", Times, serif;
-  font-style: italic;
-  font-weight: 700;
-  font-size: 1.8rem;
-  color: #fff;
-  background: #000;
-  transform: rotate(6deg) translateY(-2px);
-}
-
-/* dark theme inverts the paste-up */
-body.theme-dark .cut-feed .wip-cut:nth-child(odd) {
-  color: #fff;
-  background: #000;
-}
-
-body.theme-dark .cut-feed .wip-cut:nth-child(even) {
-  color: #000;
-  background: #fff;
-}
-
-/* hover: the letters lift and tilt a bit further, like "app" */
-.cut-feed:hover .wip-cut,
-.cut-feed:focus-visible .wip-cut {
-  box-shadow: 3px 5px 0 rgba(0, 0, 0, 0.32);
-}
-
-.cut-feed:hover .wip-cut:nth-child(1),
-.cut-feed:focus-visible .wip-cut:nth-child(1) {
-  transform: rotate(-10deg) translateY(-2px);
-}
-
-.cut-feed:hover .wip-cut:nth-child(2),
-.cut-feed:focus-visible .wip-cut:nth-child(2) {
-  transform: rotate(8deg) translateY(-8px);
-}
-
-.cut-feed:hover .wip-cut:nth-child(3),
-.cut-feed:focus-visible .wip-cut:nth-child(3) {
-  transform: rotate(-6deg) translateY(-3px);
-}
-
-.cut-feed:hover .wip-cut:nth-child(4),
-.cut-feed:focus-visible .wip-cut:nth-child(4) {
-  transform: rotate(9deg) translateY(-6px);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .cut-feed .wip-cut {
-    transition: none;
-  }
 }
 
 /* ---------- front page intro: spinning cat -> kirby -> "this site is work in progress" ---------- */

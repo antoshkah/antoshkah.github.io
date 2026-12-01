@@ -286,8 +286,14 @@
       const back = el("button", "icon-button mo-back", { type: "button", "aria-label": "back to feed", title: "back to feed" });
       back.innerHTML =
         '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
-        'stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>';
-      back.addEventListener("click", () => dlg.close());
+        'stroke-linejoin="round" aria-hidden="true"><path class="back-tail" d="M20 19C20 14 16 10 11 10H5"></path><polyline points="9 14 5 10 9 6"></polyline></svg>';
+      // let the arrow swoop first, like the site's other back buttons
+      back.addEventListener("click", () => {
+        if (reducedMotion) return dlg.close();
+        if (window.backArrowGo) window.backArrowGo(back); // from script.js (the /post preview doesn't load it)
+        else back.classList.add("back-nudge");
+        setTimeout(() => dlg.close(), 480);
+      });
       body.appendChild(back);
       page.appendChild(body);
     }

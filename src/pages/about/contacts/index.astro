@@ -1,0 +1,82 @@
+---
+import Page from "../../../layouts/Page.astro";
+import BackButton from "../../../components/BackButton.astro";
+import { url } from "../../../lib/url";
+---
+
+<Page title="me">
+  <main class="center">
+    <section class="about-card" aria-label="Me">
+      <p class="about-copy contact-intro">
+        <em>software engineer</em>, currently working @ Accenture.
+      </p>
+      <nav class="contact-icons" aria-label="Contact links">
+        <button class="contact-icon-btn" type="button" data-copy="antonioplr@pm.me" aria-label="email">
+          <img class="contact-icon" src={url("images/email-png.png")} alt="" />
+        </button>
+        <button class="contact-icon-btn" type="button" data-copy="+351 925 307 378" aria-label="phone">
+          <img class="contact-icon" src={url("images/phone-png.png")} alt="" />
+        </button>
+        <a class="contact-icon-btn" href="https://www.linkedin.com/in/antonio-palmeirim-912200265/" target="_blank" rel="noreferrer" aria-label="linkedin">
+          <img class="contact-icon" src={url("images/linkednin-png.png")} alt="" />
+        </a>
+        <a class="contact-icon-btn" href={url("misc/cv2026_Antonio_Palmeirim.pdf")} download aria-label="download cv">
+          <img class="contact-icon" src={url("images/cv-png.png")} alt="" />
+        </a>
+        <a class="contact-icon-btn" href="https://antoshkah.notion.site/2d42c65d6d28806f955dedddaf7e176c?v=2d42c65d6d28808a9e69000c424c1ad3" target="_blank" rel="noreferrer" aria-label="notion">
+          <img class="contact-icon" src={url("images/notion-png.png")} alt="" />
+        </a>
+      </nav>
+      <p class="contact-reveal" id="contact-reveal" aria-live="polite"></p>
+    </section>
+    <div class="page-footer">
+      <BackButton href={url("about/")} />
+    </div>
+  </main>
+
+  <script is:inline src={url("script.js")}></script>
+  <script is:inline>
+    const revealButtons = document.querySelectorAll("[data-copy]");
+    const reveal = document.getElementById("contact-reveal");
+    let hideTimer = null;
+    let currentValue = "";
+
+    function hideReveal() {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+      currentValue = "";
+      reveal.textContent = "";
+    }
+
+    function showValue(value) {
+      clearTimeout(hideTimer);
+      currentValue = value;
+      reveal.textContent = value;
+      hideTimer = setTimeout(hideReveal, 5000);
+    }
+
+    revealButtons.forEach((button) => {
+      button.addEventListener("click", () => {
+        showValue(button.getAttribute("data-copy") || "");
+      });
+    });
+
+    reveal.addEventListener("click", async () => {
+      if (!currentValue) return;
+
+      try {
+        await navigator.clipboard.writeText(currentValue);
+        reveal.textContent = "copied";
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(hideReveal, 5000);
+        setTimeout(() => {
+          if (reveal.textContent === "copied") {
+            reveal.textContent = currentValue;
+          }
+        }, 900);
+      } catch {
+        /* clipboard unavailable; value stays visible to copy manually */
+      }
+    });
+  </script>
+</Page>

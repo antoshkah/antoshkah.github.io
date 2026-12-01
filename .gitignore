@@ -1,6 +1,9 @@
-src/misc/sounds/*.mp3
+public/misc/sounds/*.mp3
 .vscode
 .claude
 .agents
 cloudflare/**/node_modules
 cloudflare/**/.wrangler
+node_modules/
+dist/
+.astro/
