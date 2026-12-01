@@ -12,6 +12,7 @@ const textColour = () => getComputedStyle(document.body).getPropertyValue("--tex
 // share of the screen whichever way round it is
 const BASE_SIZE = 21; // smaller field = bigger balls (30 is React Bits' default)
 const BALLS = 8; // fewer, heavier blobs (15 is the default)
+const CURSOR_SIZE = 1.8; // the ball under your finger / cursor: about as big as the others (3 is the default)
 const fieldSize = () => BASE_SIZE * Math.max(1, innerHeight / Math.max(1, innerWidth));
 
 const PAD_X = 14; // px of blob around each menu item, sideways
@@ -42,7 +43,14 @@ export default function MainBalls() {
 
   useEffect(() => {
     const update = () => setColour(textColour());
-    const resize = () => setSize(fieldSize());
+    // only when the width changes (rotating, resizing a window): on phones the address bar sliding in and out
+    // changes the height all the time, and resizing on that would make every ball jump
+    let width = innerWidth;
+    const resize = () => {
+      if (innerWidth === width) return;
+      width = innerWidth;
+      setSize(fieldSize());
+    };
     update(); // the saved theme may have been applied before this mounted
     window.addEventListener("site-theme-change", update);
     window.addEventListener("resize", resize);
@@ -62,7 +70,7 @@ export default function MainBalls() {
       speed={0.3}
       animationSize={size}
       clumpFactor={1}
-      cursorBallSize={3}
+      cursorBallSize={CURSOR_SIZE}
       hoverSmoothness={0.1}
       anchors={menuAnchors}
     />
