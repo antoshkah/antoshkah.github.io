@@ -1,0 +1,14 @@
+---
+// the site's back button: a curved arrow that straightens and shoots left when clicked (script.js + style.css).
+// script.js recognises it by aria-label="back", so keep that label.
+interface Props {
+  href: string;
+}
+const { href } = Astro.props;
+---
+
+<a class="icon-button" href={href} aria-label="back">
+  <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path class="back-tail" d="M20 19C20 14 16 10 11 10H5"></path><polyline points="9 14 5 10 9 6"></polyline>
+  </svg>
+</a>

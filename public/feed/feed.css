@@ -427,10 +427,16 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   scroll-snap-align: center;
 }
 
+/* the whole photo or video always fits the window, whatever its shape: sized against the window itself
+   (a % height here would be ignored, letting tall 4K clips and portrait photos spill off the screen) */
 .lb-slide img,
 .lb-slide video {
+  display: block;
+  width: auto;
+  height: auto;
   max-width: 100%;
-  max-height: 100%;
+  max-height: calc(100vh - 7rem); /* the slide's top and bottom padding */
+  max-height: calc(100dvh - 7rem); /* phones: the visible height, without the browser's bars */
   object-fit: contain;
 }
 
