@@ -250,8 +250,10 @@ async function getMedia(request, env, key) {
   }
   if (hasRange && obj.range) {
     const r = obj.range;
-    const start = "suffix" in r ? obj.size - r.suffix : r.offset || 0;
-    const end = "suffix" in r ? obj.size - 1 : r.length != null ? start + r.length - 1 : obj.size - 1;
+    // R2 hands back { offset, length } or { suffix }; keys can be present but undefined, so check values, not keys
+    const suffix = r.suffix != null ? Math.min(r.suffix, obj.size) : null;
+    const start = suffix != null ? obj.size - suffix : r.offset || 0;
+    const end = suffix != null || r.length == null ? obj.size - 1 : Math.min(start + r.length, obj.size) - 1;
     headers.set("content-range", `bytes ${start}-${end}/${obj.size}`);
     headers.set("content-length", String(end - start + 1));
     return new Response(obj.body, { status: 206, headers });
