@@ -78,11 +78,21 @@
     applyTheme(stored === "dark" ? "dark" : "light");
   }
 
+  function setTheme(theme) {
+    const next = theme === "dark" ? "dark" : "light";
+    localStorage.setItem(THEME_STORAGE_KEY, next);
+    applyTheme(next);
+  }
+
+  // for pages that change the theme themselves (about/settings): siteTheme.get() / siteTheme.set("dark")
+  window.siteTheme = {
+    get: () => (pageBody.classList.contains("theme-dark") ? "dark" : "light"),
+    set: setTheme,
+  };
+
   if (themeToggleEl) {
     themeToggleEl.addEventListener("click", () => {
-      const nextTheme = pageBody.classList.contains("theme-dark") ? "light" : "dark";
-      localStorage.setItem(THEME_STORAGE_KEY, nextTheme);
-      applyTheme(nextTheme);
+      setTheme(pageBody.classList.contains("theme-dark") ? "light" : "dark");
     });
   }
 

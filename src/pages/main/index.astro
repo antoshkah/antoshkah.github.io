@@ -2,7 +2,6 @@
 // the main page: metaballs fill the screen; press and hold anywhere for 3 seconds and the menu drops down.
 // once opened, it stays open for the rest of the visit (coming back from another page doesn't ask again).
 import Page from "../../layouts/Page.astro";
-import ThemeToggle from "../../components/ThemeToggle.astro";
 import MainBalls from "../../components/MainBalls.jsx";
 import { url } from "../../lib/url";
 ---
@@ -16,17 +15,43 @@ import { url } from "../../lib/url";
     <!-- keyboard and screen reader users: open straight away (holding space or enter for 3 seconds works too) -->
     <button class="home-skip" id="home-skip" type="button">open the menu</button>
 
-    <nav class="links home-menu" id="home-menu" aria-label="Primary" inert>
-      <a class="link" href={url("feed/")} data-shortcut-key="f" style="--i: 0">feed</a>
-      <a class="link" href={url("app/")} data-shortcut-key="a" style="--i: 1">app</a>
-      <a class="link" href={url("about/")} data-shortcut-key="b" style="--i: 2">about</a>
-      <div class="home-menu-foot" style="--i: 3">
-        <ThemeToggle />
+    <!-- the menu: three simple line icons with labels, each on its own blob ([data-blob], see MainBalls.jsx) -->
+    <nav class="home-menu" id="home-menu" aria-label="Primary" inert>
+      <div class="home-row">
+        <a class="home-item" href={url("feed/")} data-shortcut-key="f" data-blob style="--i: 0">
+          <!-- feed: wifi -->
+          <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M1.5 9a16 16 0 0 1 21 0"></path>
+            <path d="M5 12.6a11 11 0 0 1 14 0"></path>
+            <path d="M8.5 16.1a6 6 0 0 1 7 0"></path>
+            <line x1="12" y1="20" x2="12.01" y2="20"></line>
+          </svg>
+          <span class="home-label">feed</span>
+        </a>
+        <a class="home-item" href={url("app/")} data-shortcut-key="a" data-blob style="--i: 1">
+          <!-- app: a parcel box, with its tape line -->
+          <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.3 7 12 12 20.7 7"></polyline>
+            <line x1="12" y1="22" x2="12" y2="12"></line>
+            <line x1="16.5" y1="9.4" x2="7.5" y2="4.2"></line>
+          </svg>
+          <span class="home-label">app</span>
+        </a>
+        <a class="home-item" href={url("about/")} data-shortcut-key="b" data-blob style="--i: 2">
+          <!-- about: info -->
+          <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="12" y1="16" x2="12" y2="12"></line>
+            <line x1="12" y1="8" x2="12.01" y2="8"></line>
+          </svg>
+          <span class="home-label">about</span>
+        </a>
       </div>
     </nav>
 
+    <!-- no words: just a thin line that fills while you hold -->
     <div class="home-hold" id="home-hold" aria-hidden="true">
-      <span>hold</span>
       <i class="home-hold-bar"><b></b></i>
     </div>
   </main>
@@ -123,37 +148,53 @@ import { url } from "../../lib/url";
     z-index: 1;
   }
 
-  /* the menu: every item sits on its own blob (drawn by MainBalls.jsx in the balls' colour), so the text is
-     the page colour: light on a dark blob, dark on a light one in dark mode */
+  /* the menu: every item sits on its own blob (drawn by MainBalls.jsx in the balls' colour), so icons and labels
+     are the page colour: light on a dark blob, dark on a light one in dark mode */
   .home-menu {
     visibility: hidden;
-    gap: 3.2rem; /* room between the blobs, so each one stays its own */
-  }
-
-  .home-menu .link,
-  .home-menu .link:hover,
-  .home-menu .link:focus-visible {
-    color: var(--bg);
-  }
-
-  .home-menu-foot {
     display: flex;
-    justify-content: center;
+    flex-direction: column;
+    align-items: center;
+    gap: 4.4rem; /* room between the blobs, so each one stays its own */
   }
 
-  .home-menu .icon-button,
-  .home-menu .icon-button:hover {
+  .home-row {
+    display: flex;
+    gap: clamp(3.6rem, 23vw, 5.5rem); /* wide enough apart that the blobs don't run together */
+  }
+
+  .home-item {
+    display: grid;
+    justify-items: center;
+    gap: 0.55rem;
     color: var(--bg);
+    text-decoration: none;
+    outline: none;
   }
 
-  /* the theme switch, flipped to show on its blob: the dark moon turns light, the light dot turns dark */
-  .home-menu .site-theme-toggle-icon {
-    filter: invert(1);
+  .home-label {
+    font-size: 0.85rem;
+    letter-spacing: 0.04em;
+    border-bottom: 1px solid transparent;
+    transition: border-color 160ms ease;
   }
 
-  body.theme-dark .home-menu .site-theme-toggle-icon {
-    filter: none;
-    background-color: var(--bg);
+  .home-item:hover .home-label,
+  .home-item:focus-visible .home-label {
+    border-color: currentColor;
+  }
+
+  /* the icons: plain lines in the label's colour; on hover they lift a touch */
+  .home-icon {
+    display: block;
+    width: clamp(2rem, 8vw, 2.4rem);
+    height: clamp(2rem, 8vw, 2.4rem);
+    transition: transform 200ms ease;
+  }
+
+  .home-item:hover .home-icon,
+  .home-item:focus-visible .home-icon {
+    transform: translateY(-2px);
   }
 
   .home.menu-open .home-menu {
@@ -161,14 +202,14 @@ import { url } from "../../lib/url";
   }
 
   /* closed: every item waits above its spot, folded up and see-through */
-  .home-menu > * {
+  .home-menu [data-blob] {
     opacity: 0;
     transform: translateY(-1.6rem) scaleY(0.6);
     transform-origin: top center;
   }
 
   /* open: they drop into place one after another, with a little overshoot */
-  .home.menu-open .home-menu > * {
+  .home.menu-open .home-menu [data-blob] {
     animation: home-drop 560ms cubic-bezier(0.2, 0.9, 0.25, 1.18) both;
     animation-delay: calc(var(--i) * 90ms);
   }
@@ -189,7 +230,7 @@ import { url } from "../../lib/url";
     }
   }
 
-  /* "hold", with a line under it that fills over the 3 seconds */
+  /* a line that fills over the 3 seconds */
   .home-hold {
     position: fixed;
     left: 50%;
@@ -200,13 +241,7 @@ import { url } from "../../lib/url";
     gap: 0.45rem;
     padding: 0.35rem 0.7rem;
     background: var(--bg);
-    font-size: 0.8rem;
-    letter-spacing: 0.08em;
     transition: opacity 300ms ease;
-  }
-
-  .home-hold span {
-    opacity: 0.65;
   }
 
   .home-hold-bar {
@@ -256,7 +291,7 @@ import { url } from "../../lib/url";
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .home.menu-open .home-menu > * {
+    .home.menu-open .home-menu [data-blob] {
       animation: none;
       opacity: 1;
       transform: none;
