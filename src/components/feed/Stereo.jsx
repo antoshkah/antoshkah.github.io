@@ -1,20 +1,19 @@
-// stereo: pick a genre on a React Bits OptionWheel, then play its tracks on a spinning disc ringed by a
+// stereo: pick a genre on a React Bits OptionWheel and its one song plays on a spinning disc, ringed by a
 // visualiser that moves with the sound.
 //
-// sound: a track with a `src` plays that audio file. a track without one (all of them for now: the music source
+// sound: a song with a `src` plays that audio file. a song without one (all of them for now: the music source
 // isn't chosen yet, see stereo-tracks.js) plays a short synth loop made right here in the browser, so the player
 // can be tried as it will work.
 import { useCallback, useEffect, useRef, useState } from "react";
 import OptionWheel from "../react-bits/OptionWheel.jsx";
 import { GENRES } from "./stereo-tracks.js";
 
-const LOOP_SECONDS = 30; // length of a placeholder track
+const LOOP_SECONDS = 30; // length of a placeholder song
 const reducedMotion = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // ---------- the placeholder synth: a bassline, a kick on every beat and a soft hat ----------
-function makeSynth(ctx, out, cfg, transpose) {
+function makeSynth(ctx, out, cfg) {
   const step = 60 / cfg.bpm / 2; // eighth notes
-  const root = cfg.root * Math.pow(2, transpose / 12);
   let timer = 0;
   let next = 0;
   let n = 0;
@@ -25,7 +24,7 @@ function makeSynth(ctx, out, cfg, transpose) {
     const filter = ctx.createBiquadFilter();
     const gain = ctx.createGain();
     osc.type = cfg.wave;
-    osc.frequency.value = root * Math.pow(2, semis / 12);
+    osc.frequency.value = cfg.root * Math.pow(2, semis / 12);
     filter.type = "lowpass";
     filter.frequency.setValueAtTime(1800, at);
     filter.frequency.exponentialRampToValueAtTime(260, at + step * 0.9);
@@ -91,22 +90,21 @@ function makeSynth(ctx, out, cfg, transpose) {
 }
 
 // ---------- the player ----------
-export default function Stereo({ active }) {
+export default function Stereo() {
   const [genreIndex, setGenreIndex] = useState(0);
-  const [trackIndex, setTrackIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
   const [duration, setDuration] = useState(LOOP_SECONDS);
   const [narrow, setNarrow] = useState(() => matchMedia("(max-width: 720px)").matches);
 
   const genre = GENRES[genreIndex];
-  const track = genre.tracks[trackIndex] || genre.tracks[0];
+  const song = genre.song;
 
   // audio graph: source → analyser → speakers. made on the first play (browsers only allow sound after a tap)
-  const audio = useRef({ ctx: null, analyser: null, gain: null, el: null, elSource: null, synth: null, synthStart: 0, synthFrom: 0 });
+  const audio = useRef({ ctx: null, analyser: null, gain: null, el: null, synth: null, synthStart: 0, synthFrom: 0 });
   const canvasRef = useRef(null);
-  const stateRef = useRef({ genre, track, playing });
-  stateRef.current = { genre, track, playing };
+  const stateRef = useRef({ genre, playing });
+  stateRef.current = { genre, playing };
 
   useEffect(() => {
     const mq = matchMedia("(max-width: 720px)");
@@ -114,6 +112,24 @@ export default function Stereo({ active }) {
     mq.addEventListener("change", on);
     return () => mq.removeEventListener("change", on);
   }, []);
+
+  const stopAll = useCallback(() => {
+    const a = audio.current;
+    if (a.synth) {
+      a.synth.stop();
+      a.synthFrom += a.ctx.currentTime - a.synthStart;
+      a.synth = null;
+    }
+    if (a.el) a.el.pause();
+  }, []);
+
+  // the song is over: back to the start, stopped
+  const finish = useCallback(() => {
+    stopAll();
+    audio.current.synthFrom = 0;
+    setTime(0);
+    setPlaying(false);
+  }, [stopAll]);
 
   const ensureGraph = useCallback(() => {
     const a = audio.current;
@@ -129,38 +145,28 @@ export default function Stereo({ active }) {
     a.el = new Audio();
     a.el.crossOrigin = "anonymous"; // the visualiser can only read audio served with CORS
     a.el.preload = "metadata";
-    a.elSource = a.ctx.createMediaElementSource(a.el);
-    a.elSource.connect(a.gain);
+    a.ctx.createMediaElementSource(a.el).connect(a.gain);
     a.el.addEventListener("timeupdate", () => setTime(a.el.currentTime));
-    a.el.addEventListener("loadedmetadata", () => setDuration(a.el.duration || 30));
-    a.el.addEventListener("ended", () => nextRef.current());
+    a.el.addEventListener("loadedmetadata", () => setDuration(a.el.duration || LOOP_SECONDS));
+    a.el.addEventListener("ended", () => finishRef.current());
     return a;
   }, []);
+  const finishRef = useRef(finish);
+  finishRef.current = finish;
 
-  const stopAll = useCallback(() => {
-    const a = audio.current;
-    if (a.synth) {
-      a.synth.stop();
-      a.synthFrom += a.ctx.currentTime - a.synthStart;
-      a.synth = null;
-    }
-    if (a.el) a.el.pause();
-  }, []);
-
-  // start the current track from `from` seconds
-  const startTrack = useCallback(
+  // play the current genre's song from `from` seconds
+  const play = useCallback(
     (from = 0) => {
       const a = ensureGraph();
       a.ctx.resume();
       stopAll();
-      const { genre, track } = stateRef.current;
-      if (track.src) {
-        if (a.el.src !== track.src) a.el.src = track.src;
+      const { genre } = stateRef.current;
+      if (genre.song.src) {
+        if (a.el.src !== genre.song.src) a.el.src = genre.song.src;
         a.el.currentTime = from;
         a.el.play().catch((e) => console.warn("couldn't play", e));
       } else {
-        const transpose = genre.tracks.indexOf(track) * 2;
-        a.synth = makeSynth(a.ctx, a.gain, genre.synth, transpose);
+        a.synth = makeSynth(a.ctx, a.gain, genre.synth);
         a.synthFrom = from;
         a.synthStart = a.ctx.currentTime;
         a.synth.start(from);
@@ -176,21 +182,8 @@ export default function Stereo({ active }) {
     setPlaying(false);
   }, [stopAll]);
 
-  const go = useCallback(
-    (delta) => {
-      const count = stateRef.current.genre.tracks.length;
-      setTrackIndex((i) => (i + delta + count) % count);
-      setTime(0);
-      audio.current.synthFrom = 0;
-    },
-    []
-  );
-  const nextRef = useRef(() => {});
-  nextRef.current = () => go(1);
-
-  // a new track or genre: start it if music was playing (or a track in the list was tapped)
+  // another genre on the wheel: its song starts from the beginning (straight away if music was playing)
   const first = useRef(true);
-  const playNext = useRef(false);
   useEffect(() => {
     if (first.current) {
       first.current = false;
@@ -198,29 +191,27 @@ export default function Stereo({ active }) {
     }
     audio.current.synthFrom = 0;
     setTime(0);
-    if (stateRef.current.playing || playNext.current) startTrack(0);
-    playNext.current = false;
-  }, [genreIndex, trackIndex, startTrack]);
+    if (stateRef.current.playing) play(0);
+  }, [genreIndex, play]);
 
-  // leaving the stereo section stops the music
-  useEffect(() => {
-    if (!active && stateRef.current.playing) pause();
-  }, [active, pause]);
+  // leaving stereo stops the music
+  useEffect(
+    () => () => {
+      stopAll();
+      audio.current.ctx && audio.current.ctx.close();
+    },
+    [stopAll]
+  );
 
-  useEffect(() => () => {
-    stopAll();
-    audio.current.ctx && audio.current.ctx.close();
-  }, [stopAll]);
-
-  // the placeholder's clock, and moving on when it ends
+  // the placeholder's clock, and stopping when it ends
   useEffect(() => {
     if (!playing) return;
     const id = setInterval(() => {
       const a = audio.current;
       if (!a.synth) return;
       const t = a.synthFrom + (a.ctx.currentTime - a.synthStart);
-      setTime(t);
-      if (t >= LOOP_SECONDS) nextRef.current();
+      if (t >= LOOP_SECONDS) finishRef.current();
+      else setTime(t);
     }, 200);
     return () => clearInterval(id);
   }, [playing]);
@@ -245,12 +236,12 @@ export default function Stereo({ active }) {
       const h = canvas.height;
       ctx2d.clearRect(0, 0, w, h);
       const a = audio.current;
+      const live = stateRef.current.playing;
       const bars = 72;
-      if (a.analyser && stateRef.current.playing) {
+      if (a.analyser && live) {
         bins = bins || new Uint8Array(a.analyser.frequencyBinCount);
         a.analyser.getByteFrequencyData(bins);
       }
-      const color = stateRef.current.genre.color;
       const cx = w / 2;
       const cy = h / 2;
       const inner = Math.min(w, h) * 0.37;
@@ -258,11 +249,11 @@ export default function Stereo({ active }) {
       phase += 0.004;
       ctx2d.lineCap = "round";
       ctx2d.lineWidth = Math.max(2, Math.min(w, h) * 0.008);
-      ctx2d.strokeStyle = color;
+      ctx2d.strokeStyle = stateRef.current.genre.color;
       for (let i = 0; i < bars; i++) {
         // mirror the spectrum so the ring is symmetric, lows at the top
         const k = i < bars / 2 ? i : bars - 1 - i;
-        const v = bins && stateRef.current.playing ? bins[Math.floor((k / (bars / 2)) * bins.length * 0.7)] / 255 : 0;
+        const v = bins && live ? bins[Math.floor((k / (bars / 2)) * bins.length * 0.7)] / 255 : 0;
         const len = 2 + v * reach;
         const ang = (i / bars) * Math.PI * 2 - Math.PI / 2 + phase;
         ctx2d.globalAlpha = 0.35 + v * 0.65;
@@ -272,7 +263,7 @@ export default function Stereo({ active }) {
         ctx2d.stroke();
       }
       ctx2d.globalAlpha = 1;
-      if (stateRef.current.playing && !reducedMotion()) raf = requestAnimationFrame(draw);
+      if (live && !reducedMotion()) raf = requestAnimationFrame(draw);
     }
     draw();
     return () => cancelAnimationFrame(raf);
@@ -283,8 +274,8 @@ export default function Stereo({ active }) {
     const at = Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * duration;
     setTime(at);
     audio.current.synthFrom = at;
-    if (playing) startTrack(at);
-    else if (track.src && audio.current.el) audio.current.el.currentTime = at;
+    if (playing) play(at);
+    else if (song.src && audio.current.el) audio.current.el.currentTime = at;
   };
 
   const fmt = (s) => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
@@ -295,10 +286,7 @@ export default function Stereo({ active }) {
         <OptionWheel
           items={GENRES.map((g) => g.name)}
           defaultSelected={0}
-          onChange={(i) => {
-            setGenreIndex(i);
-            setTrackIndex(0);
-          }}
+          onChange={(i) => setGenreIndex(i)}
           textColor="color-mix(in srgb, var(--text) 35%, transparent)"
           activeColor="var(--text)"
           fontSize={narrow ? 1.9 : 3}
@@ -313,20 +301,29 @@ export default function Stereo({ active }) {
           <canvas ref={canvasRef} className="fa-viz" aria-hidden="true" />
           <div className="fa-disc" data-playing={playing ? "" : undefined}>
             <div className="fa-disc-label">
-              {track.cover ? <img src={track.cover} alt="" /> : <span>{genre.name}</span>}
+              {song.cover ? <img src={song.cover} alt="" /> : <span>{genre.name}</span>}
             </div>
           </div>
         </div>
 
         <div className="fa-track">
-          <p className="fa-track-title">{track.title}</p>
+          <p className="fa-track-title">{song.title}</p>
           <p className="fa-track-artist">
-            {track.artist}
-            {!track.src && <span className="fa-track-note"> · placeholder sound</span>}
+            {song.artist}
+            {!song.src && <span className="fa-track-note"> · placeholder sound</span>}
           </p>
         </div>
 
-        <div className="fa-progress" role="slider" aria-label="position" aria-valuemin={0} aria-valuemax={Math.round(duration)} aria-valuenow={Math.round(time)} tabIndex={0} onClick={seek}>
+        <div
+          className="fa-progress"
+          role="slider"
+          aria-label="position"
+          aria-valuemin={0}
+          aria-valuemax={Math.round(duration)}
+          aria-valuenow={Math.round(time)}
+          tabIndex={0}
+          onClick={seek}
+        >
           <div className="fa-progress-fill" style={{ transform: `scaleX(${Math.min(1, time / duration || 0)})` }} />
         </div>
         <div className="fa-times">
@@ -334,46 +331,17 @@ export default function Stereo({ active }) {
           <span>{fmt(duration)}</span>
         </div>
 
-        <div className="fa-controls">
-          <button type="button" className="fa-ctl" aria-label="previous track" onClick={() => go(-1)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12M18 6l-9 6 9 6z" /></svg>
-          </button>
-          <button
-            type="button"
-            className="fa-ctl fa-ctl-main"
-            aria-label={playing ? "pause" : "play"}
-            onClick={() => (playing ? pause() : startTrack(time))}
-          >
-            {playing ? (
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" /></svg>
-            ) : (
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l13-7.5z" /></svg>
-            )}
-          </button>
-          <button type="button" className="fa-ctl" aria-label="next track" onClick={() => go(1)}>
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12M6 6l9 6-9 6z" /></svg>
-          </button>
-        </div>
-
-        <ol className="fa-tracklist">
-          {genre.tracks.map((t, i) => (
-            <li key={i}>
-              <button
-                type="button"
-                data-on={i === trackIndex ? "" : undefined}
-                onClick={() => {
-                  if (i === trackIndex) return playing ? null : startTrack(0);
-                  playNext.current = true;
-                  setTrackIndex(i);
-                }}
-              >
-                <span className="fa-tl-n">{String(i + 1).padStart(2, "0")}</span>
-                <span className="fa-tl-title">{t.title}</span>
-                <span className="fa-tl-artist">{t.artist}</span>
-              </button>
-            </li>
-          ))}
-        </ol>
+        <button type="button" className="fa-ctl fa-ctl-main" aria-label={playing ? "pause" : "play"} onClick={() => (playing ? pause() : play(time))}>
+          {playing ? (
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5v14M16 5v14" />
+            </svg>
+          ) : (
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M7 4.5v15l13-7.5z" />
+            </svg>
+          )}
+        </button>
       </div>
     </div>
   );

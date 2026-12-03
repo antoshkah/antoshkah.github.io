@@ -442,7 +442,7 @@
     const archive = Array.from({ length: 36 }, (_, i) => {
       const hue = (i * 47) % 360;
       const p = P(String(i + 1), `hsl(${hue} 45% 70%)`, `hsl(${(hue + 40) % 360} 40% 28%)`, 800, 800);
-      return Object.assign(p, { id: "a" + i, key: "demo-archive-" + i, likes: 0, created_at: t - i * 86400000 });
+      return Object.assign(p, { id: "a" + i, created_at: t - i * 86400000 });
     });
     return keyed({
       archive,

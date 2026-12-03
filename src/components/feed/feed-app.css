@@ -40,16 +40,113 @@ html.fa-no-scroll body {
 .fa[data-docked] .fa-nav {
   top: calc(100vh - var(--fa-nav-gap));
   top: calc(100dvh - var(--fa-nav-gap));
+  align-items: center;
+  gap: 0.45rem;
   transform: translateY(-100%);
 }
 
-/* small phones: a little tighter, so all four fit on one line */
-@media (max-width: 400px) {
+.fa-nav .gooey-nav__list {
+  flex-wrap: nowrap;
+}
+
+/* the exit: a small round button at the end of the docked bar, in the bar's own glass */
+.fa-exit {
+  --fa-exit: 42px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--fa-exit);
+  height: var(--fa-exit);
+  border-radius: 50%;
+  background: rgba(240, 240, 243, 0.8);
+  color: rgba(39, 39, 42, 0.62);
+  box-shadow:
+    0 22px 44px -22px rgba(24, 24, 27, 0.3),
+    0 6px 16px -10px rgba(24, 24, 27, 0.16),
+    inset 0 0 0 1px rgba(24, 24, 27, 0.07);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transition: color 0.2s ease;
+  animation: fa-pop 500ms 350ms var(--fa-ease) both;
+}
+
+.fa-exit[data-theme="dark"] {
+  background: rgba(38, 35, 46, 0.66);
+  color: rgba(244, 244, 245, 0.62);
+  box-shadow:
+    0 22px 44px -20px rgba(0, 0, 0, 0.8),
+    0 6px 16px -8px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.fa-exit svg {
+  width: 44%;
+  height: 44%;
+}
+
+.fa-exit:hover,
+.fa-exit:focus-visible {
+  color: var(--text);
+}
+
+.fa-exit:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@keyframes fa-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* phones: smaller bar and exit, tighter labels, so all four and the exit fit on one line */
+@media (max-width: 520px) {
+  .fa-exit {
+    --fa-exit: 36px;
+  }
+}
+
+@media (max-width: 440px) {
   .fa-nav .gooey-nav--sm,
   .fa-nav .gooey-nav--md {
     --gn-font: 12.5px;
     --gn-x: 10px;
     --gn-gap: 1px;
+  }
+}
+
+@media (max-width: 370px) {
+  .fa-nav .gooey-nav--sm,
+  .fa-nav .gooey-nav--md {
+    --gn-font: 11.5px;
+    --gn-x: 8px;
+  }
+
+  .fa[data-docked] .fa-nav {
+    gap: 0.3rem;
+    padding: 0 0.25rem;
+  }
+
+  .fa-exit {
+    --fa-exit: 32px;
+  }
+}
+
+@media (max-width: 340px) {
+  .fa-nav .gooey-nav--sm,
+  .fa-nav .gooey-nav--md {
+    --gn-font: 11px;
+    --gn-x: 7px;
+  }
+
+  .fa-exit {
+    --fa-exit: 30px;
   }
 }
 
@@ -90,52 +187,23 @@ html.fa-no-scroll body {
   pointer-events: none;
 }
 
-/* ---------- inside a section ---------- */
-.fa-top {
-  position: fixed;
-  z-index: 25;
-  top: calc(0.75rem + env(safe-area-inset-top, 0px));
-  left: calc(0.75rem + env(safe-area-inset-left, 0px));
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-  animation: fa-in 500ms 200ms var(--fa-ease) both;
-}
-
-.fa-top-label {
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
-  opacity: 0.55;
-}
-
+/* ---------- inside a section: it fills the screen, the nav floats over its bottom edge ---------- */
 .fa-section {
-  padding: calc(4.5rem + env(safe-area-inset-top, 0px)) 0 calc(var(--fa-nav-room) + 2rem);
+  position: fixed;
+  inset: 0;
   animation: fa-in 600ms 120ms var(--fa-ease) both;
 }
 
-/* the sphere, the stereo and the scanner fill the screen; the nav floats over them */
-.fa[data-section="archive"] .fa-section,
-.fa[data-section="stereo"] .fa-section,
-.fa[data-section="monologue"] .fa-section {
-  position: fixed;
-  inset: 0;
-  padding: 0;
-}
-
+/* the "demo data" note, along the bottom just above the nav */
 .fa-note.fd-note {
-  position: relative;
-  z-index: 5;
-  margin: 0 auto 1.5rem;
-  padding: 0 1rem;
-}
-
-.fa[data-section="archive"] .fa-note,
-.fa[data-section="stereo"] .fa-note,
-.fa[data-section="monologue"] .fa-note {
   position: absolute;
-  top: calc(4rem + env(safe-area-inset-top, 0px));
+  z-index: 5;
   left: 0;
   right: 0;
+  bottom: calc(var(--fa-nav-room) - 0.6rem);
+  margin: 0;
+  padding: 0 1rem;
+  pointer-events: none;
 }
 
 .fa-loading,
@@ -156,38 +224,198 @@ html.fa-no-scroll body {
   }
 }
 
-/* ---------- moments: a carousel per year ---------- */
+/* ---------- moments: one year's carousel, the year as a button to pick another ---------- */
 .fa-moments {
+  position: absolute;
+  inset: 0;
   display: grid;
-  gap: clamp(2rem, 6vh, 4rem);
-  width: min(100%, 80rem);
-  margin: 0 auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 0 calc(var(--fa-nav-room) + 1.25rem);
 }
 
-.fa-year-head {
+.fa-year-bar {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
   gap: 1rem;
+  width: min(100%, 80rem);
+  margin: 0 auto;
   padding: 0 clamp(1rem, 4vw, 2.5rem);
 }
 
+.fa-year-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fa-year-btn:disabled {
+  cursor: default;
+}
+
+.fa-year-btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+
 .fa-year-title {
-  margin: 0;
-  font-size: clamp(2rem, 7vw, 3.6rem);
+  font-size: clamp(2.2rem, 8vw, 4rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
+  animation: fa-in 500ms var(--fa-ease) both; /* a new year fades in */
+}
+
+.fa-year-chevron {
+  width: clamp(1.1rem, 3vw, 1.5rem);
+  height: clamp(1.1rem, 3vw, 1.5rem);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.45;
+  transition:
+    transform 400ms var(--fa-ease),
+    opacity 200ms ease;
+}
+
+.fa-year-btn:hover .fa-year-chevron {
+  opacity: 0.9;
+}
+
+.fa-year-chevron[data-open] {
+  transform: rotate(180deg);
 }
 
 .fa-year-count {
   font-size: 0.8rem;
   opacity: 0.55;
+  transition: opacity 300ms ease;
 }
 
-/* tall enough for the cards plus their caption underneath */
+.fa-year-count[data-hidden] {
+  opacity: 0;
+}
+
+/* the carousel and the year list share one spot and cross-fade */
+.fa-stage {
+  position: relative;
+  min-height: 0;
+}
+
 .fa-carousel {
-  height: clamp(360px, 58vh, 620px);
+  position: absolute;
+  inset: 0;
+  transition:
+    opacity 450ms ease,
+    filter 450ms ease,
+    transform 600ms var(--fa-ease);
+}
+
+.fa-carousel[data-hidden] {
+  opacity: 0;
+  filter: blur(8px);
+  transform: scale(0.96);
+  pointer-events: none;
+}
+
+.fa-years {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.5rem;
+  padding: 0 1rem;
+  visibility: hidden;
+  opacity: 0;
+  transition:
+    opacity 350ms ease,
+    visibility 0s 350ms;
+}
+
+.fa-years[data-open] {
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 350ms 150ms ease;
+}
+
+.fa-years-label {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+}
+
+/* the years side by side, wrapping onto more lines when there are many */
+.fa-years-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: clamp(0.75rem, 3vw, 2.5rem) clamp(1.25rem, 5vw, 3.5rem);
+  max-width: 56rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fa-year-opt {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(14px);
+  transition:
+    opacity 400ms ease,
+    transform 500ms var(--fa-ease);
+}
+
+.fa-years[data-open] .fa-year-opt {
+  opacity: 0.4;
+  transform: none;
+  transition-delay: calc(150ms + var(--i) * 60ms);
+}
+
+.fa-years[data-open] .fa-year-opt:hover,
+.fa-years[data-open] .fa-year-opt:focus-visible,
+.fa-years[data-open] .fa-year-opt[data-current] {
+  opacity: 1;
+}
+
+.fa-year-opt:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+
+.fa-year-opt-year {
+  font-size: clamp(2.2rem, 9vw, 4.5rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.fa-year-opt[data-current] .fa-year-opt-year {
+  text-decoration: underline;
+  text-decoration-thickness: 0.07em;
+  text-underline-offset: 0.12em;
+}
+
+.fa-year-opt-count {
+  font-size: 0.75rem;
+  opacity: 0.7;
 }
 
 /* ---------- archive: the sphere ---------- */
@@ -258,7 +486,7 @@ html.fa-no-scroll body {
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
   gap: 1rem;
-  padding: calc(4rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 3rem) calc(var(--fa-nav-room) + 0.5rem);
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 3rem) calc(var(--fa-nav-room) + 0.5rem);
 }
 
 .fa-stereo-wheel {
@@ -410,17 +638,12 @@ body.theme-dark .fa-disc {
   opacity: 0.55;
 }
 
-.fa-controls {
-  display: flex;
-  align-items: center;
-  gap: 1.1rem;
-}
-
 .fa-ctl {
   display: grid;
   place-items: center;
   width: 2.75rem;
   height: 2.75rem;
+  margin-top: 0.25rem;
   padding: 0;
   border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
   border-radius: 50%;
@@ -462,55 +685,13 @@ body.theme-dark .fa-disc {
   height: 1.35rem;
 }
 
-.fa-tracklist {
-  width: 100%;
-  margin: 0.25rem 0 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.78rem;
-}
-
-.fa-tracklist button {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  gap: 0.75rem;
-  width: 100%;
-  padding: 0.45rem 0.25rem;
-  border: 0;
-  border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  opacity: 0.55;
-  cursor: pointer;
-}
-
-.fa-tracklist button[data-on] {
-  opacity: 1;
-}
-
-.fa-tracklist button[data-on] .fa-tl-n {
-  color: var(--genre);
-}
-
-.fa-tl-title {
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-}
-
-.fa-tl-artist {
-  opacity: 0.7;
-}
-
 /* phones and narrow windows: the wheel on top, the player under it */
 @media (max-width: 720px) {
   .fa-stereo {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 0.32fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 0.36fr) minmax(0, 1fr);
     gap: 0.25rem;
-    padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
   }
 
   .fa-disc-wrap {
@@ -557,9 +738,16 @@ body.theme-dark .fa-disc {
     transition: none;
   }
 
-  .fa-top,
-  .fa-section {
+  .fa-section,
+  .fa-year-title,
+  .fa-exit {
     animation: none;
+  }
+
+  .fa-carousel,
+  .fa-years,
+  .fa-year-opt {
+    transition: none;
   }
 
   .fa-disc {

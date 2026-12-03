@@ -8,7 +8,7 @@
 //
 // public:   GET    /feed            { moments, archive }   every media item carries its key and like count
 //           GET    /m/<key>         a media file (supports Range, so videos can seek)
-//           POST   /like/<key>      { liked: true | false } adds or takes back one like on a photo → { likes }
+//           POST   /like/<key>      { liked: true | false } adds or takes back one like on a moment's photo → { likes }
 // admin:    GET    /me              checks the token
 //           PUT    /m/<key>         upload one file (body = the file)
 //           POST   /moments         { title, description, location, backdrop, date, media: [ { kind, key, thumb?, poster?, w, h, duration? } ] }
@@ -171,7 +171,6 @@ async function getFeed(env, base) {
       archive: archiveRows.map((r) => ({
         id: r.id,
         key: r.key,
-        likes: likes[r.key] || 0,
         src: file(r.key),
         thumb: file(r.thumb),
         w: r.w,
@@ -185,13 +184,15 @@ async function getFeed(env, base) {
 }
 
 // ---------- likes ----------
-// anyone can like: the browser remembers what it liked, so a fresh browser (or private window) can like again.
-// the count never goes below 0
+// only a moment's photos can be liked (not the archive's). anyone can like: the browser remembers what it liked,
+// so a fresh browser (or private window) can like again. the count never goes below 0
 async function like(request, env, key) {
   if (!MAIN_KEY_RE.test(key)) throw new HttpError(400, "bad file name");
   const body = await readJson(request);
   if (typeof body.liked !== "boolean") throw new HttpError(400, "expected { liked: true | false }");
-  if (!(await env.MEDIA.head(key))) throw new HttpError(404, "no such photo");
+  // a moment stores its media as JSON, so its photos appear as "key":"<file name>" (file names can't hold % or _)
+  const inMoment = await env.DB.prepare("SELECT 1 FROM moments WHERE media LIKE ? LIMIT 1").bind(`%"key":"${key}"%`).first();
+  if (!inMoment) throw new HttpError(404, "no such photo in any moment");
   const delta = body.liked ? 1 : -1;
   const row = await env.DB.prepare(
     "INSERT INTO likes (key, count) VALUES (?, max(0, ?)) ON CONFLICT(key) DO UPDATE SET count = max(0, count + ?) RETURNING count"
@@ -311,7 +312,6 @@ async function deleteArchive(env, id) {
   const keys = [row.key, row.thumb].filter(Boolean);
   await env.MEDIA.delete(keys);
   await env.DB.prepare("DELETE FROM archive WHERE id = ?").bind(id).run();
-  await forgetLikes(env, keys);
   return json({ ok: true });
 }
 

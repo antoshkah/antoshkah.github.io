@@ -1,8 +1,11 @@
 // the feed page: a React Bits GooeyNav with four sections — moments, archive, stereo, monologue.
 //
-// on arrival the nav sits in the middle of the screen with nothing picked. picking a section opens it and the
-// nav glides down to the bottom, where it stays. each section has its own address (#moments, #archive, #stereo,
-// #monologue; an open moment is #moments/<id>), so links and the back button work.
+// the first visit starts with the nav in the middle of the screen and nothing picked. picking a section opens it
+// and the nav glides down to the bottom, where it stays from then on, like an app's tab bar: the browser remembers
+// the last section (localStorage) and opens straight into it next time, until its site data is cleared. a small
+// round exit button at the end of the bar leaves the feed for the site's menu (/main).
+// each section has its own address (#moments, #archive, #stereo, #monologue; an open moment is #moments/<id>), so
+// links and the browser's back button work.
 //
 // data comes from the feed api (public/feed/config.js); without one, or if it can't be reached, demo data is
 // shown. moments open in feed.js's moment page, with a like button (React Bits PulseHeart) on every photo.
@@ -17,6 +20,16 @@ import "./feed-app.css";
 
 const SECTIONS = ["moments", "archive", "stereo", "monologue"];
 const NAV_ITEMS = SECTIONS.map((s) => ({ label: s, href: "#" + s }));
+const LAST_SECTION = "feed-section"; // localStorage: the section open last time
+
+function savedSection() {
+  try {
+    const s = localStorage.getItem(LAST_SECTION);
+    return SECTIONS.includes(s) ? s : null;
+  } catch {
+    return null;
+  }
+}
 
 // "#moments/abc" -> { section: "moments", id: "abc" }; anything else -> the landing (section null)
 function parseHash(hash) {
@@ -25,6 +38,16 @@ function parseHash(hash) {
   const m = /^#([a-z]+)(?:\/(.+))?$/.exec(hash);
   if (!m || !SECTIONS.includes(m[1])) return { section: null, id: null };
   return { section: m[1], id: m[2] ? decodeURIComponent(m[2]) : null };
+}
+
+// where to be: the address's section, or else the one picked last time (the landing only until a first pick)
+function currentRoute() {
+  const route = parseHash(location.hash);
+  if (route.section) return route;
+  const saved = savedSection();
+  if (!saved) return route;
+  history.replaceState(null, "", "#" + saved);
+  return { section: saved, id: null };
 }
 
 function useSiteTheme() {
@@ -61,6 +84,17 @@ function BackArrow() {
   );
 }
 
+// a door with an arrow leaving it
+function ExitIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
+  );
+}
+
 // waits for the page to say the feed is open (pages/feed: after the countdown), so nothing loads or draws while
 // the countdown is up
 export default function FeedPage(props) {
@@ -77,7 +111,7 @@ export default function FeedPage(props) {
 function FeedApp({ backHref }) {
   const theme = useSiteTheme();
   const narrow = useNarrow();
-  const [route, setRoute] = useState(() => parseHash(location.hash));
+  const [route, setRoute] = useState(currentRoute);
   const [data, setData] = useState(null); // { moments, archive }
   const [note, setNote] = useState("");
 
@@ -107,7 +141,7 @@ function FeedApp({ backHref }) {
 
   // ---------- addresses ----------
   useEffect(() => {
-    const sync = () => setRoute(parseHash(location.hash));
+    const sync = () => setRoute(currentRoute());
     window.addEventListener("hashchange", sync);
     window.addEventListener("popstate", sync);
     return () => {
@@ -116,17 +150,13 @@ function FeedApp({ backHref }) {
     };
   }, []);
 
-  const goHome = useCallback((button) => {
-    const leave = () => {
-      history.pushState(null, "", location.pathname + location.search);
-      setRoute({ section: null, id: null });
-      if (button && window.backArrowReset) window.backArrowReset(button);
-    };
-    if (button && window.backArrowGo && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      window.backArrowGo(button);
-      setTimeout(leave, 320);
-    } else leave();
-  }, []);
+  // remember the section, so the next visit opens straight into it
+  useEffect(() => {
+    if (!route.section) return;
+    try {
+      localStorage.setItem(LAST_SECTION, route.section);
+    } catch {} // no storage (some private modes): the landing shows again next time
+  }, [route.section]);
 
   // ---------- an open moment (feed.js draws it as a full page dialog) ----------
   const openDlg = useRef(null);
@@ -167,11 +197,9 @@ function FeedApp({ backHref }) {
   const navSize = docked ? (narrow ? "sm" : "md") : narrow ? "md" : "lg";
   const pill = theme === "dark" ? "#e8e3db" : "#1f1f1f";
 
-  // the page itself doesn't scroll under the sphere, the stereo or the scanner, only under the moments
+  // every section fills the screen, so the page itself never scrolls
   useEffect(() => {
-    const fixed = route.section && route.section !== "moments";
-    document.documentElement.classList.toggle("fa-no-scroll", !!fixed);
-    if (route.section) window.scrollTo(0, 0);
+    document.documentElement.classList.toggle("fa-no-scroll", !!route.section);
   }, [route.section]);
 
   const section = useMemo(() => {
@@ -180,9 +208,9 @@ function FeedApp({ backHref }) {
       case "moments":
         return <Moments moments={data.moments} onOpen={openMoment} />;
       case "archive":
-        return <Archive photos={data.archive} theme={theme} like={like} narrow={narrow} />;
+        return <Archive photos={data.archive} theme={theme} narrow={narrow} />;
       case "stereo":
-        return <Stereo active />;
+        return <Stereo />;
       case "monologue":
         return <Monologue theme={theme} />;
       default:
@@ -209,18 +237,10 @@ function FeedApp({ backHref }) {
       </div>
 
       {docked && (
-        <>
-          <header className="fa-top">
-            <button type="button" className="icon-button back-button fa-home" aria-label="back to the menu" title="back to the menu" onClick={(e) => goHome(e.currentTarget)}>
-              <BackArrow />
-            </button>
-            <span className="fa-top-label">{route.section}</span>
-          </header>
-          <div className="fa-section" key={route.section}>
-            {note && <p className="fd-note fa-note">{note}</p>}
-            {section}
-          </div>
-        </>
+        <div className="fa-section" key={route.section}>
+          {note && <p className="fd-note fa-note">{note}</p>}
+          {section}
+        </div>
       )}
 
       <div className="fa-nav">
@@ -233,6 +253,12 @@ function FeedApp({ backHref }) {
           particleCount={14}
           animationTime={650}
         />
+        {/* the way out, once the bar is docked: a small round button at its end, back to the site's menu */}
+        {docked && (
+          <a className="fa-exit" data-theme={theme} href={backHref} aria-label="leave the feed" title="leave the feed">
+            <ExitIcon />
+          </a>
+        )}
       </div>
     </div>
   );

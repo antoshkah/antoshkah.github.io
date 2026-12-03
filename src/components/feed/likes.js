@@ -1,4 +1,4 @@
-// likes on photos. the browser remembers which photos it liked (localStorage), so liking twice from the same
+// likes on the photos in moments (the archive has none). the browser remembers which photos it liked (localStorage), so liking twice from the same
 // browser isn't possible, but a fresh browser (or a private window, or cleared site data) can like again.
 // counts come from the feed api and are kept here, so a photo shows its new count when it's opened again.
 import { createElement } from "react";
