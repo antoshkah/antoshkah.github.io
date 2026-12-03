@@ -577,9 +577,8 @@ body.theme-dark .fa-year-menu {
   opacity: 0.55;
 }
 
-/* the dial: a ring of names, only its top half showing, its edge fading out just above the nav */
+/* the dial: names on a circle, only its top half showing, fading out just above the nav */
 .fa-dial {
-  --dial: var(--genre);
   position: relative;
   flex: none;
   width: min(100%, 30rem);
@@ -612,23 +611,6 @@ body.theme-dark .fa-year-menu {
   overflow: visible;
 }
 
-.fa-dial-band {
-  fill: none;
-  stroke: color-mix(in srgb, var(--text) 6%, transparent);
-}
-
-.fa-dial-edge {
-  fill: none;
-  stroke: color-mix(in srgb, var(--text) 16%, transparent);
-  stroke-width: 0.6;
-}
-
-.fa-dial-tick {
-  stroke: color-mix(in srgb, var(--text) 22%, transparent);
-  stroke-width: 0.8;
-  stroke-linecap: round;
-}
-
 .fa-dial-turn {
   transform-box: view-box;
   transform-origin: 50% 50%;
@@ -643,21 +625,19 @@ body.theme-dark .fa-year-menu {
   fill: var(--text);
   font-weight: 600;
   letter-spacing: 0.02em;
-  opacity: 0.38;
-  transition: opacity 250ms ease;
+  opacity: 0.3;
+  transition:
+    opacity 250ms ease,
+    fill 250ms ease;
 }
 
 .fa-dial-name[data-on] {
   opacity: 1;
 }
 
-.fa-dial-marker {
-  fill: var(--dial);
-  transition: fill 400ms ease;
-}
-
-.fa-dial:focus-visible .fa-dial-edge {
-  stroke: var(--dial);
+/* reached with the keyboard: the picked name takes its genre's colour */
+.fa-dial:focus-visible .fa-dial-name[data-on] {
+  fill: var(--genre);
 }
 
 .fa-dial-options {

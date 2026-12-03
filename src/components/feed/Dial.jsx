@@ -1,13 +1,12 @@
-// a round dial for picking one of a few things (stereo's genres). the names sit on a ring, curved along it, and
-// the picked one is at the top, under a small marker. only the top of the ring shows, at the bottom of the screen.
+// a round dial for picking one of a few things (stereo's genres): just the names, curved along a circle, the picked
+// one at the top and the others faded. only the top of the circle shows, at the bottom of the screen.
 // drag it sideways to turn it (it snaps, and a flick keeps it going a little). tap a name, or use the mouse wheel or
 // the arrow keys, to step. onChange fires once the dial settles, not while it turns.
 import { useEffect, useId, useRef, useState } from "react";
 
 const SIZE = 200; // the svg's own units
 const C = SIZE / 2; // the centre
-const R = 78; // the ring the names sit on
-const BAND = 13; // half the band's width
+const R = 78; // the circle the names sit on
 
 // a point on the ring, clockwise from the top
 function at(deg, r = R) {
@@ -24,7 +23,7 @@ function arc(deg) {
 
 const mod = (a, n) => ((a % n) + n) % n;
 
-export default function Dial({ items, index, onChange, label = "pick one", color }) {
+export default function Dial({ items, index, onChange, label = "pick one" }) {
   const n = Math.max(1, items.length);
   const step = 360 / n;
   const id = useId().replace(/:/g, "");
@@ -150,7 +149,7 @@ export default function Dial({ items, index, onChange, label = "pick one", color
   // names shrink to fit their share of the ring
   const longest = Math.max(4, ...items.map((s) => s.length));
   const room = ((2 * Math.PI * R) / n) * 0.82;
-  const fontSize = Math.max(6.5, Math.min(13, room / (longest * 0.6)));
+  const fontSize = Math.max(6.5, Math.min(15, room / (longest * 0.6)));
 
   return (
     <div
@@ -166,18 +165,9 @@ export default function Dial({ items, index, onChange, label = "pick one", color
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
       onKeyDown={onKeyDown}
-      style={color ? { "--dial": color } : undefined}
     >
       <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true">
-        <circle className="fa-dial-band" cx={C} cy={C} r={R} strokeWidth={BAND * 2} />
-        <circle className="fa-dial-edge" cx={C} cy={C} r={R + BAND} />
-        <circle className="fa-dial-edge" cx={C} cy={C} r={R - BAND} />
         <g className="fa-dial-turn" style={{ transform: `rotate(${rot}deg)` }}>
-          {items.map((_, i) => {
-            const [x1, y1] = at(i * step + step / 2, R - BAND + 2);
-            const [x2, y2] = at(i * step + step / 2, R - BAND + 6);
-            return <line key={"t" + i} className="fa-dial-tick" x1={x1} y1={y1} x2={x2} y2={y2} />;
-          })}
           {items.map((name, i) => (
             <g key={i}>
               <path id={`${id}-p${i}`} d={arc(i * step)} fill="none" />
@@ -189,7 +179,6 @@ export default function Dial({ items, index, onChange, label = "pick one", color
             </g>
           ))}
         </g>
-        <path className="fa-dial-marker" d={`M ${C - 4.5} ${C - R - BAND - 7} L ${C + 4.5} ${C - R - BAND - 7} L ${C} ${C - R - BAND - 1.5} Z`} />
       </svg>
       {/* what screen readers get: a plain list */}
       <ul className="fa-dial-options" role="presentation">

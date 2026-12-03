@@ -1,276 +1,218 @@
 ---
-// the main page: metaballs fill the screen; press and hold anywhere for 3 seconds and the menu drops down.
-// once opened, it stays open for the rest of the visit (coming back from another page doesn't ask again).
+// the main page: the name in the middle (components/MainTitle.jsx: "antoshkah" is written, backspaced to "kah!",
+// which then becomes React Bits TechText, letters you can drag around), and a hamburger at the top. its menu drops
+// down under it, and the page fades back while it's open.
 import Page from "../../layouts/Page.astro";
-import MainBalls from "../../components/MainBalls.jsx";
+import MainTitle from "../../components/MainTitle.jsx";
 import { url } from "../../lib/url";
 ---
 
 <Page title="main">
-  <main class="center home" id="home">
-    <div class="home-balls" aria-hidden="true">
-      <MainBalls client:only="react" />
+  <Fragment slot="head">
+    <link rel="preload" href={url("fonts/ia-writer-mono-latin-700-normal.ttf")} as="font" type="font/ttf" crossorigin />
+  </Fragment>
+
+  <main class="home" id="home">
+    <div class="home-stage">
+      <MainTitle client:only="react" />
     </div>
 
-    <!-- keyboard and screen reader users: open straight away (holding space or enter for 3 seconds works too) -->
-    <button class="home-skip" id="home-skip" type="button">open the menu</button>
+    <button class="home-burger" id="home-burger" type="button" aria-label="menu" aria-expanded="false" aria-controls="home-menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
 
-    <!-- the menu: three simple line icons with labels, each on its own blob ([data-blob], see MainBalls.jsx) -->
     <nav class="home-menu" id="home-menu" aria-label="Primary" inert>
-      <div class="home-row">
-        <a class="home-item" href={url("feed/")} data-shortcut-key="f" data-blob style="--i: 0">
-          <!-- feed: wifi -->
-          <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M1.5 9a16 16 0 0 1 21 0"></path>
-            <path d="M5 12.6a11 11 0 0 1 14 0"></path>
-            <path d="M8.5 16.1a6 6 0 0 1 7 0"></path>
-            <line x1="12" y1="20" x2="12.01" y2="20"></line>
-          </svg>
-          <span class="home-label">feed</span>
-        </a>
-        <a class="home-item" href={url("app/")} data-shortcut-key="a" data-blob style="--i: 1">
-          <!-- app: a parcel box, with its tape line -->
-          <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
-            <polyline points="3.3 7 12 12 20.7 7"></polyline>
-            <line x1="12" y1="22" x2="12" y2="12"></line>
-            <line x1="16.5" y1="9.4" x2="7.5" y2="4.2"></line>
-          </svg>
-          <span class="home-label">app</span>
-        </a>
-        <a class="home-item" href={url("about/")} data-shortcut-key="b" data-blob style="--i: 2">
-          <!-- about: info -->
-          <svg class="home-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="10"></circle>
-            <line x1="12" y1="16" x2="12" y2="12"></line>
-            <line x1="12" y1="8" x2="12.01" y2="8"></line>
-          </svg>
-          <span class="home-label">about</span>
-        </a>
-      </div>
+      <a class="home-link" href={url("feed/")} data-shortcut-key="f" style="--i: 0">feed</a>
+      <a class="home-link" href={url("app/")} data-shortcut-key="a" style="--i: 1">apps</a>
+      <a class="home-link" href={url("about/")} data-shortcut-key="b" style="--i: 2">about</a>
     </nav>
-
   </main>
 
   <script is:inline>
     (function () {
-      // hold anywhere for 3 seconds: the ball under your finger swells (MainBalls.jsx, told through "home-hold"
-      // events), then bursts, and the menu's icons fly out of the burst point to their places
-      const HOLD_MS = 3000;
-      const OPEN_KEY = "home-menu-open";
       const home = document.getElementById("home");
+      const burger = document.getElementById("home-burger");
       const menu = document.getElementById("home-menu");
-      const skip = document.getElementById("home-skip");
-      let timer = 0;
-      let at = { x: innerWidth / 2, y: innerHeight / 2 }; // where the finger / cursor is while holding
 
-      const tell = (phase) => window.dispatchEvent(new CustomEvent("home-hold", { detail: { phase, x: at.x, y: at.y } }));
-
-      // each item starts at the burst point: its offset from there to its own place, for the fly-out (style below)
-      function aimAt(point) {
-        menu.querySelectorAll("[data-blob]").forEach((item) => {
-          const r = item.getBoundingClientRect();
-          item.style.setProperty("--fx", point.x - (r.left + r.width / 2) + "px");
-          item.style.setProperty("--fy", point.y - (r.top + r.height / 2) + "px");
-        });
+      function setOpen(open) {
+        if (home.classList.contains("menu-open") === open) return;
+        home.classList.toggle("menu-open", open);
+        burger.setAttribute("aria-expanded", String(open));
+        burger.setAttribute("aria-label", open ? "close the menu" : "menu");
+        menu.inert = !open;
+        if (open) menu.querySelector("a").focus({ preventScroll: true });
       }
 
-      function open(point) {
-        if (home.classList.contains("menu-open")) return;
-        clearTimeout(timer);
-        timer = 0;
-        if (point) {
-          aimAt(point);
-          tell("open");
-        }
-        menu.inert = false;
-        home.classList.add("menu-open");
-        skip.hidden = true;
-        try {
-          sessionStorage.setItem(OPEN_KEY, "1");
-        } catch {}
-      }
+      burger.addEventListener("click", () => setOpen(!home.classList.contains("menu-open")));
 
-      function start(point) {
-        if (home.classList.contains("menu-open") || timer) return;
-        at = point;
-        tell("start");
-        timer = setTimeout(() => open(at), HOLD_MS);
-      }
-
-      function stop() {
-        if (!timer) return;
-        clearTimeout(timer);
-        timer = 0;
-        tell("cancel");
-      }
-
-      // press and hold anywhere that isn't a link or button (moving around while holding is fine: the ball follows)
-      addEventListener("pointerdown", (e) => {
-        if (e.button === 0 && !e.target.closest("a, button")) start({ x: e.clientX, y: e.clientY });
+      // a tap anywhere else closes it, as does escape
+      document.addEventListener("pointerdown", (e) => {
+        if (!e.target.closest(".home-menu, .home-burger")) setOpen(false);
       });
-      addEventListener("pointermove", (e) => {
-        if (timer) at = { x: e.clientX, y: e.clientY };
-      });
-      addEventListener("pointerup", stop);
-      addEventListener("pointercancel", stop);
-      addEventListener("blur", stop);
-      // a long press on a phone would otherwise bring up the copy / save menu
-      home.addEventListener("contextmenu", (e) => e.preventDefault());
-
-      addEventListener("keydown", (e) => {
-        if ((e.key === " " || e.key === "Enter") && !e.repeat && !e.target.closest("a, button, input, textarea")) {
-          e.preventDefault();
-          start({ x: innerWidth / 2, y: innerHeight / 2 });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && home.classList.contains("menu-open")) {
+          setOpen(false);
+          burger.focus({ preventScroll: true });
         }
       });
-      addEventListener("keyup", (e) => {
-        if (e.key === " " || e.key === "Enter") stop();
-      });
 
-      skip.addEventListener("click", () => {
-        open();
-        const first = menu.querySelector("a");
-        if (first) first.focus({ preventScroll: true });
-      });
-
-      // opened earlier in this visit: the icons pop up in place again
-      try {
-        if (sessionStorage.getItem(OPEN_KEY) === "1") open();
-      } catch {}
+      // back to this page from another (the browser's back button): closed again
+      addEventListener("pageshow", (e) => e.persisted && setOpen(false));
     })();
   </script>
   <script is:inline src={url("script.js")}></script>
 </Page>
 
 <style is:global>
-  /* the page itself: no scrolling, no text selection or long-press menus while holding */
-  .home {
-    position: relative;
+  html:has(.home),
+  html:has(.home) body {
     overflow: hidden;
-    touch-action: none;
+  }
+
+  .home {
+    --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
   }
 
-  .home-balls {
+  /* the name fills the screen; with the menu open it fades back and settles a touch */
+  .home-stage {
     position: fixed;
     inset: 0;
-    z-index: 0;
+    transition:
+      opacity 600ms var(--home-ease),
+      transform 800ms var(--home-ease);
   }
 
-  .home-menu,
-  .home-skip {
-    position: relative;
-    z-index: 1;
+  .home.menu-open .home-stage {
+    opacity: 0.1;
+    transform: scale(0.97);
+    pointer-events: none;
   }
 
-  /* the menu: every item sits on its own blob (drawn by MainBalls.jsx in the balls' colour), so icons and labels
-     are the page colour: light on a dark blob, dark on a light one in dark mode */
+  /* ---------- the hamburger: three lines that fold into an × ---------- */
+  .home-burger {
+    position: fixed;
+    z-index: 3;
+    top: calc(env(safe-area-inset-top, 0px) + 1rem);
+    left: 50%;
+    display: grid;
+    place-content: center;
+    gap: 5px;
+    width: 48px;
+    height: 48px;
+    margin-left: -24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 200ms ease;
+  }
+
+  .home-burger:hover,
+  .home-burger:focus-visible {
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+    outline: none;
+  }
+
+  .home-burger span {
+    display: block;
+    width: 22px;
+    height: 2px;
+    border-radius: 2px;
+    background: currentColor;
+    transition:
+      transform 520ms var(--home-ease),
+      opacity 260ms ease;
+  }
+
+  .home.menu-open .home-burger span:nth-child(1) {
+    transform: translateY(7px) rotate(45deg);
+  }
+
+  .home.menu-open .home-burger span:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+
+  .home.menu-open .home-burger span:nth-child(3) {
+    transform: translateY(-7px) rotate(-45deg);
+  }
+
+  /* ---------- the menu: drops down under the hamburger, one word after another ---------- */
   .home-menu {
-    visibility: hidden;
+    position: fixed;
+    z-index: 2;
+    top: calc(env(safe-area-inset-top, 0px) + 5.5rem);
+    left: 0;
+    right: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 4.4rem; /* room between the blobs, so each one stays its own */
+    gap: 1.4rem;
+    pointer-events: none;
   }
 
-  .home-row {
-    display: flex;
-    gap: clamp(3.6rem, 23vw, 5.5rem); /* wide enough apart that the blobs don't run together */
-  }
-
-  .home-item {
-    display: grid;
-    justify-items: center;
-    gap: 0.55rem;
-    color: var(--bg);
+  .home-link {
+    color: var(--text);
+    font-size: clamp(1.7rem, 6.5vw, 2.4rem);
+    letter-spacing: 0.02em;
     text-decoration: none;
-    outline: none;
-  }
-
-  .home-label {
-    font-size: 0.85rem;
-    letter-spacing: 0.04em;
-    border-bottom: 1px solid transparent;
-    transition: border-color 160ms ease;
-  }
-
-  .home-item:hover .home-label,
-  .home-item:focus-visible .home-label {
-    border-color: currentColor;
-  }
-
-  /* the icons: plain lines in the label's colour; on hover they lift a touch */
-  .home-icon {
-    display: block;
-    width: clamp(2.7rem, 11vw, 3.4rem);
-    height: clamp(2.7rem, 11vw, 3.4rem);
-    transition: transform 200ms ease;
-  }
-
-  .home-item:hover .home-icon,
-  .home-item:focus-visible .home-icon {
-    transform: translateY(-2px);
-  }
-
-  .home.menu-open .home-menu {
-    visibility: visible;
-  }
-
-  /* closed: every item waits shrunk to a speck, at the point the held ball will burst (--fx / --fy, set by the
-     script; 0 = its own place, when the menu reopens later in a visit) */
-  .home-menu [data-blob] {
     opacity: 0;
-    transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(0.2);
-  }
-
-  /* open: they fly out of the burst to their places, growing as they go, one just after another, overshooting
-     a touch. their blobs follow them (MainBalls.jsx reads where each item is, every frame) */
-  .home.menu-open .home-menu [data-blob] {
-    animation: home-burst 720ms cubic-bezier(0.18, 1.25, 0.32, 1) both;
-    animation-delay: calc(var(--i) * 60ms);
-  }
-
-  @keyframes home-burst {
-    from {
-      opacity: 0;
-      transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(0.2);
-    }
-    30% {
-      opacity: 1;
-    }
-    to {
-      opacity: 1;
-      transform: none;
-    }
-  }
-  /* only shows when reached with the keyboard */
-  .home-skip {
-    position: fixed;
-    top: 1rem;
-    left: 50%;
-    transform: translate(-50%, -200%);
-    padding: 0.35rem 0.7rem;
-    border: 1px solid currentColor;
-    background: var(--bg);
-    color: inherit;
-    font: inherit;
-    font-size: 0.85rem;
-    cursor: pointer;
-  }
-
-  .home-skip:focus-visible {
-    transform: translate(-50%, 0);
+    transform: translateY(-18px);
+    filter: blur(6px);
+    transition:
+      opacity 220ms ease,
+      transform 300ms ease,
+      filter 220ms ease;
     outline: none;
+  }
+
+  .home.menu-open .home-link {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    pointer-events: auto;
+    transition:
+      opacity 520ms var(--home-ease),
+      transform 700ms var(--home-ease),
+      filter 520ms var(--home-ease);
+    transition-delay: calc(80ms + var(--i) * 70ms);
+  }
+
+  /* hovered or reached with the keyboard: an underline grows out from the middle */
+  .home-link::after {
+    content: "";
+    display: block;
+    height: 1px;
+    margin-top: 0.15rem;
+    background: currentColor;
+    transform: scaleX(0);
+    transition: transform 320ms var(--home-ease);
+  }
+
+  .home-link:hover::after,
+  .home-link:focus-visible::after {
+    transform: scaleX(1);
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .home.menu-open .home-menu [data-blob] {
-      animation: none;
-      opacity: 1;
-      transform: none;
+    .home-stage,
+    .home-burger span,
+    .home-link,
+    .home.menu-open .home-link {
+      transition-duration: 1ms;
+      transition-delay: 0ms;
     }
   }
 </style>

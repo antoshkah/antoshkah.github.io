@@ -56,7 +56,7 @@ export default function Stereo({ genres, index, onIndex, children }) {
         <Players genre={genre} />
       </div>
 
-      <Dial items={genres.map((g) => g.name)} index={current} onChange={pick} label="genre" color={genre.color} />
+      <Dial items={genres.map((g) => g.name)} index={current} onChange={pick} label="genre" />
     </div>
   );
 }
