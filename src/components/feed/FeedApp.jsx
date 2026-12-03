@@ -8,7 +8,7 @@
 // links and the browser's back button work.
 //
 // data comes from the feed api (public/feed/config.js); without one, or if it can't be reached, demo data is
-// shown. moments open in feed.js's moment page, with a like button (React Bits PulseHeart) on every photo.
+// shown. moments open in feed.js's moment page, with one like button (React Bits PulseHeart) for the whole moment.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "./Moments.jsx";
@@ -16,6 +16,8 @@ import Archive from "./Archive.jsx";
 import Stereo from "./Stereo.jsx";
 import Monologue from "./Monologue.jsx";
 import { mountLike, seedCounts, setLikesApi } from "./likes.js";
+import { genresFrom } from "./stereo-tracks.js";
+import { useMedia, useSiteTheme } from "./hooks.js";
 import "./feed-app.css";
 
 const SECTIONS = ["moments", "archive", "stereo", "monologue"];
@@ -50,30 +52,8 @@ function currentRoute() {
   return { section: saved, id: null };
 }
 
-function useSiteTheme() {
-  const read = () => (document.body.classList.contains("theme-dark") ? "dark" : "light");
-  const [theme, setTheme] = useState(read);
-  useEffect(() => {
-    const on = () => setTheme(read());
-    window.addEventListener("site-theme-change", on);
-    return () => window.removeEventListener("site-theme-change", on);
-  }, []);
-  return theme;
-}
-
-function useNarrow(query = "(max-width: 520px)") {
-  const [narrow, setNarrow] = useState(() => matchMedia(query).matches);
-  useEffect(() => {
-    const mq = matchMedia(query);
-    const on = () => setNarrow(mq.matches);
-    mq.addEventListener("change", on);
-    return () => mq.removeEventListener("change", on);
-  }, [query]);
-  return narrow;
-}
-
-// feed.js calls this for every photo it shows: a PulseHeart, bigger in the full screen viewer
-const like = (item, host) => mountLike(item, host, host.classList.contains("lb-like") ? 24 : 18);
+// feed.js calls this when it shows a moment: the moment's PulseHeart
+const like = (moment, host) => mountLike(moment, host, 18);
 
 function BackArrow() {
   return (
@@ -110,9 +90,9 @@ export default function FeedPage(props) {
 
 function FeedApp({ backHref }) {
   const theme = useSiteTheme();
-  const narrow = useNarrow();
+  const narrow = useMedia("(max-width: 520px)");
   const [route, setRoute] = useState(currentRoute);
-  const [data, setData] = useState(null); // { moments, archive }
+  const [data, setData] = useState(null); // { moments, byId, archive, genres }
   const [note, setNote] = useState("");
 
   // ---------- data ----------
@@ -121,11 +101,14 @@ function FeedApp({ backHref }) {
     const use = (raw, why) => {
       const prepared = window.Feed.prepare(raw);
       const archive = Array.isArray(raw.archive) ? raw.archive.filter((p) => p && p.src) : [];
-      seedCounts(prepared.moments.flatMap((m) => m.media).concat(archive));
-      setData({ moments: prepared.moments, byId: prepared.byId, archive });
+      seedCounts(prepared.moments);
+      setData({ moments: prepared.moments, byId: prepared.byId, archive, genres: genresFrom(raw.stereo) });
       if (why) setNote(why);
     };
-    const demo = (why) => use(window.Feed.demoData(), why + " · showing demo moments");
+    const demo = (why) => {
+      setLikesApi(""); // likes on demo moments stay in this browser
+      use(window.Feed.demoData(), why + " · showing demo moments");
+    };
     if (!api) return demo("no feed api set in config.js");
     // /feed/?demo shows the demo data even with an api, e.g. to see a full archive before uploading one
     if (new URLSearchParams(location.search).has("demo")) return demo("?demo in the address");
@@ -210,7 +193,7 @@ function FeedApp({ backHref }) {
       case "archive":
         return <Archive photos={data.archive} theme={theme} narrow={narrow} />;
       case "stereo":
-        return <Stereo />;
+        return <Stereo genres={data.genres} />;
       case "monologue":
         return <Monologue theme={theme} />;
       default:

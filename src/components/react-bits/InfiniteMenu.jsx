@@ -172,11 +172,13 @@ const InfiniteMenu = ({
   backgroundColor,
   onActiveChange,
   onItemClick,
+  holdToOpen = 0,
   className = '',
   style
 }) => {
   const rootRef = useRef(null);
   const canvasRef = useRef(null);
+  const holdRef = useRef(null);
   const engineRef = useRef(null);
   const [active, setActive] = useState(0);
   const [moving, setMoving] = useState(true);
@@ -192,6 +194,7 @@ const InfiniteMenu = ({
     autoplay: Math.max(0, autoplay),
     grayscale,
     dim: clamp(dim, 0, 1),
+    holdToOpen: Math.max(0, holdToOpen),
     intro,
     theme: theme === 'light' ? 'light' : 'dark'
   };
@@ -284,7 +287,7 @@ const InfiniteMenu = ({
 
     const reduce = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
     const atlas = { canvas: document.createElement('canvas'), cells: 1, cell: 512, request: 0, dirty: false };
-    const drag = { active: false, id: -1, x: 0, y: 0, dx: 0, dy: 0, moved: 0, start: 0 };
+    const drag = { active: false, held: false, id: -1, x: 0, y: 0, dx: 0, dy: 0, moved: 0, start: 0 };
     const state = {
       width: 1,
       height: 1,
@@ -311,6 +314,7 @@ const InfiniteMenu = ({
     };
     let raf = 0;
     let timer = 0;
+    let holdTimer = 0;
     let last = 0;
     let visible = true;
     let alive = true;
@@ -701,7 +705,48 @@ const InfiniteMenu = ({
       drag.moved = 0;
       drag.start = performance.now();
       state.target = -1;
+      startHold(event.clientX, event.clientY);
       wake();
+    };
+
+    // (site change) holdToOpen: pressing on a photo for that long (ms) opens it, whichever photo it is. a ring
+    // fills under the finger meanwhile; moving the finger cancels it, so dragging still spins the sphere
+    const ring = holdRef.current;
+    const hideRing = () => {
+      if (ring) delete ring.dataset.on;
+    };
+    const cancelHold = () => {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+      hideRing();
+    };
+    const startHold = (clientX, clientY) => {
+      cancelHold();
+      const hold = settingsRef.current.holdToOpen;
+      if (!hold || pick(clientX, clientY) < 0) return;
+      if (ring) {
+        const rect = root.getBoundingClientRect();
+        ring.style.left = clientX - rect.left + 'px';
+        ring.style.top = clientY - rect.top + 'px';
+        ring.style.setProperty('--hold', hold + 'ms');
+        void ring.offsetWidth; // restart its animation
+        ring.dataset.on = '';
+      }
+      holdTimer = window.setTimeout(() => {
+        holdTimer = 0;
+        hideRing();
+        if (!drag.active || drag.moved >= 8) return;
+        const index = pick(drag.x, drag.y);
+        if (index < 0) return;
+        drag.active = false;
+        drag.held = true; // the finger is still down: its release mustn't count as a tap
+        navigator.vibrate?.(10);
+        goTo(index);
+        activate(index);
+      }, hold);
+    };
+    const onContextMenu = event => {
+      if (settingsRef.current.holdToOpen) event.preventDefault(); // a long press is ours, not the browser's menu
     };
 
     const onPointerMove = event => {
@@ -713,11 +758,18 @@ const InfiniteMenu = ({
       drag.dx += dx;
       drag.dy += dy;
       drag.moved += Math.hypot(dx, dy);
+      if (drag.moved >= 8) cancelHold();
       wake();
     };
 
     const onPointerUp = event => {
+      if (drag.held && event.pointerId === drag.id) {
+        drag.held = false;
+        canvas.releasePointerCapture?.(event.pointerId);
+        return;
+      }
       if (!drag.active || event.pointerId !== drag.id) return;
+      cancelHold();
       drag.active = false;
       canvas.releasePointerCapture?.(event.pointerId);
       if (drag.moved < 6 && performance.now() - drag.start < 450) {
@@ -771,6 +823,7 @@ const InfiniteMenu = ({
     canvas.addEventListener('pointermove', onPointerMove);
     canvas.addEventListener('pointerup', onPointerUp);
     canvas.addEventListener('pointercancel', onPointerUp);
+    canvas.addEventListener('contextmenu', onContextMenu);
     root.addEventListener('keydown', onKeyDown);
     root.addEventListener('pointerenter', onEnter);
     root.addEventListener('pointerleave', onLeave);
@@ -793,11 +846,13 @@ const InfiniteMenu = ({
       alive = false;
       cancelAnimationFrame(raf);
       clearTimeout(timer);
+      clearTimeout(holdTimer);
       engineRef.current = null;
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
       canvas.removeEventListener('pointerup', onPointerUp);
       canvas.removeEventListener('pointercancel', onPointerUp);
+      canvas.removeEventListener('contextmenu', onContextMenu);
       root.removeEventListener('keydown', onKeyDown);
       root.removeEventListener('pointerenter', onEnter);
       root.removeEventListener('pointerleave', onLeave);
@@ -857,6 +912,12 @@ const InfiniteMenu = ({
       }}
     >
       <canvas ref={canvasRef} className="infinite-menu__canvas" />
+      <span ref={holdRef} className="infinite-menu__hold" aria-hidden="true">
+        <svg viewBox="0 0 36 36">
+          <circle className="infinite-menu__hold-track" cx="18" cy="18" r="16" />
+          <circle className="infinite-menu__hold-fill" cx="18" cy="18" r="16" pathLength="100" />
+        </svg>
+      </span>
       {showInfo &&
         current &&
         (renderInfo ? (

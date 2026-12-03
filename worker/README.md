@@ -43,9 +43,9 @@ When `worker.js` changes, paste it into **Edit code** again and **Deploy**.
 If your database was created before the "blurred cover background" option, run this once in the D1 console:
 `ALTER TABLE moments ADD COLUMN backdrop INTEGER NOT NULL DEFAULT 0;`
 
-For likes and the archive: paste the whole of [`schema.sql`](schema.sql) into the D1 console again and
-**Execute** (it only adds what's missing, nothing is lost), then redeploy `worker.js`. Until then the feed
-still works, but likes aren't saved and the archive stays empty.
+For likes, the archive and the stereo links: paste the whole of [`schema.sql`](schema.sql) into the D1 console
+again and **Execute** (it only adds what's missing, nothing is lost), then redeploy `worker.js`. Until then the
+feed still works, but likes aren't saved, the archive stays empty and stereo shows its built-in genres.
 
 ## Video tips
 - The /post page compresses videos before uploading them: anything bigger than 1080p, or over 25 MB, is

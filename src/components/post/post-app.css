@@ -1,0 +1,485 @@
+/* the admin page (/post): the feed's layout (feed-app.css) plus what editing needs. the form pieces (pa-field,
+   pa-btn, pa-drop, pa-items…) are in public/post/post.css */
+
+/* ---------- the bar's round buttons: + and settings, in the exit button's glass ---------- */
+.pa-round {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pa-round svg {
+  transition: transform 350ms var(--fa-ease);
+}
+
+.pa-round[data-open] svg {
+  transform: rotate(45deg); /* the + turns into an × while its menu is open */
+}
+
+/* settings: a dot on the gear, green once connected */
+.pa-gear {
+  position: relative;
+}
+
+.pa-gear::after {
+  content: "";
+  position: absolute;
+  top: 18%;
+  right: 18%;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #e0a030;
+  box-shadow: 0 0 0 2px var(--bg);
+}
+
+.pa-gear[data-connected]::after {
+  background: #3fb950;
+}
+
+.pa-plus-wrap {
+  position: relative;
+  display: grid;
+}
+
+/* the + menu: two choices, floating above the button */
+.pa-plus-menu {
+  position: absolute;
+  right: 50%;
+  bottom: calc(100% + 0.6rem);
+  display: grid;
+  min-width: 10.5rem;
+  padding: 0.35rem;
+  border-radius: 18px;
+  background: rgba(240, 240, 243, 0.9);
+  color: #27272a;
+  box-shadow:
+    0 22px 44px -22px rgba(24, 24, 27, 0.3),
+    0 6px 16px -10px rgba(24, 24, 27, 0.16),
+    inset 0 0 0 1px rgba(24, 24, 27, 0.07);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transform-origin: bottom right;
+  visibility: hidden;
+  opacity: 0;
+  transform: translate(50%, 6px) scale(0.96);
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--fa-ease),
+    visibility 0s 300ms;
+}
+
+.pa-plus-menu[data-theme="dark"] {
+  background: rgba(38, 35, 46, 0.86);
+  color: #f4f4f5;
+  box-shadow:
+    0 22px 44px -20px rgba(0, 0, 0, 0.8),
+    0 6px 16px -8px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.pa-plus-menu[data-open] {
+  visibility: visible;
+  opacity: 1;
+  transform: translate(50%, 0);
+  transition:
+    opacity 200ms ease,
+    transform 380ms var(--fa-ease);
+}
+
+.pa-plus-menu button {
+  padding: 0.65rem 0.9rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pa-plus-menu button:hover,
+.pa-plus-menu button:focus-visible {
+  background: color-mix(in srgb, currentColor 9%, transparent);
+  outline: none;
+}
+
+/* ---------- archive ---------- */
+.pa-empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  padding-bottom: var(--fa-nav-room);
+}
+
+.pa-empty p {
+  margin: 0;
+  opacity: 0.6;
+}
+
+/* the photo in front's delete button, under the sphere */
+.pa-pill {
+  height: 40px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.6);
+  color: #e8e3db;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.pa-pill:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pa-archive-delete {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--fa-nav-room) + 0.75rem);
+  pointer-events: auto;
+  transform: translateX(-50%);
+  transition: opacity 300ms ease;
+}
+
+.fa-archive-info[data-moving] .pa-archive-delete {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pa-sheet {
+  max-height: min(85dvh, 44rem);
+  overflow-y: auto;
+}
+
+/* ---------- stereo: the edit fields between the genre's name and its players ---------- */
+.pa-stereo-edit {
+  display: grid;
+  gap: 0.7rem;
+}
+
+.pa-stereo-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.6rem;
+}
+
+.pa-stereo-color input {
+  width: 3.25rem;
+  height: 2.6rem;
+  padding: 0.2rem;
+  cursor: pointer;
+}
+
+.pa-field input[data-bad] {
+  border-color: #b3261e;
+}
+
+.pa-stereo-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.pa-stereo-status {
+  flex: 1;
+  min-width: 6rem;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+/* ---------- a moment, editable: the feed's moment page (feed.css mo-*) with inputs in place of its text ---------- */
+.pe {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column; /* the page grows, so the bar below stays at the bottom even when there's little on it */
+  outline: none;
+}
+
+.pe > .mo-page {
+  flex: 1 0 auto;
+}
+
+/* text you can edit: looks like the text it stands for, with a faint wash on hover and while typing */
+.pe-text {
+  display: block;
+  width: 100%;
+  padding: 0.1em 0.2em;
+  margin: 0 -0.2em;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  transition: background-color 150ms ease;
+}
+
+.pe-text:hover,
+.pe-text:focus {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.pe-text::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+
+/* the title over the cover can be typed in (the overlay ignores taps on the feed) */
+.pe-over {
+  pointer-events: auto;
+}
+
+.pe-hero {
+  cursor: default;
+}
+
+/* "change cover": a glass chip on the cover's corner */
+.pe-chip {
+  display: inline-grid;
+  place-items: center;
+  height: 34px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.55);
+  color: #e8e3db;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.pe-hero .pe-chip {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+/* no cover yet: the cover's 16:9 box is where to pick one */
+.pe-cover-pick {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1rem;
+  border: 1px dashed currentColor;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pe-cover-pick small,
+.pe-add small {
+  max-width: 34ch;
+  font-size: 0.72rem;
+  opacity: 0.6;
+}
+
+.pe-plus {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+/* with the blurred background on, the cover only shows as a small square above the title */
+.pe-cover-mini {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.78rem;
+}
+
+.pe-cover-thumb {
+  position: relative;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 10%, var(--bg));
+}
+
+.pe-cover-thumb img,
+.pe-cover-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pe-cover-note {
+  flex: 1;
+  opacity: 0.65;
+}
+
+.pe-plain-head .mo-plain-title {
+  margin: 0 -0.2em;
+}
+
+/* the date and the location, as inputs in the date line */
+.pe-meta input {
+  min-width: 0;
+  padding: 0.25rem 0.35rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
+  outline: none;
+}
+
+.pe-meta input:hover,
+.pe-meta input:focus {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.pe-date {
+  margin-left: -0.35rem;
+  color-scheme: light; /* the calendar icon follows the site's theme, not the device's */
+}
+
+body.theme-dark .pe-date {
+  color-scheme: dark;
+}
+
+.pe-location {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.pe-location input {
+  flex: 1;
+  width: 100%;
+}
+
+.pe-location input::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+
+.pe-check {
+  margin-top: 1.5rem;
+}
+
+/* the other photos: the feed's two columns, each with its tools on top */
+.pe-shot {
+  cursor: default;
+}
+
+.pe-shot.is-processing,
+.pe-shot.is-error {
+  aspect-ratio: 4 / 3;
+}
+
+.pe-shot.is-processing {
+  animation: pa-pulse 1.2s ease-in-out infinite;
+}
+
+.pe-shot.is-error {
+  outline: 1px solid #b3261e;
+  outline-offset: -1px;
+}
+
+.pe-shot:hover > img,
+.pe-shot:hover > video {
+  transform: none;
+}
+
+.pe-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.pe-tools button {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.pe-add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  aspect-ratio: 4 / 3;
+  padding: 1rem;
+  border: 1px dashed currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pe-add:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+/* cancel / delete / status / save, along the bottom */
+.pe-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem clamp(1rem, 4vw, 2rem) calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.pe-delete {
+  color: #b3261e;
+}
+
+body.theme-dark .pe-delete {
+  color: #ff8a80;
+}
+
+.pe-status {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.pe-status:empty {
+  visibility: hidden;
+}
+
+@media (max-width: 520px) {
+  .pe-bar .pa-btn {
+    padding: 0 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-round svg,
+  .pa-plus-menu {
+    transition: none;
+  }
+}

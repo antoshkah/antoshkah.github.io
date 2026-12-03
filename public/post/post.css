@@ -1,77 +1,5 @@
-/* admin page (/post): one column, phone first */
-
-.pa {
-  width: min(100%, 32rem);
-  margin: 0 auto;
-  padding: max(1.25rem, env(safe-area-inset-top)) 1rem max(2.5rem, env(safe-area-inset-bottom));
-}
-
-.pa-head {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  margin-bottom: 0.5rem;
-}
-
-.pa-title {
-  margin: 0;
-  font-size: 1.3rem;
-  font-weight: 400;
-}
-
-.pa-status {
-  flex: 1;
-  font-size: 0.75rem;
-  opacity: 0.6;
-}
-
-.pa-status.is-ok {
-  opacity: 1;
-}
-
-.pa-status.is-ok::before {
-  content: "● ";
-}
-
-.pa-tabs {
-  display: flex;
-  gap: 1.25rem;
-  margin: 0 -1rem 1.5rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid color-mix(in srgb, var(--text) 18%, transparent);
-}
-
-.pa-tab {
-  padding: 0 0 0.1rem;
-  border: 0;
-  border-bottom: 1px solid transparent;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 0.95rem;
-  opacity: 0.45;
-  cursor: pointer;
-}
-
-.pa-tab:hover,
-.pa-tab:focus-visible {
-  opacity: 0.8;
-  outline: none;
-}
-
-.pa-tab.is-on {
-  opacity: 1;
-  border-color: currentColor;
-}
-
-.pa-panel {
-  display: grid;
-  gap: 1.1rem;
-}
-
-.pa-panel[hidden] {
-  display: none;
-}
+/* admin page (/post): the form pieces (fields, buttons, file picks, popups). the page itself is laid out by
+   src/components/post/post-app.css, on top of the feed's own styles */
 
 .pa-hint {
   margin: 0;
@@ -173,38 +101,6 @@
   opacity: 0.7;
 }
 
-/* two fields side by side (date + location) */
-.pa-row-fields {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr);
-  gap: 0.75rem;
-}
-
-/* the cover, previewed as it will look in the feed */
-.pa-cover {
-  display: grid;
-  justify-items: end;
-  gap: 0.6rem;
-}
-
-.pa-cover[hidden] {
-  display: none;
-}
-
-.pa-cover .mo-cover {
-  width: 100%;
-}
-
-.pa-cover .mo-title.is-placeholder {
-  opacity: 0.45;
-}
-
-.pa-change {
-  display: inline-grid;
-  place-items: center;
-  cursor: pointer;
-}
-
 .pa-drop input {
   position: absolute;
   width: 1px;
@@ -215,10 +111,6 @@
 .pa-drop-plus {
   font-size: 2rem;
   line-height: 1;
-}
-
-.pa-count {
-  opacity: 0.6;
 }
 
 .pa-drop small {
@@ -357,11 +249,6 @@
   font-size: 0.78rem;
 }
 
-/* editing and deleting need the api */
-body.is-offline .pa-needs-connection {
-  display: none;
-}
-
 .pa-progress p {
   margin: 0.4rem 0 0;
   font-size: 0.8rem;
@@ -380,49 +267,6 @@ body.is-offline .pa-needs-connection {
   transform: scaleX(0);
   transform-origin: left;
   transition: transform 150ms linear;
-}
-
-/* ---------- moments list ---------- */
-.pa-list {
-  display: grid;
-  gap: 0.75rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pa-row {
-  display: flex;
-  align-items: center;
-  gap: 0.65rem;
-}
-
-.pa-row img {
-  flex: none;
-  width: 3.25rem;
-  height: 3.25rem;
-  object-fit: cover;
-  background: color-mix(in srgb, var(--text) 8%, var(--bg));
-}
-
-.pa-row-text {
-  flex: 1;
-  min-width: 0;
-  display: grid;
-  gap: 0.15rem;
-  font-size: 0.85rem;
-}
-
-.pa-row-text b,
-.pa-row-text span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pa-row-text span {
-  font-size: 0.72rem;
-  opacity: 0.6;
 }
 
 /* ---------- popups ---------- */
@@ -449,39 +293,4 @@ body.is-offline .pa-needs-connection {
 .pa-form {
   display: grid;
   gap: 1rem;
-}
-
-/* full screen preview of the feed with the new moment in it */
-.pa-preview {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  overflow-y: auto;
-}
-
-.pa-preview-bar {
-  position: sticky;
-  top: 0;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  height: 2.75rem;
-  padding: 0 0.5rem 0 1rem;
-  font-size: 0.8rem;
-  background: var(--text);
-  color: var(--bg);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .pa-item.is-processing {
-    animation: none;
-  }
 }

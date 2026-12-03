@@ -224,7 +224,7 @@ html.fa-no-scroll body {
   }
 }
 
-/* ---------- moments: one year's carousel, the year as a button to pick another ---------- */
+/* ---------- moments: one year's carousel, the year a dropdown to pick another ---------- */
 .fa-moments {
   position: absolute;
   inset: 0;
@@ -234,13 +234,19 @@ html.fa-no-scroll body {
 }
 
 .fa-year-bar {
+  position: relative;
+  z-index: 5; /* the dropdown opens over the carousel */
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 1rem;
   width: min(100%, 80rem);
   margin: 0 auto;
   padding: 0 clamp(1rem, 4vw, 2.5rem);
+}
+
+.fa-year-picker {
+  position: relative;
 }
 
 .fa-year-btn {
@@ -264,12 +270,60 @@ html.fa-no-scroll body {
   outline-offset: 4px;
 }
 
+/* the year, one box per digit, so a digit that changes can roll over on its own */
 .fa-year-title {
+  display: inline-flex;
+  align-items: flex-start;
   font-size: clamp(2.2rem, 8vw, 4rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
-  animation: fa-in 500ms var(--fa-ease) both; /* a new year fades in */
+  font-variant-numeric: tabular-nums;
+}
+
+.fa-digit {
+  display: block;
+  height: 1em;
+}
+
+.fa-digit-roll {
+  clip-path: inset(0 -0.25em); /* cut off above and below only */
+}
+
+.fa-digit-track {
+  display: flex;
+  flex-direction: column;
+}
+
+.fa-digit-track > span {
+  height: 1em;
+}
+
+/* up: the old digit leaves upwards and the new one comes from below (a newer year); down: the other way */
+.fa-digit-roll[data-dir="up"] .fa-digit-track {
+  animation: fa-roll-up 700ms var(--fa-ease) both;
+}
+
+.fa-digit-roll[data-dir="down"] .fa-digit-track {
+  animation: fa-roll-down 700ms var(--fa-ease) both;
+}
+
+@keyframes fa-roll-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes fa-roll-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
 }
 
 .fa-year-chevron {
@@ -286,7 +340,8 @@ html.fa-no-scroll body {
     opacity 200ms ease;
 }
 
-.fa-year-btn:hover .fa-year-chevron {
+.fa-year-btn:hover .fa-year-chevron,
+.fa-year-chevron[data-open] {
   opacity: 0.9;
 }
 
@@ -294,17 +349,99 @@ html.fa-no-scroll body {
   transform: rotate(180deg);
 }
 
-.fa-year-count {
-  font-size: 0.8rem;
-  opacity: 0.55;
-  transition: opacity 300ms ease;
-}
-
-.fa-year-count[data-hidden] {
+/* the dropdown: a small glass card under the year, in the nav bar's own glass */
+.fa-year-menu {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: -0.35rem;
+  width: max-content; /* as wide as the years in it */
+  max-height: min(55vh, 26rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border-radius: 18px;
+  background: rgba(240, 240, 243, 0.86);
+  color: var(--text);
+  box-shadow:
+    0 22px 44px -22px rgba(24, 24, 27, 0.3),
+    0 6px 16px -10px rgba(24, 24, 27, 0.16),
+    inset 0 0 0 1px rgba(24, 24, 27, 0.07);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transform-origin: top left;
+  visibility: hidden;
   opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--fa-ease),
+    visibility 0s 300ms;
 }
 
-/* the carousel and the year list share one spot and cross-fade */
+body.theme-dark .fa-year-menu {
+  background: rgba(38, 35, 46, 0.82);
+  box-shadow:
+    0 22px 44px -20px rgba(0, 0, 0, 0.8),
+    0 6px 16px -8px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.fa-year-menu[data-open] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease,
+    transform 380ms var(--fa-ease);
+}
+
+/* lots of years: two columns, so the list stays short */
+.fa-year-menu[data-wide] {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+}
+
+.fa-year-opt {
+  display: block;
+  width: 100%;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--fa-ease),
+    background-color 150ms ease;
+}
+
+.fa-year-menu[data-open] .fa-year-opt {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(60ms + var(--i) * 35ms), calc(60ms + var(--i) * 35ms), 0s;
+}
+
+.fa-year-opt:hover,
+.fa-year-opt:focus-visible {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  outline: none;
+}
+
+.fa-year-opt[aria-selected="true"] {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+
+/* the carousel: a new year fades in; the old one fades out first (data-fading). dimmed while the dropdown is open */
 .fa-stage {
   position: relative;
   min-height: 0;
@@ -313,109 +450,32 @@ html.fa-no-scroll body {
 .fa-carousel {
   position: absolute;
   inset: 0;
+  animation: fa-stage-in 700ms var(--fa-ease) backwards; /* backwards: once in, the transitions below take over */
   transition:
-    opacity 450ms ease,
-    filter 450ms ease,
-    transform 600ms var(--fa-ease);
-}
-
-.fa-carousel[data-hidden] {
-  opacity: 0;
-  filter: blur(8px);
-  transform: scale(0.96);
-  pointer-events: none;
-}
-
-.fa-years {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1.5rem;
-  padding: 0 1rem;
-  visibility: hidden;
-  opacity: 0;
-  transition:
-    opacity 350ms ease,
-    visibility 0s 350ms;
-}
-
-.fa-years[data-open] {
-  visibility: visible;
-  opacity: 1;
-  transition: opacity 350ms 150ms ease;
-}
-
-.fa-years-label {
-  margin: 0;
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
-  opacity: 0.55;
-}
-
-/* the years side by side, wrapping onto more lines when there are many */
-.fa-years-list {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: clamp(0.75rem, 3vw, 2.5rem) clamp(1.25rem, 5vw, 3.5rem);
-  max-width: 56rem;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.fa-year-opt {
-  display: grid;
-  justify-items: center;
-  gap: 0.35rem;
-  padding: 0.25rem 0.5rem;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  opacity: 0;
-  transform: translateY(14px);
-  transition:
-    opacity 400ms ease,
+    opacity 380ms ease,
+    filter 380ms ease,
     transform 500ms var(--fa-ease);
 }
 
-.fa-years[data-open] .fa-year-opt {
-  opacity: 0.4;
-  transform: none;
-  transition-delay: calc(150ms + var(--i) * 60ms);
+.fa-carousel[data-dim] {
+  opacity: 0.35;
+  filter: blur(2px);
+  pointer-events: none; /* a tap beside the dropdown just closes it */
 }
 
-.fa-years[data-open] .fa-year-opt:hover,
-.fa-years[data-open] .fa-year-opt:focus-visible,
-.fa-years[data-open] .fa-year-opt[data-current] {
-  opacity: 1;
+.fa-carousel[data-fading] {
+  opacity: 0;
+  filter: blur(10px);
+  transform: scale(0.97);
+  pointer-events: none;
 }
 
-.fa-year-opt:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 4px;
-}
-
-.fa-year-opt-year {
-  font-size: clamp(2.2rem, 9vw, 4.5rem);
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.03em;
-}
-
-.fa-year-opt[data-current] .fa-year-opt-year {
-  text-decoration: underline;
-  text-decoration-thickness: 0.07em;
-  text-underline-offset: 0.12em;
-}
-
-.fa-year-opt-count {
-  font-size: 0.75rem;
-  opacity: 0.7;
+@keyframes fa-stage-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(1.03);
+  }
 }
 
 /* ---------- archive: the sphere ---------- */
@@ -439,46 +499,7 @@ html.fa-no-scroll body {
   opacity: 0.55;
 }
 
-.fa-archive-actions {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--fa-nav-room) + 0.75rem);
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  transform: translateX(-50%);
-  pointer-events: auto;
-  transition:
-    opacity 300ms ease,
-    transform 300ms var(--fa-ease);
-}
-
-.fa-archive-info[data-moving] .fa-archive-actions {
-  opacity: 0;
-  transform: translate(-50%, 8px);
-  pointer-events: none;
-}
-
-.fa-archive-open {
-  height: 44px;
-  padding: 0 1.1rem;
-  border: 0;
-  border-radius: 999px;
-  background: rgba(20, 20, 20, 0.55);
-  color: #e8e3db;
-  font: inherit;
-  font-size: 0.85rem;
-  cursor: pointer;
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
-}
-
-.fa-archive-open:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-}
-
-/* ---------- stereo: the genre wheel and the player ---------- */
+/* ---------- stereo: the genre wheel, and the picked genre's song in Spotify's and Apple Music's players ---------- */
 .fa-stereo {
   --genre: #ff8a3d;
   position: absolute;
@@ -494,213 +515,84 @@ html.fa-no-scroll body {
   height: 100%;
 }
 
-.fa-player {
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 0.85rem;
-  width: min(100%, 26rem);
+.fa-stereo-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 0.9rem;
+  width: min(100%, 30rem);
   min-height: 0;
   margin: 0 auto;
+  padding: 0.25rem;
   overflow-y: auto;
   scrollbar-width: none;
 }
 
-.fa-disc-wrap {
-  position: relative;
-  width: min(100%, 21rem, 44vh);
-  aspect-ratio: 1;
+.fa-stereo-side::-webkit-scrollbar {
+  display: none;
 }
 
-.fa-viz {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-/* a record: grooves, a sheen, the genre's colour on the label */
-.fa-disc {
-  position: absolute;
-  inset: 14%;
-  border-radius: 50%;
-  background:
-    conic-gradient(from 30deg, transparent 0 10%, rgba(255, 255, 255, 0.14) 14%, transparent 20% 60%, rgba(255, 255, 255, 0.1) 64%, transparent 70%),
-    repeating-radial-gradient(circle, #151515 0 2px, #1d1d1d 2px 4px);
-  box-shadow:
-    0 18px 40px -18px rgba(0, 0, 0, 0.6),
-    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
-  animation: fa-spin 3.6s linear infinite;
-  animation-play-state: paused;
-}
-
-.fa-disc[data-playing] {
-  animation-play-state: running;
-}
-
-/* dark mode: a faint rim, or the record disappears into the background */
-body.theme-dark .fa-disc {
-  box-shadow:
-    0 18px 40px -18px rgba(0, 0, 0, 0.8),
-    0 0 0 1px rgba(232, 227, 219, 0.14);
-}
-
-.fa-disc-label {
-  position: absolute;
-  inset: 31%;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  border-radius: 50%;
-  background: var(--genre);
-  color: #1f1f1f;
-  font-size: clamp(0.6rem, 1.6vh, 0.8rem);
-  font-weight: 700;
-  transition: background 500ms ease;
-}
-
-.fa-disc-label::after {
-  content: "";
-  position: absolute;
-  width: 9%;
-  height: 9%;
-  border-radius: 50%;
-  background: var(--bg);
-}
-
-/* the genre's name sits above the spindle hole */
-.fa-disc-label > span {
-  transform: translateY(-85%);
-}
-
-.fa-disc-label img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-@keyframes fa-spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-.fa-track {
-  text-align: center;
-}
-
-.fa-track-title {
-  margin: 0;
-  font-size: 1.05rem;
-  font-weight: 700;
-}
-
-.fa-track-artist {
-  margin: 0.2rem 0 0;
-  font-size: 0.8rem;
-  opacity: 0.6;
-}
-
-.fa-track-note {
-  opacity: 0.7;
-}
-
-.fa-progress {
-  position: relative;
-  width: 100%;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--text) 14%, transparent);
-  cursor: pointer;
-}
-
-.fa-progress:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 3px;
-}
-
-.fa-progress-fill {
-  position: absolute;
-  inset: 0;
-  background: var(--genre);
-  transform-origin: left center;
-  transition: transform 200ms linear;
-}
-
-.fa-times {
+/* the genre's name, with a dot of its colour */
+.fa-stereo-name {
   display: flex;
-  justify-content: space-between;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0;
+  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.fa-stereo-name::before {
+  content: "";
+  flex: none;
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: var(--genre);
+  transition: background 400ms ease;
+}
+
+.fa-players {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.fa-embed {
+  display: block;
   width: 100%;
-  margin-top: -0.5rem;
-  font-size: 0.7rem;
-  font-variant-numeric: tabular-nums;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.fa-embed-apple {
+  overflow: hidden;
+}
+
+.fa-players-empty {
+  margin: 0;
+  font-size: 0.85rem;
   opacity: 0.55;
 }
 
-.fa-ctl {
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  margin-top: 0.25rem;
-  padding: 0;
-  border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--text);
-  cursor: pointer;
-  transition: transform 150ms ease;
-}
-
-.fa-ctl:active {
-  transform: scale(0.94);
-}
-
-.fa-ctl:focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
-}
-
-.fa-ctl svg {
-  width: 1.1rem;
-  height: 1.1rem;
-  fill: currentColor;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.fa-ctl-main {
-  width: 3.6rem;
-  height: 3.6rem;
-  border: 0;
-  background: var(--text);
-  color: var(--bg);
-}
-
-.fa-ctl-main svg {
-  width: 1.35rem;
-  height: 1.35rem;
-}
-
-/* phones and narrow windows: the wheel on top, the player under it */
+/* phones and narrow windows: the wheel on top, the players under it */
 @media (max-width: 720px) {
   .fa-stereo {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 0.36fr) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 0.32fr) minmax(0, 1fr);
     gap: 0.25rem;
     padding-top: calc(1rem + env(safe-area-inset-top, 0px));
   }
 
-  .fa-disc-wrap {
-    width: min(64vw, 30vh, 17rem);
+  .fa-stereo-side {
+    justify-content: flex-start;
   }
 
-  .fa-player {
-    align-content: start;
-    gap: 0.7rem;
+  .fa-stereo-name {
+    font-size: 1.5rem;
   }
 }
 
@@ -739,18 +631,18 @@ body.theme-dark .fa-disc {
   }
 
   .fa-section,
-  .fa-year-title,
+  .fa-carousel,
   .fa-exit {
     animation: none;
   }
 
-  .fa-carousel,
-  .fa-years,
-  .fa-year-opt {
-    transition: none;
+  .fa-digit-roll .fa-digit-track {
+    animation-duration: 1ms; /* still lands on the new digit */
   }
 
-  .fa-disc {
-    animation: none;
+  .fa-carousel,
+  .fa-year-menu,
+  .fa-year-opt {
+    transition: none;
   }
 }

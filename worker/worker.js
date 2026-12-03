@@ -6,23 +6,30 @@
 //   ADMIN_TOKEN      secret: the password the /post page sends
 //   ALLOWED_ORIGINS  variable: comma separated sites allowed to call the api, e.g. "https://apalmeirim.github.io"
 //
-// public:   GET    /feed            { moments, archive }   every media item carries its key and like count
+// public:   GET    /feed            { moments, archive, stereo }   every moment carries its like count;
+//                                   stereo is { genres: [ { name, color, spotify, apple } ] } or null (not set yet)
 //           GET    /m/<key>         a media file (supports Range, so videos can seek)
-//           POST   /like/<key>      { liked: true | false } adds or takes back one like on a moment's photo → { likes }
+//           POST   /like/<id>       { liked: true | false } adds or takes back one like on a moment → { likes }
 // admin:    GET    /me              checks the token
 //           PUT    /m/<key>         upload one file (body = the file)
 //           POST   /moments         { title, description, location, backdrop, date, media: [ { kind, key, thumb?, poster?, w, h, duration? } ] }
 //                                   (the first media item is the cover; backdrop: true = blurred cover behind its page)
-//           PATCH  /moments/<id>    any of { title, description, location, backdrop, date }
+//           PATCH  /moments/<id>    any of { title, description, location, backdrop, date, media }
+//                                   (media: the full new list, cover first. a photo it already had can be just
+//                                   { key }; files it no longer has are deleted)
 //           DELETE /moments/<id>    removes the moment and its files
 //           POST   /archive         { key, thumb, w, h }   one square photo for the archive (w must equal h)
 //           DELETE /archive/<id>    removes an archive photo and its files
+//           PUT    /stereo          { genres: [ { name, color, spotify, apple } ] }   the stereo page's genres and
+//                                   their songs, as Spotify and Apple Music links
 
 const MAX_MEDIA = 9; // the cover + 8 more
 const MAX_ARCHIVE = 100;
+const MAX_GENRES = 8;
 const KEY_RE = /^[a-z0-9]+-[a-f0-9]{12}(-[tp])?\.(webp|jpg|mp4|webm)$/;
 const MAIN_KEY_RE = /^[a-z0-9]+-[a-f0-9]{12}\.(webp|jpg|mp4|webm)$/; // a full file, not a thumbnail or poster
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+const ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/; // a moment's id (crypto.randomUUID)
 const TYPES = { webp: "image/webp", jpg: "image/jpeg", mp4: "video/mp4", webm: "video/webm" };
 
 class HttpError extends Error {
@@ -75,6 +82,7 @@ async function route(request, env) {
     if (method === "POST" && !id) return addArchive(request, env);
     if (method === "DELETE" && id) return deleteArchive(env, id);
   }
+  if (method === "PUT" && path === "/stereo") return putStereo(request, env);
   throw new HttpError(404, "not found");
 }
 
@@ -126,7 +134,8 @@ function cleanDate(value) {
   return value;
 }
 
-// the likes and archive tables were added later: if schema.sql hasn't been run again yet, carry on without them
+// the likes, archive and settings tables were added later: if schema.sql hasn't been run again yet, carry on
+// without them
 async function allOrNothing(stmt) {
   try {
     return (await stmt.all()).results;
@@ -138,11 +147,16 @@ async function allOrNothing(stmt) {
 
 // ---------- moments ----------
 async function getFeed(env, base) {
-  const [{ results }, likeRows, archiveRows] = await Promise.all([
+  const [{ results }, likeRows, archiveRows, stereoRows] = await Promise.all([
     env.DB.prepare("SELECT * FROM moments ORDER BY date DESC, created_at DESC LIMIT 2000").all(),
     allOrNothing(env.DB.prepare("SELECT key, count FROM likes WHERE count > 0")),
     allOrNothing(env.DB.prepare("SELECT * FROM archive ORDER BY created_at DESC LIMIT ?").bind(MAX_ARCHIVE)),
+    allOrNothing(env.DB.prepare("SELECT value FROM settings WHERE key = 'stereo'")),
   ]);
+  let stereo = null;
+  try {
+    if (stereoRows.length) stereo = JSON.parse(stereoRows[0].value);
+  } catch {}
   const likes = {};
   likeRows.forEach((r) => (likes[r.key] = r.count));
   const file = (key) => (key ? base + "/m/" + key : undefined);
@@ -156,10 +170,10 @@ async function getFeed(env, base) {
         backdrop: !!r.backdrop,
         date: r.date,
         created_at: r.created_at,
+        likes: likes[r.id] || 0,
         media: JSON.parse(r.media).map((x) => ({
           kind: x.kind,
           key: x.key,
-          likes: likes[x.key] || 0,
           src: file(x.key),
           thumb: file(x.thumb),
           poster: file(x.poster),
@@ -177,6 +191,7 @@ async function getFeed(env, base) {
         h: r.h,
         created_at: r.created_at,
       })),
+      stereo,
     },
     200,
     { "cache-control": "public, max-age=30" } // new moments show up within half a minute
@@ -184,20 +199,20 @@ async function getFeed(env, base) {
 }
 
 // ---------- likes ----------
-// only a moment's photos can be liked (not the archive's). anyone can like: the browser remembers what it liked,
-// so a fresh browser (or private window) can like again. the count never goes below 0
-async function like(request, env, key) {
-  if (!MAIN_KEY_RE.test(key)) throw new HttpError(400, "bad file name");
+// a moment is liked as a whole (not photo by photo, and the archive can't be liked). the likes table is keyed by
+// the moment's id. anyone can like: the browser remembers what it liked, so a fresh browser (or private window) can
+// like again. the count never goes below 0
+async function like(request, env, id) {
+  if (!ID_RE.test(id)) throw new HttpError(400, "bad moment id");
   const body = await readJson(request);
   if (typeof body.liked !== "boolean") throw new HttpError(400, "expected { liked: true | false }");
-  // a moment stores its media as JSON, so its photos appear as "key":"<file name>" (file names can't hold % or _)
-  const inMoment = await env.DB.prepare("SELECT 1 FROM moments WHERE media LIKE ? LIMIT 1").bind(`%"key":"${key}"%`).first();
-  if (!inMoment) throw new HttpError(404, "no such photo in any moment");
+  const moment = await env.DB.prepare("SELECT 1 FROM moments WHERE id = ?").bind(id).first();
+  if (!moment) throw new HttpError(404, "no such moment");
   const delta = body.liked ? 1 : -1;
   const row = await env.DB.prepare(
     "INSERT INTO likes (key, count) VALUES (?, max(0, ?)) ON CONFLICT(key) DO UPDATE SET count = max(0, count + ?) RETURNING count"
   )
-    .bind(key, delta, delta)
+    .bind(id, delta, delta)
     .first();
   return json({ likes: row ? row.count : 0 });
 }
@@ -209,17 +224,24 @@ async function forgetLikes(env, keys) {
   } catch {} // no likes table yet: nothing to forget
 }
 
-async function createMoment(request, env) {
-  const body = await readJson(request);
-  if (!Array.isArray(body.media) || !body.media.length || body.media.length > MAX_MEDIA) {
+// a moment's media list, checked: a cover and up to MAX_MEDIA - 1 more. `had` is what the moment already has (by
+// key), when editing: those can be sent as just { key } and keep what's stored for them. anything new must have
+// been uploaded first
+async function cleanMedia(env, list, had = new Map()) {
+  if (!Array.isArray(list) || !list.length || list.length > MAX_MEDIA) {
     throw new HttpError(400, `a cover and up to ${MAX_MEDIA - 1} more`);
   }
-  const title = cleanText(body.title, 120);
-  if (!title) throw new HttpError(400, "a moment needs a title");
   const media = [];
-  for (const x of body.media) {
+  const seen = new Set();
+  for (const x of list) {
+    if (!x || !x.key) throw new HttpError(400, "missing media key");
+    if (seen.has(x.key)) throw new HttpError(400, "the same file twice");
+    seen.add(x.key);
+    if (had.has(x.key)) {
+      media.push(had.get(x.key));
+      continue;
+    }
     if (x.kind !== "image" && x.kind !== "video") throw new HttpError(400, "bad media kind");
-    if (!x.key) throw new HttpError(400, "missing media key");
     for (const k of ["key", "thumb", "poster"]) {
       if (x[k] == null) continue;
       if (!KEY_RE.test(x[k])) throw new HttpError(400, "bad media key");
@@ -235,6 +257,16 @@ async function createMoment(request, env) {
       duration: Number(x.duration) || undefined,
     });
   }
+  return media;
+}
+
+const filesOf = (media) => media.flatMap((x) => [x.key, x.thumb, x.poster]).filter(Boolean);
+
+async function createMoment(request, env) {
+  const body = await readJson(request);
+  const title = cleanText(body.title, 120);
+  if (!title) throw new HttpError(400, "a moment needs a title");
+  const media = await cleanMedia(env, body.media);
   const id = crypto.randomUUID();
   await env.DB.prepare(
     "INSERT INTO moments (id, title, description, location, backdrop, date, created_at, media) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
@@ -255,8 +287,10 @@ async function createMoment(request, env) {
 
 async function updateMoment(request, env, id) {
   const body = await readJson(request);
-  const row = await env.DB.prepare("SELECT id FROM moments WHERE id = ?").bind(id).first();
+  const row = await env.DB.prepare("SELECT media FROM moments WHERE id = ?").bind(id).first();
   if (!row) throw new HttpError(404, "no such moment");
+  const before = JSON.parse(row.media);
+  let dropped = []; // files the moment no longer uses, deleted once the change is saved
   const sets = [];
   const values = [];
   const set = (column, value) => {
@@ -272,17 +306,24 @@ async function updateMoment(request, env, id) {
   if ("location" in body) set("location", cleanText(body.location, 80));
   if ("backdrop" in body) set("backdrop", body.backdrop ? 1 : 0);
   if ("date" in body) set("date", cleanDate(body.date));
+  if ("media" in body) {
+    const media = await cleanMedia(env, body.media, new Map(before.map((x) => [x.key, x])));
+    const keep = new Set(filesOf(media));
+    dropped = filesOf(before).filter((k) => !keep.has(k));
+    set("media", JSON.stringify(media));
+  }
   if (sets.length) await env.DB.prepare(`UPDATE moments SET ${sets.join(", ")} WHERE id = ?`).bind(...values, id).run();
+  if (dropped.length) await env.MEDIA.delete(dropped);
   return json({ ok: true });
 }
 
 async function deleteMoment(env, id) {
   const row = await env.DB.prepare("SELECT media FROM moments WHERE id = ?").bind(id).first();
   if (!row) throw new HttpError(404, "no such moment");
-  const keys = JSON.parse(row.media).flatMap((x) => [x.key, x.thumb, x.poster]).filter(Boolean);
+  const keys = filesOf(JSON.parse(row.media));
   if (keys.length) await env.MEDIA.delete(keys);
   await env.DB.prepare("DELETE FROM moments WHERE id = ?").bind(id).run();
-  await forgetLikes(env, keys);
+  await forgetLikes(env, [id, ...keys]); // its likes (and any left from when photos were liked one by one)
   return json({ ok: true });
 }
 
@@ -313,6 +354,38 @@ async function deleteArchive(env, id) {
   await env.MEDIA.delete(keys);
   await env.DB.prepare("DELETE FROM archive WHERE id = ?").bind(id).run();
   return json({ ok: true });
+}
+
+// ---------- stereo: the genres on its wheel, each with one song as a Spotify and an Apple Music link ----------
+const SPOTIFY_RE = /^https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/[A-Za-z0-9]{10,40}([?#].*)?$/;
+const APPLE_RE = /^https:\/\/(embed\.)?music\.apple\.com\/[a-z]{2}\/(album|song|playlist|music-video|artist)\/[^\s]+$/;
+const COLOR_RE = /^#[0-9a-f]{6}$/i;
+
+function cleanLink(value, re, name) {
+  const link = cleanText(value, 400);
+  if (link && !re.test(link)) throw new HttpError(400, "that isn't a " + name + " link: " + link);
+  return link;
+}
+
+async function putStereo(request, env) {
+  const body = await readJson(request);
+  if (!Array.isArray(body.genres) || !body.genres.length || body.genres.length > MAX_GENRES) {
+    throw new HttpError(400, `between 1 and ${MAX_GENRES} genres`);
+  }
+  const genres = body.genres.map((g) => {
+    const name = cleanText(g && g.name, 24);
+    if (!name) throw new HttpError(400, "every genre needs a name");
+    return {
+      name,
+      color: COLOR_RE.test((g.color || "").trim()) ? g.color.trim().toLowerCase() : "#ff8a3d",
+      spotify: cleanLink(g.spotify, SPOTIFY_RE, "Spotify"),
+      apple: cleanLink(g.apple, APPLE_RE, "Apple Music"),
+    };
+  });
+  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('stereo', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
+    .bind(JSON.stringify({ genres }))
+    .run();
+  return json({ genres });
 }
 
 // ---------- media files ----------

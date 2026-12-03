@@ -1,4 +1,5 @@
-// feed renderer, shared by the feed page (/feed) and the admin preview (/post).
+// feed renderer: the moment page and the photo viewer on /feed, plus the data helpers (prepare, demo data,
+// dates) that /feed and the admin page (/post) share.
 //
 // the feed is a list of moments: each one a 16:9 cover with its title laid over it. opening one shows the cover
 // at the top with the title, then the date, location, description and the rest of the photos.
@@ -8,12 +9,12 @@
 //
 // data shape (the Worker's /feed returns the same thing):
 //   { profile: { name, bio, avatar },
-//     moments: [ { id, title, description, location, date: "YYYY-MM-DD", created_at, media: [item] } ] }
-//   item: { kind: "image" | "video", key?, likes?, src, thumb?, poster?, w?, h?, duration? }   the first item is the cover
+//     moments: [ { id, title, description, location, date: "YYYY-MM-DD", created_at, likes?, media: [item] } ] }
+//   item: { kind: "image" | "video", key?, src, thumb?, poster?, w?, h?, duration? }   the first item is the cover
 //
-// likes: openMoment / openLightbox take an optional like(item, host) hook. feed.js only makes the empty spot (host)
-// on each photo; the hook fills it (the /feed page puts a React Bits PulseHeart there) and returns a cleanup
-// function. without the hook (the /post preview) there are no hearts.
+// likes: a moment is liked as a whole, not photo by photo. openMoment takes an optional like(moment, host) hook:
+// feed.js only makes the empty spot (host), at the end of the date line; the hook fills it (the /feed page puts a
+// React Bits PulseHeart there) and returns a cleanup function. without the hook there's no heart.
 (function () {
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -120,6 +121,7 @@
         description: m.description || "",
         location: m.location || "",
         backdrop: !!m.backdrop, // the moment's page uses its cover, blurred, as the background
+        likes: Number(m.likes) || 0,
         created_at: m.created_at || Date.now(),
         date: /^\d{4}-\d{2}-\d{2}$/.test(m.date || "") ? m.date : isoFromTs(m.created_at || Date.now()),
         media: m.media,
@@ -151,18 +153,18 @@
     return b;
   }
 
-  // a spot for a like button on a photo; clicks on it don't open the photo underneath
-  function likeSpot(cls, item, like, cleanups) {
-    if (!like || !item || !item.key) return null;
+  // a spot for the moment's like button; clicks on it go no further
+  function likeSpot(cls, moment, like, cleanups) {
+    if (!like || !moment) return null;
     const host = el("div", "fd-like " + cls);
     ["click", "pointerdown", "keydown"].forEach((ev) => host.addEventListener(ev, (e) => e.stopPropagation()));
-    const done = like(item, host);
+    const done = like(moment, host);
     if (typeof done === "function") cleanups.push(done);
     return host;
   }
 
   // ---------- full screen photo viewer (swipe or arrows) ----------
-  function openLightbox(media, start, title, like) {
+  function openLightbox(media, start, title) {
     const dlg = el("dialog", "lb");
     dlg.autofocus = true;
     document.body.appendChild(dlg);
@@ -187,23 +189,8 @@
     const count = el("span", "lb-count");
     dlg.append(track, close, prev, next, count);
 
-    // the like button for whichever photo is showing: redrawn when the photo changes
-    let likeHost = null;
-    let likeFor = null;
-    let likeCleanups = [];
-    const syncLike = () => {
-      if (!like || media[index] === likeFor) return;
-      likeFor = media[index];
-      likeCleanups.forEach((fn) => fn());
-      likeCleanups = [];
-      if (likeHost) likeHost.remove();
-      likeHost = likeSpot("lb-like", likeFor, like, likeCleanups);
-      if (likeHost) dlg.appendChild(likeHost);
-    };
-
     let index = start;
     const sync = () => {
-      syncLike();
       count.textContent = index + 1 + " / " + media.length;
       prev.hidden = index === 0;
       next.hidden = index === media.length - 1;
@@ -233,7 +220,6 @@
     });
     dlg.addEventListener("close", () => {
       track.querySelectorAll("video").forEach((v) => v.pause());
-      likeCleanups.forEach((fn) => fn());
       dlg.remove();
       unlockScroll();
     });
@@ -247,7 +233,7 @@
   function openMoment(moment, list, ctx) {
     ctx = ctx || {};
     const like = ctx.like;
-    let cleanups = []; // like buttons to take down when the page is redrawn or closed
+    let cleanups = []; // the like button, to take down when the page is redrawn or closed
     const dlg = el("dialog", "mo-view");
     dlg.autofocus = true;
     document.body.appendChild(dlg);
@@ -279,9 +265,7 @@
       } else {
         const hero = cover(m, { eager: true, heading: true });
         hero.classList.add("mo-hero");
-        hero.addEventListener("click", () => openLightbox(m.media, 0, m.title, like));
-        const heart = likeSpot("mo-hero-like", m.cover, like, cleanups);
-        if (heart) hero.appendChild(heart);
+        hero.addEventListener("click", () => openLightbox(m.media, 0, m.title));
         page.appendChild(hero);
       }
 
@@ -300,6 +284,9 @@
         where.appendChild(document.createTextNode(m.location));
         meta.appendChild(where);
       }
+      // the moment's one like button, at the end of the date line
+      const heart = likeSpot("mo-like", m, like, cleanups);
+      if (heart) meta.appendChild(heart);
       body.appendChild(meta);
       if (m.description) body.appendChild(text("p", "mo-desc", m.description));
 
@@ -314,14 +301,8 @@
             badge.innerHTML = iconSvg("play");
             b.appendChild(badge);
           }
-          b.addEventListener("click", () => openLightbox(viewable, k + offset, m.title, like));
-          const heart = likeSpot("mo-shot-like", item, like, cleanups);
-          if (heart) {
-            // the heart sits on the photo, beside its button rather than inside it (no button in a button)
-            const wrap = el("div", "mo-shot-wrap");
-            wrap.append(b, heart);
-            gallery.appendChild(wrap);
-          } else gallery.appendChild(b);
+          b.addEventListener("click", () => openLightbox(viewable, k + offset, m.title));
+          gallery.appendChild(b);
         });
         body.appendChild(gallery);
       }
@@ -433,25 +414,21 @@
     const P = placeholder;
     const day = (n) => isoFromTs(Date.now() - n * 86400000);
     const t = Date.now();
-    // demo photos get made-up keys, so the like buttons show (likes on them are only remembered by this browser)
-    const keyed = (data) => {
-      data.moments.forEach((m) => m.media.forEach((item, i) => (item.key = "demo-" + m.id + "-" + i)));
-      return data;
-    };
     // the archive: square placeholder photos in a spread of colours
     const archive = Array.from({ length: 36 }, (_, i) => {
       const hue = (i * 47) % 360;
       const p = P(String(i + 1), `hsl(${hue} 45% 70%)`, `hsl(${(hue + 40) % 360} 40% 28%)`, 800, 800);
       return Object.assign(p, { id: "a" + i, created_at: t - i * 86400000 });
     });
-    return keyed({
+    // likes on demo moments are only remembered by this browser
+    return {
       archive,
       moments: [
-        { id: "d1", title: "sunday at the beach", date: day(1), created_at: t, location: "costa da caparica", backdrop: true,
+        { id: "d1", title: "sunday at the beach", date: day(1), created_at: t, location: "costa da caparica", backdrop: true, likes: 12,
           description: "the dogs found the sea before we did.",
           media: [P("cover", "#c9a27e", "#5b4030", 1920, 1080), P("2", "#7e9cc9", "#26344d", 1080, 1350), P("3", "#9cc97e", "#2f4d26", 1080, 1080),
                   P("4", "#d9a5a0", "#5c2f2b", 1350, 1080), P("5", "#a0c3d9", "#2b475c", 1080, 1440)] },
-        { id: "d2", title: "joão's 25th", date: day(9), created_at: t, location: "lisbon",
+        { id: "d2", title: "joão's 25th", date: day(9), created_at: t, location: "lisbon", likes: 3,
           description: "a tall cover photo still fills the 16:9 box, cropped from the middle.",
           media: [P("tall cover, cropped", "#d0b49f", "#4a362a", 1080, 1350), P("2", "#9fd0c6", "#2a4a44", 1080, 1350), P("3", "#c6c6c6", "#3a3a3a", 1920, 1080)] },
         { id: "d3", title: "mc cat", date: day(15), created_at: t, location: "", description: "just a cover: no other photos, no location.",
@@ -465,7 +442,7 @@
         { id: "d7", title: "summer, finally", date: day(520), created_at: t, location: "algarve", description: "",
           media: [P("cover", "#e0b08a", "#6b3a1f", 1920, 1080)] },
       ],
-    });
+    };
   }
 
   window.Feed = { mount, prepare, demoData, fmtDate, today, openMoment, openLightbox };

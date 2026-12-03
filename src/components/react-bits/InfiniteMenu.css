@@ -21,6 +21,9 @@
   height: 100%;
   cursor: grab;
   touch-action: none;
+  -webkit-touch-callout: none; /* (site change) no save-image menu on a long press */
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 .infinite-menu__canvas:active {
@@ -158,4 +161,65 @@
 
 .infinite-menu__info[data-layout='stacked'][data-moving='true'] .infinite-menu__action {
   transform: translateY(12px) scale(0.6);
+}
+
+/* (site change) holdToOpen: a ring that fills under the finger while a photo is pressed. it shows only after a
+   moment, so quick taps and drags don't flash it */
+.infinite-menu__hold {
+  position: absolute;
+  z-index: 2;
+  width: 64px;
+  height: 64px;
+  margin: -32px 0 0 -32px;
+  pointer-events: none;
+  opacity: 0;
+  filter: drop-shadow(0 1px 6px rgba(0, 0, 0, 0.35));
+}
+
+.infinite-menu__hold svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(-90deg);
+}
+
+.infinite-menu__hold circle {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.5;
+}
+
+.infinite-menu__hold-track {
+  opacity: 0.3;
+}
+
+.infinite-menu__hold-fill {
+  stroke-linecap: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+}
+
+.infinite-menu__hold[data-on] {
+  animation: infinite-menu-hold-in 160ms 110ms ease-out both;
+}
+
+.infinite-menu__hold[data-on] .infinite-menu__hold-fill {
+  animation: infinite-menu-hold-fill calc(var(--hold, 450ms) - 110ms) 110ms linear both;
+}
+
+@keyframes infinite-menu-hold-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes infinite-menu-hold-fill {
+  to {
+    stroke-dashoffset: 0;
+  }
 }

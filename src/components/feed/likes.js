@@ -1,12 +1,13 @@
-// likes on the photos in moments (the archive has none). the browser remembers which photos it liked (localStorage), so liking twice from the same
-// browser isn't possible, but a fresh browser (or a private window, or cleared site data) can like again.
-// counts come from the feed api and are kept here, so a photo shows its new count when it's opened again.
+// likes on moments: a moment is liked as a whole, not photo by photo (and the archive has none). the browser
+// remembers which moments it liked (localStorage), so liking twice from the same browser isn't possible, but a fresh
+// browser (or a private window, or cleared site data) can like again.
+// counts come from the feed api and are kept here, so a moment shows its new count when it's opened again.
 import { createElement } from "react";
 import { createRoot } from "react-dom/client";
 import PulseHeart from "../react-bits/PulseHeart.jsx";
 
 const STORE = "feed-liked";
-const counts = new Map(); // photo key -> like count
+const counts = new Map(); // moment id -> like count
 
 let api = ""; // empty: demo mode, likes stay in this browser
 
@@ -29,8 +30,8 @@ export function setLikesApi(url) {
 }
 
 // the counts the feed came with
-export function seedCounts(items) {
-  items.forEach((item) => item && item.key && !counts.has(item.key) && counts.set(item.key, item.likes || 0));
+export function seedCounts(moments) {
+  moments.forEach((m) => m && m.id && !counts.has(m.id) && counts.set(m.id, m.likes || 0));
 }
 
 export const isLiked = (key) => readLiked().has(key);
@@ -43,7 +44,7 @@ export async function setLiked(key, liked) {
   else set.delete(key);
   writeLiked(set);
   counts.set(key, Math.max(0, countOf(key) + (liked ? 1 : -1)));
-  if (!api || key.startsWith("demo-")) return countOf(key);
+  if (!api) return countOf(key); // demo moments: remembered by this browser only
   try {
     const res = await fetch(api + "/like/" + encodeURIComponent(key), {
       method: "POST",
@@ -60,27 +61,28 @@ export async function setLiked(key, liked) {
   return countOf(key);
 }
 
-// colours that sit on photos in both themes: a dark glassy pill, the site's cream for the count
+// the heart sits in the moment's date line, so it takes the text colour around it (light or dark mode, or the
+// light text over a blurred cover): a faint pill of that colour, red once liked
 const HEART = {
-  pillColor: "rgba(20, 20, 20, 0.55)",
-  textColor: "#e8e3db",
-  idleColor: "#e8e3db",
+  pillColor: "color-mix(in srgb, currentColor 9%, transparent)",
+  textColor: "currentColor",
+  idleColor: "currentColor",
   likedColor: "#ff4d6d",
 };
 
-// the like(item, host) hook that feed.js calls for every photo it shows: draws a PulseHeart in the host
-export function mountLike(item, host, size = 18) {
+// the like(moment, host) hook that feed.js calls when it shows a moment: draws a PulseHeart in the host
+export function mountLike(moment, host, size = 18) {
   const root = createRoot(host);
   root.render(
     createElement(PulseHeart, {
       ...HEART,
-      key: item.key,
+      key: moment.id,
       size,
       corner: 999,
-      defaultLiked: isLiked(item.key),
-      count: countOf(item.key),
-      label: "like this photo",
-      onChange: (liked) => setLiked(item.key, liked),
+      defaultLiked: isLiked(moment.id),
+      count: countOf(moment.id),
+      label: "like this moment",
+      onChange: (liked) => setLiked(moment.id, liked),
     })
   );
   // unmount after the current render, never during one
