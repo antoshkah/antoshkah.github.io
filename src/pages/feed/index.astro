@@ -2,142 +2,16 @@
 // the feed: a React Bits GooeyNav with four sections (moments, archive, stereo, monologue), all in
 // components/feed/FeedApp.jsx. data comes from the Cloudflare api (public/feed/config.js); an open moment is
 // drawn by public/feed/feed.js.
-// until OPENS_AT it's "in development": a countdown (FeedCountdown, React Bits Counter) instead of the feed.
-// when the time comes the feed opens by itself, even on a page that's already open.
-// (this only hides the page: the api itself stays public, and /post keeps working for uploads meanwhile)
-// on your own computer (npm run dev) there's no countdown, so the feed can be worked on before it opens.
 import Page from "../../layouts/Page.astro";
-import BackButton from "../../components/BackButton.astro";
-import FeedCountdown from "../../components/FeedCountdown.jsx";
 import FeedApp from "../../components/feed/FeedApp.jsx";
 import { url } from "../../lib/url";
-
-const OPENS_AT = "2027-01-01T12:00:00Z"; // 1 january 2027, noon in Lisbon (UTC+0 in winter). placeholder date
-const SKIP_COUNTDOWN = import.meta.env.DEV;
 ---
 
 <Page title="feed" styles={["feed/feed.css"]}>
   <main>
-    <section class="fd-soon" id="feed-soon" data-opens-at={OPENS_AT} data-skip={SKIP_COUNTDOWN ? "" : undefined} hidden>
-      <div class="fc-card">
-        <p class="fd-soon-tag">in development</p>
-        <FeedCountdown client:only="react" opensAt={OPENS_AT} />
-      </div>
-      <div class="page-footer" style="justify-content: center; padding: 2rem 0">
-        <BackButton href={url("main/")} />
-      </div>
-    </section>
-
     <FeedApp client:only="react" backHref={url("main/")} />
   </main>
   <script is:inline src={url("feed/config.js")}></script>
   <script is:inline src={url("feed/feed.js")}></script>
-  <script is:inline>
-    (function () {
-      const soon = document.getElementById("feed-soon");
-      const opensAt = Date.parse(soon.dataset.opensAt);
-
-      // tells FeedApp to start (it may not be loaded yet, so leave a flag too)
-      function open() {
-        soon.hidden = true;
-        window.__feedOpen = true;
-        window.dispatchEvent(new Event("feed-open"));
-      }
-
-      const wait = opensAt - Date.now();
-      if (soon.hasAttribute("data-skip") || !(wait > 0)) return open();
-
-      // not yet: show the countdown
-      soon.hidden = false;
-      // check every few seconds rather than one long timer (timers drift while a phone sleeps)
-      const check = setInterval(() => {
-        if (Date.now() >= opensAt) {
-          clearInterval(check);
-          open();
-        }
-      }, 1000);
-    })();
-  </script>
   <script is:inline src={url("script.js")}></script>
 </Page>
-
-<style is:global>
-  .fd-soon {
-    min-height: 70vh;
-    display: grid;
-    place-content: center;
-    justify-items: center;
-    padding: 2rem 1rem 0;
-    text-align: center;
-  }
-
-  .fd-soon[hidden] {
-    display: none;
-  }
-
-  /* the card around the countdown: a faint panel with a thin border */
-  .fc-card {
-    display: grid;
-    justify-items: center;
-    gap: 1.4rem;
-    padding: 1.6rem clamp(0.9rem, 4vw, 2.4rem) 1.4rem;
-    border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
-    border-radius: 1.25rem;
-    background: color-mix(in srgb, var(--text) 3%, var(--bg));
-  }
-
-  .fd-soon-tag {
-    margin: 0;
-    font-size: 0.85rem;
-    letter-spacing: 0.04em;
-    opacity: 0.6;
-  }
-
-  /* the countdown: four rolling counters with their units under them */
-  .fc {
-    display: flex;
-    align-items: flex-start;
-    gap: clamp(0.35rem, 2vw, 0.9rem);
-  }
-
-  .fc-unit {
-    display: grid;
-    justify-items: center;
-    gap: 0.75rem;
-  }
-
-  /* each digit on its own tile: a soft top-to-bottom shade, a thin border, rounded corners.
-     the tile clips the digits as they roll */
-  .fc .counter__digit {
-    padding: 0 0.2em;
-    border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
-    border-radius: 0.17em;
-    background: linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--text) 9%, var(--bg)),
-      color-mix(in srgb, var(--text) 4%, var(--bg))
-    );
-    box-shadow: inset 0 1px 0 color-mix(in srgb, var(--bg) 70%, transparent);
-    overflow: hidden;
-  }
-
-  .fc .counter__window {
-    border-radius: inherit;
-  }
-
-  /* the colons sit level with the middle of the tiles */
-  .fc-sep {
-    display: flex;
-    align-items: center;
-    height: calc(1em + 16px);
-    font-weight: 700;
-    line-height: 1;
-    opacity: 0.3;
-  }
-
-  .fc-label {
-    font-size: 0.75rem;
-    letter-spacing: 0.04em;
-    opacity: 0.55;
-  }
-</style>

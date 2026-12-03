@@ -75,20 +75,7 @@ function ExitIcon() {
   );
 }
 
-// waits for the page to say the feed is open (pages/feed: after the countdown), so nothing loads or draws while
-// the countdown is up
-export default function FeedPage(props) {
-  const [open, setOpen] = useState(() => !!window.__feedOpen);
-  useEffect(() => {
-    if (open) return;
-    const on = () => setOpen(true);
-    window.addEventListener("feed-open", on);
-    return () => window.removeEventListener("feed-open", on);
-  }, [open]);
-  return open ? <FeedApp {...props} /> : null;
-}
-
-function FeedApp({ backHref }) {
+export default function FeedApp({ backHref }) {
   const theme = useSiteTheme();
   const narrow = useMedia("(max-width: 520px)");
   const [route, setRoute] = useState(currentRoute);
