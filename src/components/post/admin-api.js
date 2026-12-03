@@ -1,5 +1,5 @@
 // talking to the feed api from the admin page. the api address and the admin token live in this browser's
-// localStorage only (set in the page's settings).
+// localStorage only (put in at the coin, the page's sign in).
 import { extOf } from "./media.js";
 
 const LS_API = "feed-admin-api";
@@ -17,8 +17,8 @@ export function saveConnection({ api, token }) {
   localStorage.setItem(LS_TOKEN, (token || "").trim());
 }
 
-export function forgetConnection() {
-  localStorage.removeItem(LS_API);
+// signing out: the token goes, the api's address stays for next time
+export function forgetToken() {
   localStorage.removeItem(LS_TOKEN);
 }
 

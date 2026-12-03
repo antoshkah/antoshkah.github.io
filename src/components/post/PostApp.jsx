@@ -1,38 +1,33 @@
-// the admin page (/post): the feed as people see it, but editable. the same bottom bar (React Bits GooeyNav) with
-// moments, archive and stereo, plus two round buttons at its end:
+// the admin page (/post). signed out, it's just a coin, floating: tap it, put in the admin token (and the api's
+// address), and it opens. signed in, it's the feed as people see it, but editable: the same bottom bar (React Bits
+// GooeyNav) with moments, archive and stereo, plus two round buttons at its end:
 //   +   add something: a new moment, or photos for the archive
-//   ⚙   settings: the api address and admin token (the dot on it is green once connected)
+//   ⚙   remove the token (back to the coin)
 // moments: the same year carousel; tapping a moment opens it as its page, with everything editable in place.
-// archive: the same sphere; the photo in front can be deleted. stereo: the same wheel; the genre's name, colour and
-// its song's Spotify and Apple Music links are edited beside its players.
-// without a connection it shows the demo data and nothing can be saved.
+// archive: the same sphere; the photo in front can be deleted. stereo: the same dial; the genre's name, colour and
+// its song's Spotify and Apple Music links are edited above its players.
 import { useCallback, useEffect, useState } from "react";
 import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "../feed/Moments.jsx";
 import { useMedia, useSiteTheme } from "../feed/hooks.js";
 import { genresFrom } from "../feed/stereo-tracks.js";
-import { getFeed, loadConnection, request } from "./admin-api.js";
+import { forgetToken, getFeed, loadConnection, request, saveConnection } from "./admin-api.js";
+import TokenGate from "./TokenGate.jsx";
 import MomentEditor from "./MomentEditor.jsx";
 import ArchiveAdmin, { ArchiveAdd } from "./ArchiveAdmin.jsx";
 import StereoAdmin from "./StereoAdmin.jsx";
-import Settings from "./Settings.jsx";
 import "../feed/feed-app.css";
 import "./post-app.css";
 
 const SECTIONS = ["moments", "archive", "stereo"];
 const NAV_ITEMS = SECTIONS.map((s) => ({ label: s, href: "#" + s }));
-const LAST_SECTION = "post-section"; // localStorage: the section open last time
 
+// the address's section, or else moments
 function currentSection() {
   const fromHash = location.hash.slice(1);
   if (SECTIONS.includes(fromHash)) return fromHash;
-  let saved = null;
-  try {
-    saved = localStorage.getItem(LAST_SECTION);
-  } catch {}
-  const section = SECTIONS.includes(saved) ? saved : "moments";
-  history.replaceState(null, "", "#" + section);
-  return section;
+  history.replaceState(null, "", "#moments");
+  return "moments";
 }
 
 function PlusIcon() {
@@ -53,59 +48,93 @@ function GearIcon() {
   );
 }
 
+// a round button on the bar with a small menu floating above it
+function PopButton({ name, label, icon, open, onToggle, theme, className = "", children }) {
+  return (
+    <div className="pa-pop-wrap">
+      <button
+        type="button"
+        className={"fa-exit pa-round " + className}
+        data-theme={theme}
+        data-open={open ? "" : undefined}
+        aria-label={label}
+        title={label}
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => onToggle(open ? null : name)}
+      >
+        {icon}
+      </button>
+      <div className="pa-pop" role="menu" data-theme={theme} data-open={open ? "" : undefined}>
+        {children(open ? 0 : -1)}
+      </div>
+    </div>
+  );
+}
+
 export default function PostApp() {
   const theme = useSiteTheme();
   const narrow = useMedia("(max-width: 520px)");
   const [conn, setConn] = useState(loadConnection);
-  const [link, setLink] = useState({ connected: false, note: "connecting…" });
+  const [gate, setGate] = useState(() => (conn.api && conn.token ? "checking" : "locked")); // "checking" | "locked" | "open"
   const [data, setData] = useState(null); // { moments, byId, archive, genres }
   const [section, setSection] = useState(currentSection);
   const [editing, setEditing] = useState(null); // a moment, or "new"
   const [adding, setAdding] = useState(false); // the "add to archive" sheet
-  const [plusOpen, setPlusOpen] = useState(false);
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [menu, setMenu] = useState(null); // the open bar menu: "plus" | "gear" | null
 
-  // ---------- connection + data ----------
-  const load = useCallback(async (connected) => {
-    let raw;
-    if (connected) {
-      try {
-        raw = await getFeed(conn);
-      } catch (e) {
-        setLink({ connected, note: "connected, but couldn't load the feed (" + e.message + ")" });
-      }
+  // ---------- signing in ----------
+  // true if the api takes this token (the gate shakes otherwise)
+  const unlock = useCallback(async (next) => {
+    try {
+      await request(next, "GET", "/me");
+    } catch {
+      return false;
     }
-    if (!raw) raw = window.Feed.demoData();
+    saveConnection(next);
+    setConn(next);
+    return true;
+  }, []);
+
+  // a token kept from last time: check it's still good
+  useEffect(() => {
+    if (gate !== "checking") return;
+    let live = true;
+    request(conn, "GET", "/me").then(
+      () => live && setGate("open"),
+      () => live && setGate("locked")
+    );
+    return () => {
+      live = false;
+    };
+  }, [gate, conn]);
+
+  const signOut = () => {
+    setMenu(null);
+    forgetToken();
+    setConn(loadConnection());
+    setData(null);
+    setEditing(null);
+    setAdding(false);
+    setGate("locked");
+  };
+
+  // ---------- data ----------
+  const load = useCallback(async () => {
+    let raw;
+    try {
+      raw = await getFeed(conn);
+    } catch {
+      raw = { moments: [], archive: [] };
+    }
     const prepared = window.Feed.prepare(raw);
     const archive = Array.isArray(raw.archive) ? raw.archive.filter((p) => p && p.src) : [];
     setData({ moments: prepared.moments, byId: prepared.byId, archive, genres: genresFrom(raw.stereo) });
   }, [conn]);
 
   useEffect(() => {
-    let live = true;
-    (async () => {
-      let connected = false;
-      let note;
-      if (!conn.api || !conn.token) note = "not connected · showing demo data, nothing can be saved";
-      else {
-        try {
-          await request(conn, "GET", "/me");
-          connected = true;
-          note = "connected";
-        } catch (e) {
-          note = "not connected (" + e.message + ") · showing demo data";
-        }
-      }
-      if (!live) return;
-      setLink({ connected, note });
-      await load(connected);
-    })();
-    return () => {
-      live = false;
-    };
-  }, [conn, load]);
-
-  const reload = useCallback(() => load(link.connected), [load, link.connected]);
+    if (gate === "open") load();
+  }, [gate, load]);
 
   // ---------- sections ----------
   useEffect(() => {
@@ -115,30 +144,28 @@ export default function PostApp() {
   }, []);
 
   useEffect(() => {
-    try {
-      localStorage.setItem(LAST_SECTION, section);
-    } catch {}
-  }, [section]);
-
-  useEffect(() => {
     document.documentElement.classList.add("fa-no-scroll");
   }, []);
 
-  // the + menu closes on escape or a tap elsewhere
+  // a bar menu closes on escape or a tap elsewhere
   useEffect(() => {
-    if (!plusOpen) return;
-    const onKey = (e) => e.key === "Escape" && setPlusOpen(false);
-    const onDown = (e) => !e.target.closest(".pa-plus-wrap") && setPlusOpen(false);
+    if (!menu) return;
+    const onKey = (e) => e.key === "Escape" && setMenu(null);
+    const onDown = (e) => !e.target.closest(".pa-pop-wrap") && setMenu(null);
     window.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", onDown);
     return () => {
       window.removeEventListener("keydown", onKey);
       document.removeEventListener("pointerdown", onDown);
     };
-  }, [plusOpen]);
+  }, [menu]);
+
+  if (gate !== "open") {
+    return <TokenGate api={conn.api} checking={gate === "checking"} onUnlock={unlock} onOpen={() => setGate("open")} />;
+  }
 
   const add = (what) => {
-    setPlusOpen(false);
+    setMenu(null);
     if (what === "moment") setEditing("new");
     else {
       if (section !== "archive") location.hash = "archive";
@@ -146,7 +173,7 @@ export default function PostApp() {
     }
   };
 
-  const common = { conn, connected: link.connected, reload };
+  const common = { conn, reload: load };
 
   let body = <p className="fa-loading">loading…</p>;
   if (data) {
@@ -162,7 +189,6 @@ export default function PostApp() {
   return (
     <div className="fa pa-app" data-docked="" data-section={section}>
       <div className="fa-section" key={section}>
-        {!link.connected && <p className="fd-note fa-note">{link.note}</p>}
         {body}
       </div>
 
@@ -177,41 +203,26 @@ export default function PostApp() {
           animationTime={650}
         />
 
-        <div className="pa-plus-wrap">
-          <button
-            type="button"
-            className="fa-exit pa-round"
-            data-theme={theme}
-            data-open={plusOpen ? "" : undefined}
-            aria-label="add"
-            title="add"
-            aria-haspopup="menu"
-            aria-expanded={plusOpen}
-            onClick={() => setPlusOpen((o) => !o)}
-          >
-            <PlusIcon />
-          </button>
-          <div className="pa-plus-menu" role="menu" data-theme={theme} data-open={plusOpen ? "" : undefined}>
-            <button type="button" role="menuitem" tabIndex={plusOpen ? 0 : -1} onClick={() => add("moment")}>
-              new moment
-            </button>
-            <button type="button" role="menuitem" tabIndex={plusOpen ? 0 : -1} onClick={() => add("archive")}>
-              add to archive
-            </button>
-          </div>
-        </div>
+        <PopButton name="plus" label="add" icon={<PlusIcon />} open={menu === "plus"} onToggle={setMenu} theme={theme} className="pa-plus">
+          {(tab) => (
+            <>
+              <button type="button" role="menuitem" tabIndex={tab} onClick={() => add("moment")}>
+                new moment
+              </button>
+              <button type="button" role="menuitem" tabIndex={tab} onClick={() => add("archive")}>
+                add to archive
+              </button>
+            </>
+          )}
+        </PopButton>
 
-        <button
-          type="button"
-          className="fa-exit pa-round pa-gear"
-          data-theme={theme}
-          data-connected={link.connected ? "" : undefined}
-          aria-label={"settings · " + link.note}
-          title={"settings · " + link.note}
-          onClick={() => setSettingsOpen(true)}
-        >
-          <GearIcon />
-        </button>
+        <PopButton name="gear" label="settings" icon={<GearIcon />} open={menu === "gear"} onToggle={setMenu} theme={theme} className="pa-gear">
+          {(tab) => (
+            <button type="button" role="menuitem" tabIndex={tab} onClick={signOut}>
+              remove token
+            </button>
+          )}
+        </PopButton>
       </div>
 
       {editing && data && (
@@ -221,27 +232,12 @@ export default function PostApp() {
           onClose={() => setEditing(null)}
           onSaved={async () => {
             setEditing(null);
-            await reload();
+            await load();
           }}
         />
       )}
 
-      {adding && data && (
-        <ArchiveAdd {...common} count={data.archive.length} onClose={() => setAdding(false)} />
-      )}
-
-      {settingsOpen && (
-        <Settings
-          conn={conn}
-          note={link.note}
-          onClose={() => setSettingsOpen(false)}
-          onChange={(next) => {
-            setSettingsOpen(false);
-            setLink({ connected: false, note: "connecting…" });
-            setConn(next);
-          }}
-        />
-      )}
+      {adding && data && <ArchiveAdd {...common} count={data.archive.length} onClose={() => setAdding(false)} />}
     </div>
   );
 }

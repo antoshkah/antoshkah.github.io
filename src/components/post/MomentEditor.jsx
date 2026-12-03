@@ -4,7 +4,7 @@
 // with no moment given it starts empty, for a new one. saving uploads any new files first, then saves the moment;
 // files a moment no longer uses are deleted by the api.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { isMedia, MAX_VIDEO_MB, prepareMedia, release } from "./media.js";
+import { isMedia, prepareMedia, release } from "./media.js";
 import { plan, request, uploadAll } from "./admin-api.js";
 
 const MAX_MEDIA = 9; // the cover + 8 more (the api refuses more)
@@ -27,7 +27,7 @@ const sizeOf = (item) => (item.existing ? item.existing : item.media) || {};
 
 function MediaView({ item, large }) {
   if (item.state === "processing") {
-    return <span className="pe-msg">{item.progress != null ? `compressing ${Math.floor(item.progress * 100)}%` : "…"}</span>;
+    return <span className="pe-msg">{item.progress != null ? `${Math.floor(item.progress * 100)}%` : "…"}</span>;
   }
   if (item.state === "error") return <span className="pe-msg pe-msg-error">{item.error}</span>;
   const v = look(item, large);
@@ -82,7 +82,7 @@ function FilePick({ className, multiple, onFiles, children, label }) {
   );
 }
 
-export default function MomentEditor({ moment, conn, connected, onClose, onSaved }) {
+export default function MomentEditor({ moment, conn, onClose, onSaved }) {
   const isNew = !moment;
   const [fields, setFields] = useState(() => ({
     title: moment ? moment.title : "",
@@ -124,8 +124,7 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
   };
 
   const addFiles = (files) => {
-    const room = MAX_MEDIA - items.length;
-    if (files.length > room) alert(`a moment holds a cover and ${MAX_MEDIA - 1} more: added the first ${Math.max(0, room)}`);
+    const room = MAX_MEDIA - items.length; // past that, the rest are left out
     const picked = files.slice(0, Math.max(0, room)).map(pick);
     if (picked.length) change((list) => list.concat(picked));
   };
@@ -165,7 +164,7 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
 
   const close = () => {
     if (busy) return;
-    if (dirty && !confirm("leave without saving? the changes are lost.")) return;
+    if (dirty && !confirm("leave without saving?")) return;
     onClose();
   };
 
@@ -183,14 +182,10 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
   const photos = items.slice(1);
   const processing = items.some((it) => it.state === "processing");
   const coverReady = cover && cover.state === "ready";
-  const canSave = connected && !busy && !processing && coverReady && (isNew || dirty);
+  const canSave = !busy && !processing && coverReady && !!fields.title.trim() && (isNew || dirty);
 
   const save = async () => {
     if (!canSave) return;
-    if (!fields.title.trim()) {
-      setStatus({ text: "give it a title first: it goes on the cover", fraction: null });
-      return;
-    }
     setBusy(true);
     try {
       const files = [];
@@ -217,20 +212,20 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
       setDirty(false);
       await onSaved();
     } catch (e) {
-      setStatus({ text: "failed: " + e.message + " · nothing was changed, try again", fraction: null });
+      setStatus({ text: "failed: " + e.message, fraction: null });
       setBusy(false);
     }
   };
 
   const del = async () => {
-    if (busy || !confirm(`delete "${moment.title || "untitled"}" for good? its photos and videos are removed too.`)) return;
+    if (busy || !confirm("delete this moment?")) return;
     setBusy(true);
     setStatus({ text: "deleting…", fraction: null });
     try {
       await request(conn, "DELETE", "/moments/" + encodeURIComponent(moment.id));
       await onSaved();
     } catch (e) {
-      setStatus({ text: "couldn't delete: " + e.message, fraction: null });
+      setStatus({ text: "failed: " + e.message, fraction: null });
       setBusy(false);
     }
   };
@@ -252,8 +247,6 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
     </FilePick>
   );
 
-  let saveLabel = isNew ? "post" : "save";
-  if (!connected) saveLabel = "connect to save";
 
   return (
     <div
@@ -274,8 +267,6 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
         {!cover ? (
           <FilePick className="mo-cover pe-cover-pick" multiple onFiles={setCover} label="pick the cover">
             <span className="pe-plus" aria-hidden="true">+</span>
-            <span>pick the cover photo or video</span>
-            <small>shown 16:9 on the feed. photos are resized and their location data removed on this device</small>
           </FilePick>
         ) : fields.backdrop ? (
           <header className="mo-plain-head pe-plain-head">
@@ -283,7 +274,6 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
               <span className="pe-cover-thumb">
                 <MediaView item={cover} />
               </span>
-              <span className="pe-cover-note">the cover is the blurred background</span>
               {coverChange}
             </div>
             {title}
@@ -305,7 +295,7 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
                 type="text"
                 value={fields.location}
                 onChange={(e) => set("location")(e.target.value)}
-                placeholder="add a location"
+                placeholder="location"
                 maxLength={80}
                 aria-label="location"
               />
@@ -316,14 +306,14 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
             className="mo-desc pe-desc"
             value={fields.description}
             onChange={set("description")}
-            placeholder="add a description…"
+            placeholder="description"
             maxLength={2200}
             aria-label="description"
           />
 
           <label className="pa-check pe-check">
             <input type="checkbox" checked={fields.backdrop} onChange={(e) => set("backdrop")(e.target.checked)} />
-            <span>use the cover, blurred, as the page's background</span>
+            <span>blurred background</span>
           </label>
 
           <div className="mo-gallery pe-gallery">
@@ -356,10 +346,6 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
             {cover && items.length < MAX_MEDIA && (
               <FilePick className="mo-shot pe-add" multiple onFiles={addFiles} label="add photos or videos">
                 <span className="pe-plus" aria-hidden="true">+</span>
-                <span>add photos or videos</span>
-                <small>
-                  {items.length - 1} / {MAX_MEDIA - 1} · videos up to {MAX_VIDEO_MB} MB
-                </small>
               </FilePick>
             )}
           </div>
@@ -370,7 +356,7 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
         <button type="button" className="pa-btn" onClick={close} disabled={busy}>
           {dirty || isNew ? "cancel" : "close"}
         </button>
-        {!isNew && connected && (
+        {!isNew && (
           <button type="button" className="pa-btn pe-delete" onClick={del} disabled={busy}>
             delete
           </button>
@@ -384,7 +370,7 @@ export default function MomentEditor({ moment, conn, connected, onClose, onSaved
           )}
         </span>
         <button type="button" className="pa-btn pa-btn-main" onClick={save} disabled={!canSave}>
-          {saveLabel}
+          {isNew ? "post" : "save"}
         </button>
       </div>
     </div>

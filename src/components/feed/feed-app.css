@@ -8,8 +8,8 @@ html.fa-no-scroll body {
 
 .fa {
   --fa-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --fa-nav-gap: calc(0.9rem + env(safe-area-inset-bottom, 0px)); /* nav's distance from the bottom edge */
-  --fa-nav-room: calc(5.2rem + env(safe-area-inset-bottom, 0px)); /* what a section leaves free for the nav */
+  --fa-nav-gap: max(2rem, calc(1rem + env(safe-area-inset-bottom, 0px))); /* nav's distance from the bottom edge, clear of the phone's home bar */
+  --fa-nav-room: calc(var(--fa-nav-gap) + 4.3rem); /* what a section leaves free for the nav */
   min-height: 100vh;
   min-height: 100dvh;
 }
@@ -499,32 +499,28 @@ body.theme-dark .fa-year-menu {
   opacity: 0.55;
 }
 
-/* ---------- stereo: the genre wheel, and the picked genre's song in Spotify's and Apple Music's players ---------- */
+/* ---------- stereo: the picked genre's song in Spotify's and Apple Music's players, the genre dial under it ---------- */
 .fa-stereo {
   --genre: #ff8a3d;
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 1rem;
-  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 3rem) calc(var(--fa-nav-room) + 0.5rem);
-}
-
-.fa-stereo-wheel {
-  min-height: 0;
-  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 3rem) var(--fa-nav-room);
 }
 
 .fa-stereo-side {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   justify-content: safe center;
   gap: 0.9rem;
-  width: min(100%, 30rem);
+  width: min(100%, 46rem);
   min-height: 0;
-  margin: 0 auto;
   padding: 0.25rem;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: none;
 }
 
@@ -538,7 +534,7 @@ body.theme-dark .fa-year-menu {
   align-items: center;
   gap: 0.6rem;
   margin: 0;
-  font-size: clamp(1.6rem, 5vw, 2.6rem);
+  font-size: clamp(1.5rem, 5vw, 2.6rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.03em;
@@ -555,8 +551,11 @@ body.theme-dark .fa-year-menu {
   transition: background 400ms ease;
 }
 
+/* the two players, side by side when there's room */
 .fa-players {
   display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  align-items: start;
   gap: 0.75rem;
 }
 
@@ -578,21 +577,107 @@ body.theme-dark .fa-year-menu {
   opacity: 0.55;
 }
 
-/* phones and narrow windows: the wheel on top, the players under it */
+/* the dial: a ring of names, only its top half showing, its edge fading out just above the nav */
+.fa-dial {
+  --dial: var(--genre);
+  position: relative;
+  flex: none;
+  width: min(100%, 30rem);
+  aspect-ratio: 2 / 1.04;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none; /* a swipe turns the dial, it doesn't scroll the page */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+}
+
+.fa-dial[data-dragging] {
+  cursor: grabbing;
+}
+
+.fa-dial svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+.fa-dial-band {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.fa-dial-edge {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 16%, transparent);
+  stroke-width: 0.6;
+}
+
+.fa-dial-tick {
+  stroke: color-mix(in srgb, var(--text) 22%, transparent);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.fa-dial-turn {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: transform 650ms var(--fa-ease);
+}
+
+.fa-dial[data-dragging] .fa-dial-turn {
+  transition: none;
+}
+
+.fa-dial-name {
+  fill: var(--text);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.38;
+  transition: opacity 250ms ease;
+}
+
+.fa-dial-name[data-on] {
+  opacity: 1;
+}
+
+.fa-dial-marker {
+  fill: var(--dial);
+  transition: fill 400ms ease;
+}
+
+.fa-dial:focus-visible .fa-dial-edge {
+  stroke: var(--dial);
+}
+
+.fa-dial-options {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (max-width: 720px) {
   .fa-stereo {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 0.32fr) minmax(0, 1fr);
-    gap: 0.25rem;
     padding-top: calc(1rem + env(safe-area-inset-top, 0px));
   }
 
   .fa-stereo-side {
     justify-content: flex-start;
-  }
-
-  .fa-stereo-name {
-    font-size: 1.5rem;
   }
 }
 

@@ -275,11 +275,7 @@
       when.setAttribute("datetime", m.date);
       meta.appendChild(when);
       if (m.location) {
-        const where = el("a", "mo-location", {
-          href: "https://www.openstreetmap.org/search?query=" + encodeURIComponent(m.location),
-          target: "_blank",
-          rel: "noopener",
-        });
+        const where = el("span", "mo-location");
         where.innerHTML = iconSvg("pin");
         where.appendChild(document.createTextNode(m.location));
         meta.appendChild(where);

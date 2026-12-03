@@ -13,38 +13,21 @@
   transition: transform 350ms var(--fa-ease);
 }
 
-.pa-round[data-open] svg {
+.pa-plus[data-open] svg {
   transform: rotate(45deg); /* the + turns into an × while its menu is open */
 }
 
-/* settings: a dot on the gear, green once connected */
-.pa-gear {
-  position: relative;
+.pa-gear[data-open] svg {
+  transform: rotate(60deg);
 }
 
-.pa-gear::after {
-  content: "";
-  position: absolute;
-  top: 18%;
-  right: 18%;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #e0a030;
-  box-shadow: 0 0 0 2px var(--bg);
-}
-
-.pa-gear[data-connected]::after {
-  background: #3fb950;
-}
-
-.pa-plus-wrap {
+.pa-pop-wrap {
   position: relative;
   display: grid;
 }
 
-/* the + menu: two choices, floating above the button */
-.pa-plus-menu {
+/* a bar button's menu, floating above it */
+.pa-pop {
   position: absolute;
   right: 50%;
   bottom: calc(100% + 0.6rem);
@@ -70,7 +53,13 @@
     visibility 0s 300ms;
 }
 
-.pa-plus-menu[data-theme="dark"] {
+/* the last button's menu would run off a phone's edge centred: it lines up with the button's right side */
+.pa-pop-wrap:last-child .pa-pop {
+  right: 0;
+  transform: translate(0, 6px) scale(0.96);
+}
+
+.pa-pop[data-theme="dark"] {
   background: rgba(38, 35, 46, 0.86);
   color: #f4f4f5;
   box-shadow:
@@ -79,7 +68,7 @@
     inset 0 0 0 1px rgba(255, 255, 255, 0.08);
 }
 
-.pa-plus-menu[data-open] {
+.pa-pop[data-open] {
   visibility: visible;
   opacity: 1;
   transform: translate(50%, 0);
@@ -88,7 +77,11 @@
     transform 380ms var(--fa-ease);
 }
 
-.pa-plus-menu button {
+.pa-pop-wrap:last-child .pa-pop[data-open] {
+  transform: none;
+}
+
+.pa-pop button {
   padding: 0.65rem 0.9rem;
   border: 0;
   border-radius: 12px;
@@ -101,10 +94,283 @@
   cursor: pointer;
 }
 
-.pa-plus-menu button:hover,
-.pa-plus-menu button:focus-visible {
+.pa-pop button:hover,
+.pa-pop button:focus-visible {
   background: color-mix(in srgb, currentColor 9%, transparent);
   outline: none;
+}
+
+/* ---------- signed out: the coin ---------- */
+.pa-gate {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 0px) 1.5rem calc(env(safe-area-inset-bottom, 0px) + 2rem);
+  animation: fa-in 600ms var(--fa-ease, ease) both;
+}
+
+.pa-coin {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: clamp(120px, 36vw, 180px);
+  padding: 1.75rem 0 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  perspective: 600px;
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pa-gate[data-open] .pa-coin {
+  width: clamp(96px, 28vw, 140px);
+}
+
+.pa-coin:focus-visible {
+  outline: none;
+}
+
+.pa-coin:focus-visible .pa-coin-shadow {
+  background: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+/* a slow hop: a crouch, up, a float at the top, down, a small bounce */
+.pa-coin-float {
+  display: block;
+  width: 100%;
+  transform-origin: 50% 100%;
+  animation: pa-coin-hop 2.8s infinite;
+}
+
+.pa-coin-spin {
+  display: block;
+  transform-style: preserve-3d;
+}
+
+.pa-coin img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(120, 80, 0, 0.25));
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.pa-coin-shadow {
+  width: 62%;
+  height: 10px;
+  margin-top: 0.6rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+  filter: blur(3px);
+  animation: pa-coin-shadow 2.8s infinite;
+}
+
+@keyframes pa-coin-hop {
+  0%,
+  100% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  8% {
+    transform: scale(1.04, 0.95);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  34% {
+    transform: translateY(-22px) scale(0.98, 1.03);
+    animation-timing-function: ease-in-out;
+  }
+  52% {
+    transform: translateY(-26px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  70% {
+    transform: scale(1.03, 0.97);
+    animation-timing-function: ease-out;
+  }
+  78% {
+    transform: translateY(-5px);
+    animation-timing-function: ease-in;
+  }
+  86% {
+    transform: none;
+  }
+}
+
+@keyframes pa-coin-shadow {
+  0%,
+  100% {
+    transform: none;
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  8% {
+    transform: scaleX(1.06);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  34% {
+    transform: scaleX(0.72);
+    opacity: 0.55;
+    animation-timing-function: ease-in-out;
+  }
+  52% {
+    transform: scaleX(0.68);
+    opacity: 0.5;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  70% {
+    transform: scaleX(1.04);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  78% {
+    transform: scaleX(0.94);
+    opacity: 0.9;
+    animation-timing-function: ease-in;
+  }
+  86% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* checking a token: the coin just floats, it can't be tapped */
+.pa-gate[data-busy] .pa-coin {
+  cursor: progress;
+}
+
+/* the right token: the coin is collected, up and away */
+.pa-gate[data-leaving] .pa-coin {
+  animation: pa-coin-collect 650ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+.pa-gate[data-leaving] .pa-coin-spin {
+  animation: pa-coin-spinning 650ms linear;
+}
+
+.pa-gate[data-leaving] .pa-gate-drawer {
+  opacity: 0;
+}
+
+@keyframes pa-coin-collect {
+  30% {
+    transform: translateY(18px);
+  }
+  to {
+    transform: translateY(-70vh);
+    opacity: 0;
+  }
+}
+
+@keyframes pa-coin-spinning {
+  to {
+    transform: rotateY(1080deg);
+  }
+}
+
+/* the fields slide open under the coin */
+.pa-gate-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: min(100%, 19rem);
+  opacity: 0;
+  transition:
+    grid-template-rows 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease;
+}
+
+.pa-gate[data-open] .pa-gate-drawer {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.pa-gate-form {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  min-height: 0;
+  padding-top: 1.75rem;
+  overflow: hidden;
+}
+
+.pa-gate-form[data-shake] {
+  animation: pa-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes pa-shake {
+  15%,
+  85% {
+    transform: translateX(-3px);
+  }
+  30%,
+  70% {
+    transform: translateX(6px);
+  }
+  45% {
+    transform: translateX(-9px);
+  }
+  58% {
+    transform: translateX(9px);
+  }
+}
+
+.pa-gate-form input {
+  width: 100%;
+  height: 46px;
+  padding: 0 1rem;
+  border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
+  text-align: center;
+  outline: none;
+  transition: border-color 200ms ease;
+}
+
+.pa-gate-form input:focus {
+  border-color: color-mix(in srgb, var(--text) 55%, transparent);
+}
+
+.pa-gate-form input::placeholder {
+  color: inherit;
+  opacity: 0.4;
+}
+
+.pa-gate-go {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-top: 0.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  cursor: pointer;
+  transition:
+    transform 200ms ease,
+    opacity 200ms ease;
+}
+
+.pa-gate-go svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pa-gate-go:active {
+  transform: scale(0.94);
+}
+
+.pa-gate-go:disabled {
+  opacity: 0.45;
+  cursor: progress;
 }
 
 /* ---------- archive ---------- */
@@ -283,13 +549,6 @@
   cursor: pointer;
 }
 
-.pe-cover-pick small,
-.pe-add small {
-  max-width: 34ch;
-  font-size: 0.72rem;
-  opacity: 0.6;
-}
-
 .pe-plus {
   font-size: 2rem;
   line-height: 1;
@@ -299,6 +558,7 @@
 .pe-cover-mini {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
   margin-bottom: 1rem;
   font-size: 0.78rem;
@@ -319,11 +579,6 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-.pe-cover-note {
-  flex: 1;
-  opacity: 0.65;
 }
 
 .pe-plain-head .mo-plain-title {
@@ -479,7 +734,15 @@ body.theme-dark .pe-delete {
 
 @media (prefers-reduced-motion: reduce) {
   .pa-round svg,
-  .pa-plus-menu {
+  .pa-pop,
+  .pa-coin,
+  .pa-gate-drawer {
     transition: none;
+  }
+
+  .pa-coin-float,
+  .pa-coin-shadow,
+  .pa-gate-form[data-shake] {
+    animation: none;
   }
 }

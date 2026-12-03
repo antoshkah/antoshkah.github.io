@@ -2,7 +2,7 @@
 //
 // the first visit starts with the nav in the middle of the screen and nothing picked. picking a section opens it
 // and the nav glides down to the bottom, where it stays from then on, like an app's tab bar: the browser remembers
-// the last section (localStorage) and opens straight into it next time, until its site data is cleared. a small
+// that a section was picked (localStorage), and later visits open straight into moments. a small
 // round exit button at the end of the bar leaves the feed for the site's menu (/main).
 // each section has its own address (#moments, #archive, #stereo, #monologue; an open moment is #moments/<id>), so
 // links and the browser's back button work.
@@ -22,14 +22,13 @@ import "./feed-app.css";
 
 const SECTIONS = ["moments", "archive", "stereo", "monologue"];
 const NAV_ITEMS = SECTIONS.map((s) => ({ label: s, href: "#" + s }));
-const LAST_SECTION = "feed-section"; // localStorage: the section open last time
+const VISITED = "feed-section"; // localStorage: set once a section has been picked, so later visits skip the landing
 
-function savedSection() {
+function visitedBefore() {
   try {
-    const s = localStorage.getItem(LAST_SECTION);
-    return SECTIONS.includes(s) ? s : null;
+    return !!localStorage.getItem(VISITED);
   } catch {
-    return null;
+    return false;
   }
 }
 
@@ -42,14 +41,12 @@ function parseHash(hash) {
   return { section: m[1], id: m[2] ? decodeURIComponent(m[2]) : null };
 }
 
-// where to be: the address's section, or else the one picked last time (the landing only until a first pick)
+// where to be: the address's section, or else moments (the landing only until a first pick)
 function currentRoute() {
   const route = parseHash(location.hash);
-  if (route.section) return route;
-  const saved = savedSection();
-  if (!saved) return route;
-  history.replaceState(null, "", "#" + saved);
-  return { section: saved, id: null };
+  if (route.section || !visitedBefore()) return route;
+  history.replaceState(null, "", "#moments");
+  return { section: "moments", id: null };
 }
 
 // feed.js calls this when it shows a moment: the moment's PulseHeart
@@ -120,11 +117,11 @@ export default function FeedApp({ backHref }) {
     };
   }, []);
 
-  // remember the section, so the next visit opens straight into it
+  // remember that a section was picked, so later visits open straight into moments
   useEffect(() => {
     if (!route.section) return;
     try {
-      localStorage.setItem(LAST_SECTION, route.section);
+      localStorage.setItem(VISITED, "1");
     } catch {} // no storage (some private modes): the landing shows again next time
   }, [route.section]);
 

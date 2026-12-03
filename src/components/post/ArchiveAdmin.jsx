@@ -8,16 +8,15 @@ import { newKey, put, request } from "./admin-api.js";
 
 const ARCHIVE_MAX = 100; // the api refuses more
 
-export default function ArchiveAdmin({ photos, theme, narrow, conn, connected, reload, onAdd }) {
+export default function ArchiveAdmin({ photos, theme, narrow, conn, reload, onAdd }) {
   const items = useMemo(() => photos.map((p) => ({ image: p.thumb || p.src, title: "", description: "" })), [photos]);
   const [busy, setBusy] = useState(false);
 
   if (!photos.length) {
     return (
       <div className="pa-empty">
-        <p>the archive is empty.</p>
         <button type="button" className="pa-btn" onClick={onAdd}>
-          add photos
+          + photos
         </button>
       </div>
     );
@@ -25,13 +24,13 @@ export default function ArchiveAdmin({ photos, theme, narrow, conn, connected, r
 
   const del = async (index) => {
     const p = photos[index];
-    if (!p || busy || !confirm("delete this photo from the archive for good?")) return;
+    if (!p || busy || !confirm("delete this photo?")) return;
     setBusy(true);
     try {
       await request(conn, "DELETE", "/archive/" + encodeURIComponent(p.id));
       await reload();
     } catch (e) {
-      alert("couldn't delete: " + e.message);
+      alert("failed: " + e.message);
     } finally {
       setBusy(false);
     }
@@ -51,14 +50,10 @@ export default function ArchiveAdmin({ photos, theme, narrow, conn, connected, r
           <div className="fa-archive-info" data-moving={moving ? "" : undefined}>
             <span className="fa-archive-count">
               {String(index + 1).padStart(2, "0")} / {String(photos.length).padStart(2, "0")}
-              {" · "}
-              {ARCHIVE_MAX - photos.length} free
             </span>
-            {connected && (
-              <button type="button" className="pa-pill pa-archive-delete" onClick={() => del(index)} disabled={busy || moving}>
-                delete this photo
-              </button>
-            )}
+            <button type="button" className="pa-pill pa-archive-delete" onClick={() => del(index)} disabled={busy || moving}>
+              delete
+            </button>
           </div>
         )}
       />
@@ -67,7 +62,7 @@ export default function ArchiveAdmin({ photos, theme, narrow, conn, connected, r
 }
 
 // the "add to archive" sheet
-export function ArchiveAdd({ conn, connected, count, reload, onClose }) {
+export function ArchiveAdd({ conn, count, reload, onClose }) {
   const dlg = useRef(null);
   const [picks, setPicks] = useState([]); // { id, state: "processing" | "ready" | "error", error?, media? }
   const [busy, setBusy] = useState(false);
@@ -85,7 +80,6 @@ export function ArchiveAdd({ conn, connected, count, reload, onClose }) {
 
   const addFiles = (fileList) => {
     const files = [...fileList].filter(isImage);
-    if (files.length > room) alert(`the archive holds ${ARCHIVE_MAX} photos: added the first ${Math.max(0, room)}`);
     const added = files.slice(0, Math.max(0, room)).map((file) => {
       const pick = { id: Math.random().toString(36).slice(2), state: "processing" };
       const update = (patch) => setPicks((list) => list.map((p) => (p.id === pick.id ? { ...p, ...patch } : p)));
@@ -108,12 +102,12 @@ export function ArchiveAdd({ conn, connected, count, reload, onClose }) {
 
   const close = () => {
     if (busy) return;
-    if (ready.length && !confirm("close without uploading? the picked photos are dropped.")) return;
+    if (ready.length && !confirm("close without uploading?")) return;
     onClose();
   };
 
   const upload = async () => {
-    if (!ready.length || !connected || busy) return;
+    if (!ready.length || busy) return;
     setBusy(true);
     let posted = 0;
     try {
@@ -137,7 +131,7 @@ export function ArchiveAdd({ conn, connected, count, reload, onClose }) {
       await reload();
       onClose();
     } catch (e) {
-      setStatus({ text: `failed after ${posted}: ${e.message} · the rest are still here, try again`, fraction: posted / ready.length });
+      setStatus({ text: `failed: ${e.message}`, fraction: posted / ready.length });
       await reload();
     } finally {
       setBusy(false);
@@ -155,7 +149,6 @@ export function ArchiveAdd({ conn, connected, count, reload, onClose }) {
       onClick={(e) => e.target === dlg.current && close()}
     >
       <div className="pa-form">
-        <h2 className="pa-subtitle">add to the archive</h2>
         {room > 0 ? (
           <label
             className={"pa-drop pa-drop-small" + (over ? " is-over" : "")}
@@ -177,13 +170,11 @@ export function ArchiveAdd({ conn, connected, count, reload, onClose }) {
                 e.target.value = "";
               }}
             />
-            <span>+ pick photos</span>
-            <small>room for {room} more</small>
+            <span>+ photos</span>
           </label>
         ) : (
-          <p className="pa-hint">the archive is full ({ARCHIVE_MAX} photos): delete some first.</p>
+          <p className="pa-hint">full</p>
         )}
-        <p className="pa-hint">every photo is cropped to a square from its middle, as shown. resized and location data removed on this device.</p>
         <ul className="pa-items">
           {picks.map((p) => (
             <li key={p.id} className={"pa-item is-" + p.state}>
@@ -210,8 +201,8 @@ export function ArchiveAdd({ conn, connected, count, reload, onClose }) {
           <button type="button" className="pa-btn" onClick={close} disabled={busy}>
             cancel
           </button>
-          <button type="button" className="pa-btn pa-btn-main" onClick={upload} disabled={!connected || busy || processing || !ready.length}>
-            {!connected ? "connect to upload" : ready.length ? `upload ${ready.length}` : "upload"}
+          <button type="button" className="pa-btn pa-btn-main" onClick={upload} disabled={busy || processing || !ready.length}>
+            {ready.length ? `upload ${ready.length}` : "upload"}
           </button>
         </div>
       </div>
