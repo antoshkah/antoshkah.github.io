@@ -48,17 +48,17 @@ import { url } from "../../../lib/url";
   }
 
   .theme-switch .cs-knob {
-    left: 0.25rem;
+    left: calc(100% - 1.35rem - 0.25rem); /* light: on the right */
     width: 1.35rem;
     height: 1.35rem;
     box-shadow: inset 0 0 0 0 var(--bg);
     transition: left 220ms ease, background-color 220ms ease, box-shadow 220ms ease;
   }
 
-  /* dark: the knob slides right and becomes a crescent moon. the moon is a see-through circle with its
+  /* dark: the knob slides left and becomes a crescent moon. the moon is a see-through circle with its
      lit part drawn by an inset shadow, so it can grow out of the full circle */
   .theme-switch.is-on .cs-knob {
-    left: calc(100% - 1.35rem - 0.25rem);
+    left: 0.25rem; /* dark: on the left */
     background: transparent;
     box-shadow: inset 0.38rem -0.18rem 0 0 var(--bg);
   }

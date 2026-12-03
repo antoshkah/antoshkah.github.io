@@ -666,6 +666,17 @@ html.page-enter main {
   transition: none;
 }
 
+/* the back arrow, on every page and in a feed moment: a size up from the other icon buttons */
+.back-button {
+  width: 3.25rem;
+  height: 3.25rem;
+}
+
+.back-button .icon-svg {
+  width: 1.85rem;
+  height: 1.85rem;
+}
+
 .icon-button .icon-svg {
   transition: transform 280ms ease;
 }

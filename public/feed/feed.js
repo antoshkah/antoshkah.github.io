@@ -283,7 +283,7 @@
       }
 
       // back to the feed: the site's usual back arrow, at the bottom
-      const back = el("button", "icon-button mo-back", { type: "button", "aria-label": "back to feed", title: "back to feed" });
+      const back = el("button", "icon-button back-button mo-back", { type: "button", "aria-label": "back to feed", title: "back to feed" });
       back.innerHTML =
         '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" ' +
         'stroke-linejoin="round" aria-hidden="true"><path class="back-tail" d="M20 19C20 14 16 10 11 10H5"></path><polyline points="9 14 5 10 9 6"></polyline></svg>';

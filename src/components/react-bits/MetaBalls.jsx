@@ -178,6 +178,8 @@ const MetaBalls = ({
   intro = true,
   paused = false,
   anchors = null, // anchors
+  cursorScale = null, // anchors: a function giving a size multiplier for the cursor ball, read every frame
+  controlRef = null, // anchors: filled with { burst(clientX, clientY) } so the page can set off a burst
   dpr,
   style
 }) => {
@@ -205,6 +207,8 @@ const MetaBalls = ({
     clickBurst,
     paused,
     anchors,
+    cursorScale,
+    controlRef,
     dpr
   };
   const settingsRef = useRef(settings);
@@ -271,6 +275,13 @@ const MetaBalls = ({
     let raf = 0;
     let last = 0;
     let dirty = true;
+
+    // anchors: the cursor ball's size multiplier, if the page gives one (1 otherwise)
+    const cursorGrow = () => {
+      const f = settingsRef.current.cursorScale;
+      const v = f ? f() : 1;
+      return Number.isFinite(v) && v > 0 ? v : 1;
+    };
 
     // anchors: fixed ellipses, read from the page every frame and turned into world units
     let anchorList = [];
@@ -380,7 +391,7 @@ const MetaBalls = ({
     const step = (h, s, count, look) => {
       const { reach } = bridge(s);
       const pull = 36 * clamp(s.stickiness, 0, 1);
-      const cursorRadius = s.cursorBallSize * VISIBLE * look.size * (1 + cursor.pulse);
+      const cursorRadius = s.cursorBallSize * VISIBLE * look.size * (1 + cursor.pulse) * cursorGrow();
       phase += h * s.speed;
 
       for (let i = 0; i < count; i++) {
@@ -497,7 +508,7 @@ const MetaBalls = ({
       cursor.y = ny;
       // anchors: the cursor ball glides around them instead of sitting on (or between) them. it's eased out
       // (not snapped), with one keep-out distance whether or not a finger is down, so it never jumps
-      const rc = s.cursorBallSize * VISIBLE * look.size;
+      const rc = s.cursorBallSize * VISIBLE * look.size * cursorGrow();
       const ease = 1 - Math.pow(1 - 0.35, dt * 60);
       for (const an of anchorList) {
         const ax = cursor.x - an.x;
@@ -568,7 +579,7 @@ const MetaBalls = ({
         shapeData[slot * 4 + 3] = 0;
         slot++;
       }
-      const cursorRadius = s.cursorBallSize * look.size * (1 + cursor.pulse);
+      const cursorRadius = s.cursorBallSize * look.size * (1 + cursor.pulse) * cursorGrow();
       ballData[slot * 4] = cursor.x;
       ballData[slot * 4 + 1] = cursor.y;
       ballData[slot * 4 + 2] = cursorRadius * cursorRadius;
@@ -663,6 +674,16 @@ const MetaBalls = ({
 
     resize();
     start();
+    // anchors: let the page set off a burst at a point on screen (the main page's hold)
+    if (settingsRef.current.controlRef) {
+      settingsRef.current.controlRef.current = {
+        burst: (clientX, clientY) => {
+          const point = toWorld(clientX, clientY);
+          burst(point.x, point.y);
+          start();
+        }
+      };
+    }
     engineRef.current = {
       refresh: () => {
         dirty = true;
@@ -681,6 +702,7 @@ const MetaBalls = ({
       gl.deleteBuffer(buffer);
       gl.deleteProgram(program);
       engineRef.current = null;
+      if (settingsRef.current.controlRef) settingsRef.current.controlRef.current = null; // anchors
     };
   }, []);
 

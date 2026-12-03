@@ -50,25 +50,39 @@ import { url } from "../../lib/url";
       </div>
     </nav>
 
-    <!-- no words: just a thin line that fills while you hold -->
-    <div class="home-hold" id="home-hold" aria-hidden="true">
-      <i class="home-hold-bar"><b></b></i>
-    </div>
   </main>
 
   <script is:inline>
     (function () {
+      // hold anywhere for 3 seconds: the ball under your finger swells (MainBalls.jsx, told through "home-hold"
+      // events), then bursts, and the menu's icons fly out of the burst point to their places
       const HOLD_MS = 3000;
       const OPEN_KEY = "home-menu-open";
       const home = document.getElementById("home");
       const menu = document.getElementById("home-menu");
-      const hold = document.getElementById("home-hold");
       const skip = document.getElementById("home-skip");
       let timer = 0;
+      let at = { x: innerWidth / 2, y: innerHeight / 2 }; // where the finger / cursor is while holding
 
-      function open() {
+      const tell = (phase) => window.dispatchEvent(new CustomEvent("home-hold", { detail: { phase, x: at.x, y: at.y } }));
+
+      // each item starts at the burst point: its offset from there to its own place, for the fly-out (style below)
+      function aimAt(point) {
+        menu.querySelectorAll("[data-blob]").forEach((item) => {
+          const r = item.getBoundingClientRect();
+          item.style.setProperty("--fx", point.x - (r.left + r.width / 2) + "px");
+          item.style.setProperty("--fy", point.y - (r.top + r.height / 2) + "px");
+        });
+      }
+
+      function open(point) {
         if (home.classList.contains("menu-open")) return;
-        stop();
+        clearTimeout(timer);
+        timer = 0;
+        if (point) {
+          aimAt(point);
+          tell("open");
+        }
         menu.inert = false;
         home.classList.add("menu-open");
         skip.hidden = true;
@@ -77,21 +91,26 @@ import { url } from "../../lib/url";
         } catch {}
       }
 
-      function start() {
+      function start(point) {
         if (home.classList.contains("menu-open") || timer) return;
-        hold.classList.add("is-holding");
-        timer = setTimeout(open, HOLD_MS);
+        at = point;
+        tell("start");
+        timer = setTimeout(() => open(at), HOLD_MS);
       }
 
       function stop() {
+        if (!timer) return;
         clearTimeout(timer);
         timer = 0;
-        hold.classList.remove("is-holding");
+        tell("cancel");
       }
 
-      // press and hold anywhere that isn't a link or button (moving around while holding is fine: the balls follow)
+      // press and hold anywhere that isn't a link or button (moving around while holding is fine: the ball follows)
       addEventListener("pointerdown", (e) => {
-        if (e.button === 0 && !e.target.closest("a, button")) start();
+        if (e.button === 0 && !e.target.closest("a, button")) start({ x: e.clientX, y: e.clientY });
+      });
+      addEventListener("pointermove", (e) => {
+        if (timer) at = { x: e.clientX, y: e.clientY };
       });
       addEventListener("pointerup", stop);
       addEventListener("pointercancel", stop);
@@ -102,7 +121,7 @@ import { url } from "../../lib/url";
       addEventListener("keydown", (e) => {
         if ((e.key === " " || e.key === "Enter") && !e.repeat && !e.target.closest("a, button, input, textarea")) {
           e.preventDefault();
-          start();
+          start({ x: innerWidth / 2, y: innerHeight / 2 });
         }
       });
       addEventListener("keyup", (e) => {
@@ -115,7 +134,7 @@ import { url } from "../../lib/url";
         if (first) first.focus({ preventScroll: true });
       });
 
-      // opened earlier in this visit: drop straight down again
+      // opened earlier in this visit: the icons pop up in place again
       try {
         if (sessionStorage.getItem(OPEN_KEY) === "1") open();
       } catch {}
@@ -142,7 +161,6 @@ import { url } from "../../lib/url";
   }
 
   .home-menu,
-  .home-hold,
   .home-skip {
     position: relative;
     z-index: 1;
@@ -187,8 +205,8 @@ import { url } from "../../lib/url";
   /* the icons: plain lines in the label's colour; on hover they lift a touch */
   .home-icon {
     display: block;
-    width: clamp(2rem, 8vw, 2.4rem);
-    height: clamp(2rem, 8vw, 2.4rem);
+    width: clamp(2.7rem, 11vw, 3.4rem);
+    height: clamp(2.7rem, 11vw, 3.4rem);
     transition: transform 200ms ease;
   }
 
@@ -201,75 +219,33 @@ import { url } from "../../lib/url";
     visibility: visible;
   }
 
-  /* closed: every item waits above its spot, folded up and see-through */
+  /* closed: every item waits shrunk to a speck, at the point the held ball will burst (--fx / --fy, set by the
+     script; 0 = its own place, when the menu reopens later in a visit) */
   .home-menu [data-blob] {
     opacity: 0;
-    transform: translateY(-1.6rem) scaleY(0.6);
-    transform-origin: top center;
+    transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(0.2);
   }
 
-  /* open: they drop into place one after another, with a little overshoot */
+  /* open: they fly out of the burst to their places, growing as they go, one just after another, overshooting
+     a touch. their blobs follow them (MainBalls.jsx reads where each item is, every frame) */
   .home.menu-open .home-menu [data-blob] {
-    animation: home-drop 560ms cubic-bezier(0.2, 0.9, 0.25, 1.18) both;
-    animation-delay: calc(var(--i) * 90ms);
+    animation: home-burst 720ms cubic-bezier(0.18, 1.25, 0.32, 1) both;
+    animation-delay: calc(var(--i) * 60ms);
   }
 
-  @keyframes home-drop {
+  @keyframes home-burst {
     from {
       opacity: 0;
-      transform: translateY(-1.6rem) scaleY(0.6);
-      clip-path: inset(0 0 100% 0);
+      transform: translate(var(--fx, 0px), var(--fy, 0px)) scale(0.2);
     }
-    55% {
+    30% {
       opacity: 1;
     }
     to {
       opacity: 1;
       transform: none;
-      clip-path: inset(0 0 0 0);
     }
   }
-
-  /* a line that fills over the 3 seconds */
-  .home-hold {
-    position: fixed;
-    left: 50%;
-    bottom: 2.5rem;
-    transform: translateX(-50%);
-    display: grid;
-    justify-items: center;
-    gap: 0.45rem;
-    padding: 0.35rem 0.7rem;
-    background: var(--bg);
-    transition: opacity 300ms ease;
-  }
-
-  .home-hold-bar {
-    display: block;
-    width: 4.5rem;
-    height: 1px;
-    background: color-mix(in srgb, var(--text) 20%, transparent);
-  }
-
-  .home-hold-bar b {
-    display: block;
-    height: 100%;
-    background: var(--text);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 200ms ease;
-  }
-
-  .home-hold.is-holding .home-hold-bar b {
-    transform: scaleX(1);
-    transition: transform 3000ms linear;
-  }
-
-  .home.menu-open .home-hold {
-    opacity: 0;
-    pointer-events: none;
-  }
-
   /* only shows when reached with the keyboard */
   .home-skip {
     position: fixed;
