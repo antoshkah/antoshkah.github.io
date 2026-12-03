@@ -1,12 +1,15 @@
 // a round dial for picking one of a few things (stereo's genres): just the names, curved along a circle, the picked
 // one at the top and the others faded. only the top of the circle shows, at the bottom of the screen.
-// drag it sideways to turn it (it snaps, and a flick keeps it going a little). tap a name, or use the mouse wheel or
-// the arrow keys, to step. onChange fires once the dial settles, not while it turns.
+// drag it sideways to turn it (it snaps, a flick keeps it going a little, and any real swipe moves on at least one
+// name). tap a name, or use the mouse wheel or the arrow keys, to step. onChange fires once the dial settles, not
+// while it turns.
 import { useEffect, useId, useRef, useState } from "react";
 
 const SIZE = 200; // the svg's own units
 const C = SIZE / 2; // the centre
 const R = 78; // the circle the names sit on
+const GAIN = 1.6; // the dial turns this much faster than the finger moves
+const MIN_SWIPE = 24; // px: a drag at least this long always moves on a name
 
 // a point on the ring, clockwise from the top
 function at(deg, r = R) {
@@ -57,42 +60,43 @@ export default function Dial({ items, index, onChange, label = "pick one" }) {
     if (Math.abs(rotRef.current - want) > 0.01) setRot(want);
   }, [index, n]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // the ring's radius on screen, so a drag of one name's width turns it by one name
+  // how many px of drag turn the dial a degree: a name's share of the ring on screen, divided by GAIN, so a short
+  // swipe on a phone is enough to move on a name
   const pxPerDeg = () => {
     const box = ref.current.getBoundingClientRect();
-    return ((box.width / SIZE) * R * Math.PI) / 180;
+    return ((box.width / SIZE) * R * Math.PI) / 180 / GAIN;
   };
 
-  const onPointerDown = (e) => {
-    if (e.button !== 0) return;
-    ref.current.setPointerCapture(e.pointerId);
-    drag.current = { x: e.clientX, y: e.clientY, rot: rotRef.current, k: pxPerDeg(), moved: false, samples: [[e.timeStamp, rotRef.current]] };
+  // a press, a drag, a let-go: shared by the mouse / pen (pointer events) and fingers (touch events)
+  const press = (x, y, t) => {
+    drag.current = { x, y, rot: rotRef.current, k: pxPerDeg(), moved: false, dx: 0, samples: [[t, rotRef.current]] };
     setDragging(true);
   };
 
-  const onPointerMove = (e) => {
+  const slide = (x, y, t) => {
     const d = drag.current;
     if (!d) return;
-    const dx = e.clientX - d.x;
-    if (!d.moved && Math.hypot(dx, e.clientY - d.y) < 6) return;
+    d.dx = x - d.x;
+    if (!d.moved && Math.hypot(d.dx, y - d.y) < 6) return;
     d.moved = true;
-    const r = d.rot + dx / d.k;
-    d.samples.push([e.timeStamp, r]);
+    const r = d.rot + d.dx / d.k;
+    d.samples.push([t, r]);
     if (d.samples.length > 6) d.samples.shift();
     setRot(r);
   };
 
-  const onPointerUp = (e) => {
+  const release = (x, y, cancelled) => {
     const d = drag.current;
     if (!d) return;
     drag.current = null;
     setDragging(false);
+    if (!d.moved && cancelled) return settle(nearest(d.rot)); // taken away before it moved: as it was
     if (!d.moved) {
       // a tap: the name nearest to where it landed
       const box = ref.current.getBoundingClientRect();
       const cx = box.left + box.width / 2;
       const cy = box.top + (box.width / SIZE) * C;
-      const deg = (Math.atan2(e.clientX - cx, cy - e.clientY) * 180) / Math.PI;
+      const deg = (Math.atan2(x - cx, cy - y) * 180) / Math.PI;
       settle(mod(Math.round((deg - rotRef.current) / step), n));
       return;
     }
@@ -101,8 +105,57 @@ export default function Dial({ items, index, onChange, label = "pick one" }) {
     const [t1, r1] = d.samples[d.samples.length - 1];
     const v = t1 > t0 ? (r1 - r0) / (t1 - t0) : 0; // degrees per ms
     const glide = Math.max(-1.5 * step, Math.min(1.5 * step, v * 160));
-    settle(nearest(rotRef.current + glide));
+    let to = nearest(rotRef.current + glide);
+    // a real swipe always moves on at least one name (dragging left brings in the next one)
+    if (to === nearest(d.rot) && Math.abs(d.dx) >= MIN_SWIPE) to = mod(nearest(d.rot) + (d.dx < 0 ? 1 : -1), n);
+    settle(to);
   };
+
+  // the latest versions, for the touch listeners (added once, below)
+  const live = useRef(null);
+  live.current = { press, slide, release };
+
+  const onPointerDown = (e) => {
+    if (e.pointerType === "touch" || e.button !== 0) return; // fingers: the touch listeners below
+    ref.current.setPointerCapture(e.pointerId);
+    press(e.clientX, e.clientY, e.timeStamp);
+  };
+  const onPointerMove = (e) => e.pointerType !== "touch" && slide(e.clientX, e.clientY, e.timeStamp);
+  const onPointerUp = (e) => e.pointerType !== "touch" && release(e.clientX, e.clientY, e.type === "pointercancel");
+
+  // fingers: touch events, not pointer events. on iOS (Safari, and the Instagram browser) the page can take a
+  // swipe for itself despite touch-action, and the dial then never hears it; a touchmove that's
+  // preventDefault()ed can't be taken
+  useEffect(() => {
+    const el = ref.current;
+    const start = (e) => {
+      if (e.touches.length !== 1) return; // a second finger: carry on with the first
+      e.preventDefault();
+      const t = e.touches[0];
+      live.current.press(t.clientX, t.clientY, e.timeStamp);
+    };
+    const move = (e) => {
+      if (!drag.current) return;
+      e.preventDefault();
+      const t = e.touches[0];
+      live.current.slide(t.clientX, t.clientY, e.timeStamp);
+    };
+    const end = (e) => {
+      if (e.touches.length) return; // another finger is still down
+      const t = e.changedTouches[0];
+      live.current.release(t.clientX, t.clientY, e.type === "touchcancel");
+    };
+    el.addEventListener("touchstart", start, { passive: false });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => {
+      el.removeEventListener("touchstart", start);
+      el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end);
+      el.removeEventListener("touchcancel", end);
+    };
+  }, []);
 
   const onKeyDown = (e) => {
     const by = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
