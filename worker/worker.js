@@ -6,17 +6,22 @@
 //   ADMIN_TOKEN      secret: the password the /post page sends
 //   ALLOWED_ORIGINS  variable: comma separated sites allowed to call the api, e.g. "https://apalmeirim.github.io"
 //
-// public:   GET    /feed            { moments }
+// public:   GET    /feed            { moments, archive }   every media item carries its key and like count
 //           GET    /m/<key>         a media file (supports Range, so videos can seek)
+//           POST   /like/<key>      { liked: true | false } adds or takes back one like on a photo → { likes }
 // admin:    GET    /me              checks the token
 //           PUT    /m/<key>         upload one file (body = the file)
 //           POST   /moments         { title, description, location, backdrop, date, media: [ { kind, key, thumb?, poster?, w, h, duration? } ] }
 //                                   (the first media item is the cover; backdrop: true = blurred cover behind its page)
 //           PATCH  /moments/<id>    any of { title, description, location, backdrop, date }
 //           DELETE /moments/<id>    removes the moment and its files
+//           POST   /archive         { key, thumb, w, h }   one square photo for the archive (w must equal h)
+//           DELETE /archive/<id>    removes an archive photo and its files
 
 const MAX_MEDIA = 9; // the cover + 8 more
+const MAX_ARCHIVE = 100;
 const KEY_RE = /^[a-z0-9]+-[a-f0-9]{12}(-[tp])?\.(webp|jpg|mp4|webm)$/;
+const MAIN_KEY_RE = /^[a-z0-9]+-[a-f0-9]{12}\.(webp|jpg|mp4|webm)$/; // a full file, not a thumbnail or poster
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const TYPES = { webp: "image/webp", jpg: "image/jpeg", mp4: "video/mp4", webm: "video/webm" };
 
@@ -54,6 +59,7 @@ async function route(request, env) {
 
   if (method === "GET" && path === "/feed") return getFeed(env, url.origin);
   if ((method === "GET" || method === "HEAD") && section === "m" && id) return getMedia(request, env, id);
+  if (method === "POST" && section === "like" && id) return like(request, env, id);
 
   // everything below needs the admin token
   await requireAdmin(request, env);
@@ -64,6 +70,10 @@ async function route(request, env) {
     if (method === "POST" && !id) return createMoment(request, env);
     if (method === "PATCH" && id) return updateMoment(request, env, id);
     if (method === "DELETE" && id) return deleteMoment(env, id);
+  }
+  if (section === "archive") {
+    if (method === "POST" && !id) return addArchive(request, env);
+    if (method === "DELETE" && id) return deleteArchive(env, id);
   }
   throw new HttpError(404, "not found");
 }
@@ -116,9 +126,25 @@ function cleanDate(value) {
   return value;
 }
 
+// the likes and archive tables were added later: if schema.sql hasn't been run again yet, carry on without them
+async function allOrNothing(stmt) {
+  try {
+    return (await stmt.all()).results;
+  } catch (e) {
+    console.warn("query failed (run schema.sql again?)", e.message);
+    return [];
+  }
+}
+
 // ---------- moments ----------
 async function getFeed(env, base) {
-  const { results } = await env.DB.prepare("SELECT * FROM moments ORDER BY date DESC, created_at DESC LIMIT 2000").all();
+  const [{ results }, likeRows, archiveRows] = await Promise.all([
+    env.DB.prepare("SELECT * FROM moments ORDER BY date DESC, created_at DESC LIMIT 2000").all(),
+    allOrNothing(env.DB.prepare("SELECT key, count FROM likes WHERE count > 0")),
+    allOrNothing(env.DB.prepare("SELECT * FROM archive ORDER BY created_at DESC LIMIT ?").bind(MAX_ARCHIVE)),
+  ]);
+  const likes = {};
+  likeRows.forEach((r) => (likes[r.key] = r.count));
   const file = (key) => (key ? base + "/m/" + key : undefined);
   return json(
     {
@@ -132,6 +158,8 @@ async function getFeed(env, base) {
         created_at: r.created_at,
         media: JSON.parse(r.media).map((x) => ({
           kind: x.kind,
+          key: x.key,
+          likes: likes[x.key] || 0,
           src: file(x.key),
           thumb: file(x.thumb),
           poster: file(x.poster),
@@ -140,10 +168,44 @@ async function getFeed(env, base) {
           duration: x.duration,
         })),
       })),
+      archive: archiveRows.map((r) => ({
+        id: r.id,
+        key: r.key,
+        likes: likes[r.key] || 0,
+        src: file(r.key),
+        thumb: file(r.thumb),
+        w: r.w,
+        h: r.h,
+        created_at: r.created_at,
+      })),
     },
     200,
     { "cache-control": "public, max-age=30" } // new moments show up within half a minute
   );
+}
+
+// ---------- likes ----------
+// anyone can like: the browser remembers what it liked, so a fresh browser (or private window) can like again.
+// the count never goes below 0
+async function like(request, env, key) {
+  if (!MAIN_KEY_RE.test(key)) throw new HttpError(400, "bad file name");
+  const body = await readJson(request);
+  if (typeof body.liked !== "boolean") throw new HttpError(400, "expected { liked: true | false }");
+  if (!(await env.MEDIA.head(key))) throw new HttpError(404, "no such photo");
+  const delta = body.liked ? 1 : -1;
+  const row = await env.DB.prepare(
+    "INSERT INTO likes (key, count) VALUES (?, max(0, ?)) ON CONFLICT(key) DO UPDATE SET count = max(0, count + ?) RETURNING count"
+  )
+    .bind(key, delta, delta)
+    .first();
+  return json({ likes: row ? row.count : 0 });
+}
+
+async function forgetLikes(env, keys) {
+  if (!keys.length) return;
+  try {
+    await env.DB.prepare(`DELETE FROM likes WHERE key IN (${keys.map(() => "?").join(", ")})`).bind(...keys).run();
+  } catch {} // no likes table yet: nothing to forget
 }
 
 async function createMoment(request, env) {
@@ -219,6 +281,37 @@ async function deleteMoment(env, id) {
   const keys = JSON.parse(row.media).flatMap((x) => [x.key, x.thumb, x.poster]).filter(Boolean);
   if (keys.length) await env.MEDIA.delete(keys);
   await env.DB.prepare("DELETE FROM moments WHERE id = ?").bind(id).run();
+  await forgetLikes(env, keys);
+  return json({ ok: true });
+}
+
+// ---------- archive: a loose album of square photos ----------
+async function addArchive(request, env) {
+  const body = await readJson(request);
+  const w = Number(body.w);
+  const h = Number(body.h);
+  if (!w || !h || w !== h) throw new HttpError(400, "archive photos must be square");
+  if (!MAIN_KEY_RE.test(body.key || "") || !/\.(webp|jpg)$/.test(body.key)) throw new HttpError(400, "bad photo key");
+  if (!KEY_RE.test(body.thumb || "")) throw new HttpError(400, "bad thumbnail key");
+  for (const k of [body.key, body.thumb]) {
+    if (!(await env.MEDIA.head(k))) throw new HttpError(400, "file not uploaded: " + k);
+  }
+  const { n } = await env.DB.prepare("SELECT count(*) AS n FROM archive").first();
+  if (n >= MAX_ARCHIVE) throw new HttpError(400, `the archive is full (${MAX_ARCHIVE} photos): delete some first`);
+  const id = crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO archive (id, key, thumb, w, h, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+    .bind(id, body.key, body.thumb, w, h, Date.now())
+    .run();
+  return json({ id }, 201);
+}
+
+async function deleteArchive(env, id) {
+  const row = await env.DB.prepare("SELECT key, thumb FROM archive WHERE id = ?").bind(id).first();
+  if (!row) throw new HttpError(404, "no such photo");
+  const keys = [row.key, row.thumb].filter(Boolean);
+  await env.MEDIA.delete(keys);
+  await env.DB.prepare("DELETE FROM archive WHERE id = ?").bind(id).run();
+  await forgetLikes(env, keys);
   return json({ ok: true });
 }
 

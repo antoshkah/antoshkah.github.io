@@ -1,70 +1,51 @@
 ---
-// the feed: moments from the Cloudflare api (public/feed/config.js), drawn by public/feed/feed.js.
+// the feed: a React Bits GooeyNav with four sections (moments, archive, stereo, monologue), all in
+// components/feed/FeedApp.jsx. data comes from the Cloudflare api (public/feed/config.js); an open moment is
+// drawn by public/feed/feed.js, which /post's preview shares.
 // until OPENS_AT it's "in development": a countdown (FeedCountdown, React Bits Counter) instead of the feed.
 // when the time comes the feed opens by itself, even on a page that's already open.
 // (this only hides the page: the api itself stays public, and /post keeps working for uploads meanwhile)
+// on your own computer (npm run dev) there's no countdown, so the feed can be worked on before it opens.
 import Page from "../../layouts/Page.astro";
 import BackButton from "../../components/BackButton.astro";
 import FeedCountdown from "../../components/FeedCountdown.jsx";
+import FeedApp from "../../components/feed/FeedApp.jsx";
 import { url } from "../../lib/url";
 
-const OPENS_AT = "2026-12-04T12:00:00Z"; // 4 december, noon in Lisbon (UTC+0 in winter)
+const OPENS_AT = "2027-01-01T12:00:00Z"; // 1 january 2027, noon in Lisbon (UTC+0 in winter). placeholder date
+const SKIP_COUNTDOWN = import.meta.env.DEV;
 ---
 
 <Page title="feed" styles={["feed/feed.css"]}>
   <main>
-    <section class="fd-soon" id="feed-soon" data-opens-at={OPENS_AT} hidden>
+    <section class="fd-soon" id="feed-soon" data-opens-at={OPENS_AT} data-skip={SKIP_COUNTDOWN ? "" : undefined} hidden>
       <div class="fc-card">
         <p class="fd-soon-tag">in development</p>
         <FeedCountdown client:only="react" opensAt={OPENS_AT} />
       </div>
+      <div class="page-footer" style="justify-content: center; padding: 2rem 0">
+        <BackButton href={url("main/")} />
+      </div>
     </section>
 
-    <div class="fd-page" id="feed-live" hidden>
-      <p class="fd-note" id="feed-note" hidden></p>
-      <div id="feed"></div>
-    </div>
-    <div class="page-footer" style="justify-content: center; padding: 2rem 0">
-      <BackButton href={url("main/")} />
-    </div>
+    <FeedApp client:only="react" backHref={url("main/")} />
   </main>
   <script is:inline src={url("feed/config.js")}></script>
   <script is:inline src={url("feed/feed.js")}></script>
   <script is:inline>
     (function () {
       const soon = document.getElementById("feed-soon");
-      const live = document.getElementById("feed-live");
       const opensAt = Date.parse(soon.dataset.opensAt);
 
-      async function loadFeed() {
-        const root = document.getElementById("feed");
-        const note = document.getElementById("feed-note");
-        const api = (window.FEED_CONFIG.api || "").replace(/\/+$/, "");
-
-        function showDemo(why) {
-          note.innerHTML = why + ' · open <a href="../post/">/post</a> to preview your own photos and videos';
-          note.hidden = false;
-          Feed.mount(root, Feed.demoData());
-        }
-
-        if (!api) return showDemo("demo moments: no feed api set in config.js yet");
-        try {
-          const res = await fetch(api + "/feed");
-          if (!res.ok) throw new Error(res.status);
-          Feed.mount(root, await res.json());
-        } catch (e) {
-          showDemo("couldn't reach the feed api (" + e.message + "), showing demo moments");
-        }
-      }
-
+      // tells FeedApp to start (it may not be loaded yet, so leave a flag too)
       function open() {
         soon.hidden = true;
-        live.hidden = false;
-        loadFeed();
+        window.__feedOpen = true;
+        window.dispatchEvent(new Event("feed-open"));
       }
 
       const wait = opensAt - Date.now();
-      if (!(wait > 0)) return open();
+      if (soon.hasAttribute("data-skip") || !(wait > 0)) return open();
 
       // not yet: show the countdown
       soon.hidden = false;

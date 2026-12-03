@@ -386,6 +386,40 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   height: 1rem;
 }
 
+/* ---------- like buttons (only on /feed, filled by the page's React code) ---------- */
+.mo-shot-wrap {
+  position: relative;
+  margin: 0 0 0.75rem;
+  break-inside: avoid;
+}
+
+.mo-shot-wrap > .mo-shot {
+  margin: 0;
+}
+
+.fd-like {
+  position: absolute;
+  z-index: 2;
+  line-height: 0;
+}
+
+.mo-shot-like {
+  right: 0.5rem;
+  bottom: 0.5rem;
+}
+
+.mo-hero-like {
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+.lb-like {
+  position: fixed;
+  left: 50%;
+  bottom: calc(2.4rem + env(safe-area-inset-bottom, 0px));
+  transform: translateX(-50%);
+}
+
 /* ---------- full screen photo viewer ---------- */
 .lb {
   width: 100%;

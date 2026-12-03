@@ -1,5 +1,6 @@
 // admin page: make moments (a cover, a title, a date, an optional location, more photos and a description),
 // and edit or delete them. photos are shrunk on the device; the preview uses the real feed.
+// the archive tab adds square photos to the feed's archive (cropped to a square from the middle on this device).
 // the api address and admin token live in this browser's localStorage only.
 (function () {
   const LS_API = "feed-admin-api";
@@ -48,6 +49,7 @@
       feed = Feed.demoData();
     }
     renderMomentList();
+    renderArchiveList();
   }
 
   async function checkConnection() {
@@ -427,6 +429,7 @@
     $("preview").disabled = !ok;
     $("submit").disabled = !ok || !connected;
     $("submit").title = connected ? "" : "connect in settings first";
+    refreshArchiveButton();
   }
 
   $("cover-file").addEventListener("change", (e) => {
@@ -668,6 +671,197 @@
       btn.disabled = false;
     }
   }
+
+  // ---------- archive: square photos ----------
+  const ARCHIVE_MAX = 100; // the Worker refuses more
+  const ARCHIVE_PX = 1600; // side of an uploaded archive photo
+  const ARCHIVE_THUMB_PX = 512; // side of its thumbnail (what the sphere shows)
+  let archivePicks = []; // { id, file, state: "processing" | "ready" | "error", error?, media? }
+  let archiveBusy = false;
+
+  const archiveCount = () => (Array.isArray(feed.archive) ? feed.archive.length : 0);
+
+  // the biggest square from the middle of the photo, scaled down to at most `max` pixels a side
+  function drawSquare(img, max) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    const side = Math.min(w, h);
+    const out = Math.min(max, side);
+    const c = document.createElement("canvas");
+    c.width = out;
+    c.height = out;
+    const ctx = c.getContext("2d");
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out, out);
+    return c;
+  }
+
+  async function prepareSquare(file) {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.src = url;
+    try {
+      await img.decode();
+    } catch {
+      URL.revokeObjectURL(url);
+      const heic = /hei[cf]/i.test(file.type + file.name);
+      throw new Error(heic ? "HEIC isn't readable here, pick it from the phone's photo library" : "can't read this image");
+    }
+    const fullCanvas = drawSquare(img, ARCHIVE_PX);
+    const full = await encode(fullCanvas, 0.82);
+    const thumb = await encode(drawSquare(img, ARCHIVE_THUMB_PX), 0.78);
+    URL.revokeObjectURL(url);
+    return { w: fullCanvas.width, h: fullCanvas.height, full, thumb, thumbSrc: URL.createObjectURL(thumb) };
+  }
+
+  function addArchiveFiles(fileList) {
+    const files = [...fileList].filter((f) => f.type.startsWith("image/") || /\.(heic|heif)$/i.test(f.name));
+    const room = ARCHIVE_MAX - archiveCount() - archivePicks.length;
+    if (files.length > room) alert(`the archive holds ${ARCHIVE_MAX} photos: added the first ${Math.max(0, room)}`);
+    files.slice(0, Math.max(0, room)).forEach((file) => {
+      const pick = { id: Math.random().toString(36).slice(2), file, state: "processing" };
+      prepareSquare(file)
+        .then((media) => {
+          pick.media = media;
+          pick.state = "ready";
+        })
+        .catch((e) => {
+          pick.state = "error";
+          pick.error = e.message;
+        })
+        .finally(renderArchivePicks);
+      archivePicks.push(pick);
+    });
+    renderArchivePicks();
+  }
+
+  function removeArchivePick(id) {
+    const pick = archivePicks.find((p) => p.id === id);
+    if (pick && pick.media) URL.revokeObjectURL(pick.media.thumbSrc);
+    archivePicks = archivePicks.filter((p) => p.id !== id);
+    renderArchivePicks();
+  }
+
+  function tile(src, msg, state) {
+    const li = document.createElement("li");
+    li.className = "pa-item is-" + state;
+    if (src) {
+      const img = document.createElement("img");
+      img.alt = "";
+      img.loading = "lazy";
+      img.src = src;
+      li.appendChild(img);
+    } else {
+      const p = document.createElement("span");
+      p.className = "pa-item-msg";
+      p.textContent = msg;
+      li.appendChild(p);
+    }
+    const tools = document.createElement("div");
+    tools.className = "pa-item-tools";
+    li.appendChild(tools);
+    return { li, tools };
+  }
+
+  function toolButton(tools, label, txt, fn, cls) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = txt;
+    b.title = label;
+    b.setAttribute("aria-label", label);
+    if (cls) b.className = cls;
+    b.addEventListener("click", () => fn(b));
+    tools.appendChild(b);
+  }
+
+  function renderArchivePicks() {
+    const list = $("ar-items");
+    list.innerHTML = "";
+    archivePicks.forEach((pick) => {
+      const ready = pick.state === "ready";
+      const { li, tools } = tile(ready ? pick.media.thumbSrc : "", pick.state === "processing" ? "…" : pick.error, pick.state);
+      toolButton(tools, "remove", "×", () => removeArchivePick(pick.id));
+      list.appendChild(li);
+    });
+    const room = ARCHIVE_MAX - archiveCount() - archivePicks.length;
+    $("ar-room").textContent = `(room for ${Math.max(0, room)} more)`;
+    $("ar-drop").hidden = room <= 0;
+    refreshArchiveButton();
+  }
+
+  function refreshArchiveButton() {
+    const ready = archivePicks.filter((p) => p.state === "ready").length;
+    const processing = archivePicks.some((p) => p.state === "processing");
+    $("ar-submit").disabled = archiveBusy || processing || !ready || !connected;
+    $("ar-submit").textContent = ready ? `upload ${ready}` : "upload";
+    $("ar-submit").title = connected ? "" : "connect in settings first";
+  }
+
+  function renderArchiveList() {
+    const list = $("ar-list");
+    list.innerHTML = "";
+    const photos = Array.isArray(feed.archive) ? feed.archive : [];
+    $("ar-total").textContent = `(${photos.length}/${ARCHIVE_MAX})`;
+    photos.forEach((p) => {
+      const { li, tools } = tile(p.thumb || p.src, "", "ready");
+      toolButton(tools, "delete", "×", (btn) => deleteArchivePhoto(p, btn), "pa-needs-connection");
+      list.appendChild(li);
+    });
+    renderArchivePicks();
+  }
+
+  async function deleteArchivePhoto(p, btn) {
+    if (!confirm("delete this photo from the archive for good?")) return;
+    btn.disabled = true;
+    try {
+      await request("DELETE", "/archive/" + encodeURIComponent(p.id));
+      await loadFeed();
+    } catch (e) {
+      alert("couldn't delete: " + e.message);
+      btn.disabled = false;
+    }
+  }
+
+  function archiveProgress(text, fraction) {
+    $("ar-progress").hidden = false;
+    $("ar-progress-text").textContent = text;
+    $("ar-progress-fill").style.transform = "scaleX(" + (fraction || 0) + ")";
+  }
+
+  $("ar-file").addEventListener("change", (e) => {
+    addArchiveFiles(e.target.files);
+    e.target.value = "";
+  });
+  droppable($("ar-drop"), addArchiveFiles);
+
+  $("ar-submit").addEventListener("click", async () => {
+    const ready = archivePicks.filter((p) => p.state === "ready");
+    if (!ready.length || !connected) return;
+    archiveBusy = true;
+    refreshArchiveButton();
+    let posted = 0;
+    try {
+      for (const pick of ready) {
+        const m = pick.media;
+        const base = newKey();
+        const key = base + "." + extOf(m.full);
+        const thumb = base + "-t." + extOf(m.thumb);
+        const total = m.full.size + m.thumb.size;
+        const label = `uploading ${posted + 1} / ${ready.length}`;
+        await put(key, m.full, m.full.type, (loaded) => archiveProgress(label, (posted + loaded / total) / ready.length));
+        await put(thumb, m.thumb, m.thumb.type, () => {});
+        await request("POST", "/archive", { key, thumb, w: m.w, h: m.h });
+        posted += 1;
+        removeArchivePick(pick.id);
+      }
+      archiveProgress(`added ${posted} ✓`, 1);
+    } catch (e) {
+      archiveProgress(`failed after ${posted}: ${e.message} · the rest are still here, try again`, posted / ready.length);
+    } finally {
+      archiveBusy = false;
+      await loadFeed();
+    }
+  });
 
   // ---------- settings ----------
   const settings = $("settings");

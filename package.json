@@ -9,7 +9,9 @@
   },
   "dependencies": {
     "@astrojs/react": "^7.1.9",
+    "@hugeicons/core-free-icons": "^4.3.3",
     "astro": "^7.4.13",
+    "ogl": "^1.0.11",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   }

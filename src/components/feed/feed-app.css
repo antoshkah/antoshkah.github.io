@@ -1,0 +1,568 @@
+/* the feed page (FeedApp.jsx). uses the site's --bg / --text, so it follows light and dark mode.
+   phones: everything keeps clear of the notch and the home bar (env(safe-area-inset-*)) */
+
+html.fa-no-scroll,
+html.fa-no-scroll body {
+  overflow: hidden;
+}
+
+.fa {
+  --fa-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fa-nav-gap: calc(0.9rem + env(safe-area-inset-bottom, 0px)); /* nav's distance from the bottom edge */
+  --fa-nav-room: calc(5.2rem + env(safe-area-inset-bottom, 0px)); /* what a section leaves free for the nav */
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ---------- the nav: middle of the screen on arrival, docked at the bottom once a section is open ---------- */
+/* a full-width strip that centres the nav (centring with left: 50% would let it use only half the screen's
+   width, so it wrapped onto two lines on phones) */
+.fa-nav {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: 50%;
+  display: flex;
+  justify-content: center;
+  padding: 0 0.5rem;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    top 750ms var(--fa-ease),
+    transform 750ms var(--fa-ease);
+}
+
+.fa-nav > * {
+  pointer-events: auto;
+}
+
+.fa[data-docked] .fa-nav {
+  top: calc(100vh - var(--fa-nav-gap));
+  top: calc(100dvh - var(--fa-nav-gap));
+  transform: translateY(-100%);
+}
+
+/* small phones: a little tighter, so all four fit on one line */
+@media (max-width: 400px) {
+  .fa-nav .gooey-nav--sm,
+  .fa-nav .gooey-nav--md {
+    --gn-font: 12.5px;
+    --gn-x: 10px;
+    --gn-gap: 1px;
+  }
+}
+
+/* ---------- the landing: "feed" above the nav, the site's back arrow below it ---------- */
+.fa-landing {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  transition: opacity 400ms ease;
+}
+
+.fa-title.fd-title {
+  position: absolute;
+  left: 50%;
+  bottom: calc(50% + 3rem);
+  margin: 0;
+  transform: translateX(-50%);
+}
+
+.fa-landing-back {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 3rem);
+  transform: translateX(-50%);
+  pointer-events: auto;
+}
+
+.fa[data-docked] .fa-landing {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 300ms ease,
+    visibility 0s 300ms;
+}
+
+.fa[data-docked] .fa-landing * {
+  pointer-events: none;
+}
+
+/* ---------- inside a section ---------- */
+.fa-top {
+  position: fixed;
+  z-index: 25;
+  top: calc(0.75rem + env(safe-area-inset-top, 0px));
+  left: calc(0.75rem + env(safe-area-inset-left, 0px));
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  animation: fa-in 500ms 200ms var(--fa-ease) both;
+}
+
+.fa-top-label {
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  opacity: 0.55;
+}
+
+.fa-section {
+  padding: calc(4.5rem + env(safe-area-inset-top, 0px)) 0 calc(var(--fa-nav-room) + 2rem);
+  animation: fa-in 600ms 120ms var(--fa-ease) both;
+}
+
+/* the sphere, the stereo and the scanner fill the screen; the nav floats over them */
+.fa[data-section="archive"] .fa-section,
+.fa[data-section="stereo"] .fa-section,
+.fa[data-section="monologue"] .fa-section {
+  position: fixed;
+  inset: 0;
+  padding: 0;
+}
+
+.fa-note.fd-note {
+  position: relative;
+  z-index: 5;
+  margin: 0 auto 1.5rem;
+  padding: 0 1rem;
+}
+
+.fa[data-section="archive"] .fa-note,
+.fa[data-section="stereo"] .fa-note,
+.fa[data-section="monologue"] .fa-note {
+  position: absolute;
+  top: calc(4rem + env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+}
+
+.fa-loading,
+.fa-empty {
+  padding: 4rem 1rem;
+  text-align: center;
+  opacity: 0.6;
+}
+
+@keyframes fa-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- moments: a carousel per year ---------- */
+.fa-moments {
+  display: grid;
+  gap: clamp(2rem, 6vh, 4rem);
+  width: min(100%, 80rem);
+  margin: 0 auto;
+}
+
+.fa-year-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0 clamp(1rem, 4vw, 2.5rem);
+}
+
+.fa-year-title {
+  margin: 0;
+  font-size: clamp(2rem, 7vw, 3.6rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.fa-year-count {
+  font-size: 0.8rem;
+  opacity: 0.55;
+}
+
+/* tall enough for the cards plus their caption underneath */
+.fa-carousel {
+  height: clamp(360px, 58vh, 620px);
+}
+
+/* ---------- archive: the sphere ---------- */
+.fa-archive {
+  position: absolute;
+  inset: 0;
+}
+
+.fa-archive-info {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fa-archive-count {
+  position: absolute;
+  top: calc(1.35rem + env(safe-area-inset-top, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+
+.fa-archive-actions {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--fa-nav-room) + 0.75rem);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  transform: translateX(-50%);
+  pointer-events: auto;
+  transition:
+    opacity 300ms ease,
+    transform 300ms var(--fa-ease);
+}
+
+.fa-archive-info[data-moving] .fa-archive-actions {
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+}
+
+.fa-archive-open {
+  height: 44px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.55);
+  color: #e8e3db;
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.fa-archive-open:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+/* ---------- stereo: the genre wheel and the player ---------- */
+.fa-stereo {
+  --genre: #ff8a3d;
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 1rem;
+  padding: calc(4rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 3rem) calc(var(--fa-nav-room) + 0.5rem);
+}
+
+.fa-stereo-wheel {
+  min-height: 0;
+  height: 100%;
+}
+
+.fa-player {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 0.85rem;
+  width: min(100%, 26rem);
+  min-height: 0;
+  margin: 0 auto;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.fa-disc-wrap {
+  position: relative;
+  width: min(100%, 21rem, 44vh);
+  aspect-ratio: 1;
+}
+
+.fa-viz {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* a record: grooves, a sheen, the genre's colour on the label */
+.fa-disc {
+  position: absolute;
+  inset: 14%;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 30deg, transparent 0 10%, rgba(255, 255, 255, 0.14) 14%, transparent 20% 60%, rgba(255, 255, 255, 0.1) 64%, transparent 70%),
+    repeating-radial-gradient(circle, #151515 0 2px, #1d1d1d 2px 4px);
+  box-shadow:
+    0 18px 40px -18px rgba(0, 0, 0, 0.6),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.06);
+  animation: fa-spin 3.6s linear infinite;
+  animation-play-state: paused;
+}
+
+.fa-disc[data-playing] {
+  animation-play-state: running;
+}
+
+/* dark mode: a faint rim, or the record disappears into the background */
+body.theme-dark .fa-disc {
+  box-shadow:
+    0 18px 40px -18px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(232, 227, 219, 0.14);
+}
+
+.fa-disc-label {
+  position: absolute;
+  inset: 31%;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--genre);
+  color: #1f1f1f;
+  font-size: clamp(0.6rem, 1.6vh, 0.8rem);
+  font-weight: 700;
+  transition: background 500ms ease;
+}
+
+.fa-disc-label::after {
+  content: "";
+  position: absolute;
+  width: 9%;
+  height: 9%;
+  border-radius: 50%;
+  background: var(--bg);
+}
+
+/* the genre's name sits above the spindle hole */
+.fa-disc-label > span {
+  transform: translateY(-85%);
+}
+
+.fa-disc-label img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+@keyframes fa-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fa-track {
+  text-align: center;
+}
+
+.fa-track-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.fa-track-artist {
+  margin: 0.2rem 0 0;
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+.fa-track-note {
+  opacity: 0.7;
+}
+
+.fa-progress {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  cursor: pointer;
+}
+
+.fa-progress:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 3px;
+}
+
+.fa-progress-fill {
+  position: absolute;
+  inset: 0;
+  background: var(--genre);
+  transform-origin: left center;
+  transition: transform 200ms linear;
+}
+
+.fa-times {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  margin-top: -0.5rem;
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+
+.fa-controls {
+  display: flex;
+  align-items: center;
+  gap: 1.1rem;
+}
+
+.fa-ctl {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--text) 20%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  transition: transform 150ms ease;
+}
+
+.fa-ctl:active {
+  transform: scale(0.94);
+}
+
+.fa-ctl:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.fa-ctl svg {
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: currentColor;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fa-ctl-main {
+  width: 3.6rem;
+  height: 3.6rem;
+  border: 0;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.fa-ctl-main svg {
+  width: 1.35rem;
+  height: 1.35rem;
+}
+
+.fa-tracklist {
+  width: 100%;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.78rem;
+}
+
+.fa-tracklist button {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.45rem 0.25rem;
+  border: 0;
+  border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  opacity: 0.55;
+  cursor: pointer;
+}
+
+.fa-tracklist button[data-on] {
+  opacity: 1;
+}
+
+.fa-tracklist button[data-on] .fa-tl-n {
+  color: var(--genre);
+}
+
+.fa-tl-title {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.fa-tl-artist {
+  opacity: 0.7;
+}
+
+/* phones and narrow windows: the wheel on top, the player under it */
+@media (max-width: 720px) {
+  .fa-stereo {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 0.32fr) minmax(0, 1fr);
+    gap: 0.25rem;
+    padding-top: calc(3.5rem + env(safe-area-inset-top, 0px));
+  }
+
+  .fa-disc-wrap {
+    width: min(64vw, 30vh, 17rem);
+  }
+
+  .fa-player {
+    align-content: start;
+    gap: 0.7rem;
+  }
+}
+
+/* ---------- monologue: the scanner, and the word over it ---------- */
+.fa-monologue {
+  position: absolute;
+  inset: 0;
+}
+
+.fa-monologue-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.fa-monologue-text h2 {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.fa-monologue-text p {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fa-nav,
+  .fa-landing {
+    transition: none;
+  }
+
+  .fa-top,
+  .fa-section {
+    animation: none;
+  }
+
+  .fa-disc {
+    animation: none;
+  }
+}

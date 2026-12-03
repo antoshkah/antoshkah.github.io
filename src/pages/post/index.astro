@@ -36,6 +36,7 @@ import { url } from "../../lib/url";
     <nav class="pa-tabs" aria-label="admin sections">
       <button class="pa-tab is-on" type="button" data-tab="new">new moment</button>
       <button class="pa-tab" type="button" data-tab="moments">moments</button>
+      <button class="pa-tab" type="button" data-tab="archive">archive</button>
     </nav>
 
     <!-- ---------- new moment ---------- -->
@@ -99,6 +100,31 @@ import { url } from "../../lib/url";
     <!-- ---------- moments: edit / delete ---------- -->
     <section class="pa-panel" data-panel="moments" hidden>
       <ul class="pa-list" id="moment-list"></ul>
+    </section>
+
+    <!-- ---------- archive: square photos for the sphere ---------- -->
+    <section class="pa-panel" data-panel="archive" hidden>
+      <div class="pa-field">
+        <span>add photos <i id="ar-room"></i></span>
+        <label class="pa-drop pa-drop-small" id="ar-drop">
+          <input id="ar-file" type="file" accept="image/*" multiple />
+          <span>+ add photos</span>
+        </label>
+        <p class="pa-hint">every photo is cropped to a square from its middle, as shown here. resized and location data removed on this device</p>
+        <ul class="pa-items" id="ar-items"></ul>
+      </div>
+      <div class="pa-actions">
+        <button class="pa-btn pa-btn-main" id="ar-submit" type="button" disabled>upload</button>
+      </div>
+      <div class="pa-progress" id="ar-progress" hidden>
+        <div class="pa-progress-bar"><i id="ar-progress-fill"></i></div>
+        <p id="ar-progress-text"></p>
+      </div>
+
+      <div class="pa-field">
+        <span>in the archive <i id="ar-total"></i></span>
+        <ul class="pa-items" id="ar-list"></ul>
+      </div>
     </section>
   </main>
 
