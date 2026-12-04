@@ -1,0 +1,241 @@
+// the admin page (/post). signed out, it's just a coin, floating: tap it, put in the admin token (and the api's
+// address), and it opens. signed in, it's the feed as people see it, but editable: the same bottom bar (React Bits
+// GooeyNav, the same icons) with moments, archive and stereo, and the coin at its end: tapping it asks, full page,
+// whether to remove the token; yes, and the coin drops back in from the top, signed out.
+// moments: the same year carousel; tapping a moment opens it as its page, with everything editable in place. a round
+// button in the corner starts a new one. archive: the same sphere; the photo in front can be deleted, and the corner
+// button adds photos. stereo: the same dial; the genre's name and its song's Spotify and Apple Music links are
+// edited above its players (the colour comes from Spotify).
+import { useCallback, useEffect, useRef, useState } from "react";
+import GooeyNav from "../react-bits/GooeyNav.jsx";
+import Moments from "../feed/Moments.jsx";
+import Placeholder from "../feed/Placeholder.jsx";
+import { ArchiveIcon, MomentsIcon, StereoIcon } from "../feed/icons.jsx";
+import { useMedia, useSiteTheme } from "../feed/hooks.js";
+import { genresFrom } from "../feed/stereo-tracks.js";
+import { url } from "../../lib/url";
+import { forgetToken, getFeed, loadConnection, request, saveConnection } from "./admin-api.js";
+import TokenGate from "./TokenGate.jsx";
+import MomentEditor from "./MomentEditor.jsx";
+import ArchiveAdmin, { ArchiveAdd } from "./ArchiveAdmin.jsx";
+import StereoAdmin from "./StereoAdmin.jsx";
+import { AddPhotosIcon, NewMomentIcon } from "./icons.jsx";
+import "../feed/feed-app.css";
+import "./post-app.css";
+
+const SECTIONS = ["moments", "archive", "stereo"];
+const ICONS = { moments: <MomentsIcon />, archive: <ArchiveIcon />, stereo: <StereoIcon /> };
+const NAV_ITEMS = SECTIONS.map((s) => ({ icon: ICONS[s], ariaLabel: s, href: "#" + s }));
+const COIN = url("images/Coin_MK8_artwork.webp");
+
+// the address's section, or else moments
+function currentSection() {
+  const fromHash = location.hash.slice(1);
+  if (SECTIONS.includes(fromHash)) return fromHash;
+  history.replaceState(null, "", "#moments");
+  return "moments";
+}
+
+// a round button in a section's top corner (a new moment, photos for the archive)
+function CornerButton({ label, onClick, theme, children }) {
+  return (
+    <button type="button" className="fa-exit pa-round pa-corner" data-theme={theme} aria-label={label} title={label} onClick={onClick}>
+      {children}
+    </button>
+  );
+}
+
+// full page: remove the token? the coin over the question, then keep or remove
+function SignOutConfirm({ onKeep, onRemove }) {
+  const dlg = useRef(null);
+  useEffect(() => {
+    dlg.current.showModal();
+  }, []);
+  return (
+    <dialog
+      ref={dlg}
+      className="pa-signout"
+      aria-label="remove the token"
+      onCancel={(e) => {
+        e.preventDefault();
+        onKeep();
+      }}
+    >
+      <img className="pa-signout-coin" src={COIN} alt="" draggable={false} />
+      <p>remove the token?</p>
+      <div className="pa-signout-actions">
+        <button type="button" className="pa-btn" onClick={onKeep} autoFocus>
+          keep
+        </button>
+        <button type="button" className="pa-btn pa-btn-main" onClick={onRemove}>
+          remove
+        </button>
+      </div>
+    </dialog>
+  );
+}
+
+export default function PostApp() {
+  const theme = useSiteTheme();
+  const narrow = useMedia("(max-width: 520px)");
+  const [conn, setConn] = useState(loadConnection);
+  const [gate, setGate] = useState(() => (conn.api && conn.token ? "checking" : "locked")); // "checking" | "locked" | "open"
+  const [data, setData] = useState(null); // { moments, byId, archive, genres }
+  const [section, setSection] = useState(currentSection);
+  const [editing, setEditing] = useState(null); // a moment, or "new"
+  const [adding, setAdding] = useState(false); // the "add to archive" sheet
+  const [asking, setAsking] = useState(false); // the "remove the token?" page
+  const [arriving, setArriving] = useState(false); // signed out just now: the coin drops back in
+
+  // ---------- signing in ----------
+  // true if the api takes this token (the gate shakes otherwise)
+  const unlock = useCallback(async (next) => {
+    try {
+      await request(next, "GET", "/me");
+    } catch {
+      return false;
+    }
+    saveConnection(next);
+    setConn(next);
+    return true;
+  }, []);
+
+  // a token kept from last time: check it's still good
+  useEffect(() => {
+    if (gate !== "checking") return;
+    let live = true;
+    request(conn, "GET", "/me").then(
+      () => live && setGate("open"),
+      () => live && setGate("locked")
+    );
+    return () => {
+      live = false;
+    };
+  }, [gate, conn]);
+
+  const signOut = () => {
+    setAsking(false);
+    setArriving(true);
+    forgetToken();
+    setConn(loadConnection());
+    setData(null);
+    setEditing(null);
+    setAdding(false);
+    setGate("locked");
+  };
+
+  // ---------- data ----------
+  const load = useCallback(async () => {
+    let raw;
+    try {
+      raw = await getFeed(conn);
+    } catch {
+      raw = { moments: [], archive: [] };
+    }
+    const prepared = window.Feed.prepare(raw);
+    const archive = Array.isArray(raw.archive) ? raw.archive.filter((p) => p && p.src) : [];
+    setData({ moments: prepared.moments, byId: prepared.byId, archive, genres: genresFrom(raw.stereo) });
+  }, [conn]);
+
+  useEffect(() => {
+    if (gate === "open") load();
+  }, [gate, load]);
+
+  // ---------- sections ----------
+  useEffect(() => {
+    const sync = () => setSection(currentSection());
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.classList.add("fa-no-scroll");
+  }, []);
+
+  if (gate !== "open") {
+    return (
+      <TokenGate
+        api={conn.api}
+        checking={gate === "checking"}
+        arriving={arriving}
+        onUnlock={unlock}
+        onOpen={() => {
+          setArriving(false);
+          setGate("open");
+        }}
+      />
+    );
+  }
+
+  const common = { conn, reload: load };
+
+  let body = <p className="fa-loading">loading…</p>;
+  if (data) {
+    if (section === "moments") {
+      body = (
+        <>
+          <Moments moments={data.moments} onOpen={(id) => setEditing(data.byId[id])} />
+          <CornerButton label="new moment" theme={theme} onClick={() => setEditing("new")}>
+            <NewMomentIcon />
+          </CornerButton>
+        </>
+      );
+    } else if (section === "archive") {
+      body = (
+        <>
+          {data.archive.length ? (
+            <ArchiveAdmin {...common} photos={data.archive} theme={theme} narrow={narrow} />
+          ) : (
+            <Placeholder title="archive" />
+          )}
+          <CornerButton label="add photos" theme={theme} onClick={() => setAdding(true)}>
+            <AddPhotosIcon />
+          </CornerButton>
+        </>
+      );
+    } else {
+      body = <StereoAdmin {...common} genres={data.genres} />;
+    }
+  }
+
+  return (
+    <div className="fa pa-app" data-docked="" data-section={section}>
+      <div className="fa-section" key={section}>
+        {body}
+      </div>
+
+      <div className="fa-nav">
+        <GooeyNav
+          items={NAV_ITEMS}
+          activeIndex={SECTIONS.indexOf(section)}
+          theme={theme}
+          color={theme === "dark" ? "#e8e3db" : "#1f1f1f"}
+          size={narrow ? "sm" : "md"}
+          particleCount={14}
+          animationTime={650}
+        />
+
+        {/* the token: tap to be asked whether to remove it */}
+        <button type="button" className="fa-exit pa-round pa-token" data-theme={theme} aria-label="remove the token" title="token" onClick={() => setAsking(true)}>
+          <img src={COIN} alt="" draggable={false} />
+        </button>
+      </div>
+
+      {editing && data && (
+        <MomentEditor
+          {...common}
+          moment={editing === "new" ? null : editing}
+          onClose={() => setEditing(null)}
+          onSaved={async () => {
+            setEditing(null);
+            await load();
+          }}
+        />
+      )}
+
+      {adding && data && <ArchiveAdd {...common} count={data.archive.length} onClose={() => setAdding(false)} />}
+
+      {asking && <SignOutConfirm onKeep={() => setAsking(false)} onRemove={signOut} />}
+    </div>
+  );
+}

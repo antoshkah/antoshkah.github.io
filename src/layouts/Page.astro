@@ -1,0 +1,48 @@
+---
+// every page's <html>, <head> and <body>. the page's own markup goes in the default slot,
+// anything extra for <head> in the "head" slot.
+import "@fontsource-variable/inter"; // the site's font (style.css --font), served with the site
+import { url } from "../lib/url";
+
+interface Props {
+  title: string;
+  styles?: string[]; // extra stylesheets after style.css, from the site root
+  fadeIn?: boolean; // the page-change fade (script.js); /post opts out
+  viewport?: string;
+}
+
+const {
+  title,
+  styles = [],
+  fadeIn = true,
+  viewport = "width=device-width, initial-scale=1",
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    {
+      fadeIn && (
+        <script is:inline>
+          try{if(sessionStorage.getItem("site-fade-in")==="1"){sessionStorage.removeItem("site-fade-in");document.documentElement.classList.add("page-enter")}}catch(e){}
+        </script>
+      )
+    }
+    <meta charset="utf-8" />
+    <meta name="viewport" content={viewport} />
+    <title>{title}</title>
+    <link rel="icon" type="image/png" href={url("images/favicon.png")} />
+    <slot name="head" />
+    <link rel="stylesheet" href={url("style.css")} />
+    {styles.map((s) => <link rel="stylesheet" href={url(s)} />)}
+  </head>
+  <body>
+    <!-- the theme before anything is drawn (dark unless light was picked), so a first visit doesn't flash light;
+         script.js takes over from here -->
+    <script is:inline>
+      try{if(localStorage.getItem("site-theme")!=="light"&&!document.body.classList.contains("front-page"))document.body.classList.add("theme-dark")}catch(e){document.body.classList.add("theme-dark")}
+    </script>
+    <slot />
+  </body>
+</html>

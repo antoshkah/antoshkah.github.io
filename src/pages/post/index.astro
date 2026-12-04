@@ -1,0 +1,33 @@
+---
+// the admin page: the feed as people see it, but editable (components/post/PostApp.jsx). not linked from the site,
+// not indexed.
+import Page from "../../layouts/Page.astro";
+import PostApp from "../../components/post/PostApp.jsx";
+import { url } from "../../lib/url";
+---
+
+<Page
+  title="post"
+  fadeIn={false}
+  viewport="width=device-width, initial-scale=1, viewport-fit=cover"
+  styles={["feed/feed.css", "post/post.css"]}
+>
+  <Fragment slot="head">
+    <meta name="robots" content="noindex, nofollow" />
+    <!-- "add to home screen" opens this like an app -->
+    <link rel="manifest" href={url("post/manifest.webmanifest")} />
+    <link rel="apple-touch-icon" href={url("images/favicon.png")} />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="post" />
+    <meta name="theme-color" content="#e8e3db" />
+  </Fragment>
+
+  <main>
+    <PostApp client:only="react" />
+  </main>
+
+  <script is:inline src={url("feed/config.js")}></script>
+  <script is:inline src={url("feed/feed.js")}></script>
+  <script is:inline src={url("script.js")}></script>
+</Page>

@@ -1,0 +1,862 @@
+/* the admin page (/post): the feed's layout (feed-app.css) plus what editing needs. the form pieces (pa-field,
+   pa-btn, pa-drop, pa-items…) are in public/post/post.css */
+
+/* ---------- the round buttons: the coin at the bar's end, and a section's corner button, in the exit's glass ---------- */
+.pa-round {
+  padding: 0;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pa-round:active {
+  transform: scale(0.94);
+}
+
+/* the token: the coin itself fills the round button */
+.pa-token img {
+  width: 60%;
+  height: auto;
+  filter: drop-shadow(0 2px 3px rgba(120, 80, 0, 0.3));
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+/* a section's corner button (new moment, add photos): top right, clear of the phone's notch */
+.pa-corner {
+  position: absolute;
+  z-index: 6;
+  top: calc(env(safe-area-inset-top, 0px) + 1rem);
+  right: clamp(1rem, 3vw, 1.75rem);
+}
+
+/* ---------- "remove the token?": a full page over everything ---------- */
+.pa-signout {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 1.5rem;
+  border: 0;
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  color: var(--text);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+}
+
+.pa-signout[open] {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1.25rem;
+  animation: fa-in 450ms var(--fa-ease, ease) both;
+}
+
+.pa-signout::backdrop {
+  background: transparent;
+}
+
+.pa-signout-coin {
+  width: clamp(90px, 26vw, 130px);
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(120, 80, 0, 0.25));
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.pa-signout p {
+  margin: 0;
+  font-size: clamp(1.3rem, 5vw, 1.8rem);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.pa-signout-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+.pa-signout-actions .pa-btn {
+  min-width: 6.5rem;
+  border-radius: 999px;
+}
+
+/* ---------- signed out: the coin ---------- */
+.pa-gate {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top, 0px) 1.5rem calc(env(safe-area-inset-bottom, 0px) + 2rem);
+  animation: fa-in 600ms var(--fa-ease, ease) both;
+}
+
+.pa-coin {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: clamp(120px, 36vw, 180px);
+  padding: 1.75rem 0 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  perspective: 600px;
+  transition: width 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pa-gate[data-open] .pa-coin {
+  width: clamp(96px, 28vw, 140px);
+}
+
+.pa-coin:focus-visible {
+  outline: none;
+}
+
+.pa-coin:focus-visible .pa-coin-shadow {
+  background: color-mix(in srgb, var(--text) 40%, transparent);
+}
+
+/* a slow hop: a crouch, up, a float at the top, down, a small bounce */
+.pa-coin-float {
+  display: block;
+  width: 100%;
+  transform-origin: 50% 100%;
+  animation: pa-coin-hop 2.8s infinite;
+}
+
+.pa-coin-spin {
+  display: block;
+  transform-style: preserve-3d;
+}
+
+.pa-coin img {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 6px 10px rgba(120, 80, 0, 0.25));
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.pa-coin-shadow {
+  width: 62%;
+  height: 10px;
+  margin-top: 0.6rem;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--text) 18%, transparent);
+  filter: blur(3px);
+  animation: pa-coin-shadow 2.8s infinite;
+}
+
+@keyframes pa-coin-hop {
+  0%,
+  100% {
+    transform: none;
+    animation-timing-function: ease-out;
+  }
+  8% {
+    transform: scale(1.04, 0.95);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  34% {
+    transform: translateY(-22px) scale(0.98, 1.03);
+    animation-timing-function: ease-in-out;
+  }
+  52% {
+    transform: translateY(-26px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  70% {
+    transform: scale(1.03, 0.97);
+    animation-timing-function: ease-out;
+  }
+  78% {
+    transform: translateY(-5px);
+    animation-timing-function: ease-in;
+  }
+  86% {
+    transform: none;
+  }
+}
+
+@keyframes pa-coin-shadow {
+  0%,
+  100% {
+    transform: none;
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  8% {
+    transform: scaleX(1.06);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  34% {
+    transform: scaleX(0.72);
+    opacity: 0.55;
+    animation-timing-function: ease-in-out;
+  }
+  52% {
+    transform: scaleX(0.68);
+    opacity: 0.5;
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  70% {
+    transform: scaleX(1.04);
+    opacity: 1;
+    animation-timing-function: ease-out;
+  }
+  78% {
+    transform: scaleX(0.94);
+    opacity: 0.9;
+    animation-timing-function: ease-in;
+  }
+  86% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* checking a token: the coin just floats, it can't be tapped */
+.pa-gate[data-busy] .pa-coin {
+  cursor: progress;
+}
+
+/* the token removed: the coin drops back in from the top, spinning, lands with a bounce, then floats as before */
+.pa-gate[data-arriving] {
+  animation: none;
+}
+
+.pa-gate[data-arriving] .pa-coin {
+  animation: pa-coin-drop 950ms both;
+}
+
+.pa-gate[data-arriving] .pa-coin-spin {
+  animation: pa-coin-spinning 700ms cubic-bezier(0.3, 0, 0.4, 1);
+}
+
+@keyframes pa-coin-drop {
+  from {
+    transform: translateY(-75vh);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45);
+  }
+  62% {
+    transform: none;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  78% {
+    transform: translateY(-28px);
+    animation-timing-function: cubic-bezier(0.6, 0, 0.9, 0.5);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* the right token: the coin is collected, up and away */
+.pa-gate[data-leaving] .pa-coin {
+  animation: pa-coin-collect 650ms cubic-bezier(0.5, 0, 0.75, 0) forwards;
+}
+
+.pa-gate[data-leaving] .pa-coin-spin {
+  animation: pa-coin-spinning 650ms linear;
+}
+
+.pa-gate[data-leaving] .pa-gate-drawer {
+  opacity: 0;
+}
+
+@keyframes pa-coin-collect {
+  30% {
+    transform: translateY(18px);
+  }
+  to {
+    transform: translateY(-70vh);
+    opacity: 0;
+  }
+}
+
+@keyframes pa-coin-spinning {
+  to {
+    transform: rotateY(1080deg);
+  }
+}
+
+/* the fields slide open under the coin */
+.pa-gate-drawer {
+  display: grid;
+  grid-template-rows: 0fr;
+  width: min(100%, 19rem);
+  opacity: 0;
+  transition:
+    grid-template-rows 500ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 300ms ease;
+}
+
+.pa-gate[data-open] .pa-gate-drawer {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.pa-gate-form {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  min-height: 0;
+  padding-top: 1.75rem;
+  overflow: hidden;
+}
+
+.pa-gate-form[data-shake] {
+  animation: pa-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
+}
+
+@keyframes pa-shake {
+  15%,
+  85% {
+    transform: translateX(-3px);
+  }
+  30%,
+  70% {
+    transform: translateX(6px);
+  }
+  45% {
+    transform: translateX(-9px);
+  }
+  58% {
+    transform: translateX(9px);
+  }
+}
+
+.pa-gate-form input {
+  width: 100%;
+  height: 46px;
+  padding: 0 1rem;
+  border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
+  text-align: center;
+  outline: none;
+  transition: border-color 200ms ease;
+}
+
+.pa-gate-form input:focus {
+  border-color: color-mix(in srgb, var(--text) 55%, transparent);
+}
+
+.pa-gate-form input::placeholder {
+  color: inherit;
+  opacity: 0.4;
+}
+
+.pa-gate-go {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  margin-top: 0.2rem;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  cursor: pointer;
+  transition:
+    transform 200ms ease,
+    opacity 200ms ease;
+}
+
+.pa-gate-go svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pa-gate-go:active {
+  transform: scale(0.94);
+}
+
+.pa-gate-go:disabled {
+  opacity: 0.45;
+  cursor: progress;
+}
+
+/* ---------- archive ---------- */
+/* the photo in front's delete button, under the sphere */
+.pa-pill {
+  height: 40px;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.6);
+  color: #e8e3db;
+  font: inherit;
+  font-size: 0.82rem;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.pa-pill:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.pa-archive-delete {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--fa-nav-room) + 0.75rem);
+  pointer-events: auto;
+  transform: translateX(-50%);
+  transition: opacity 300ms ease;
+}
+
+.fa-archive-info[data-moving] .pa-archive-delete {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.pa-sheet {
+  max-height: min(85dvh, 44rem);
+  overflow-y: auto;
+}
+
+/* ---------- stereo: the edit fields above the genre's players ---------- */
+.pa-stereo-edit {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+}
+
+.pa-field input[data-bad] {
+  border-color: #b3261e;
+}
+
+/* the genre's name: centred, as wide as a name needs */
+.pa-stereo-name {
+  width: min(100%, 18rem);
+}
+
+.pa-stereo-name input {
+  text-align: center;
+}
+
+/* the two services' marks (one colour, the text's): faint while there's no link, full once there is */
+.pa-stereo-links {
+  display: flex;
+  gap: 0.9rem;
+}
+
+.pa-service {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  color: inherit; /* the marks are drawn in the text colour */
+  opacity: 0.38;
+  transition:
+    opacity 200ms ease,
+    transform 200ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pa-service svg {
+  width: 40px;
+  height: 40px;
+}
+
+.pa-service[data-set] {
+  opacity: 1;
+}
+
+.pa-service:hover,
+.pa-service:focus-visible {
+  opacity: 1;
+  transform: scale(1.06);
+  outline: none;
+}
+
+.pa-service:active {
+  transform: scale(0.94);
+}
+
+/* add a genre, remove it, save: round icon buttons */
+.pa-stereo-actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.pa-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--text);
+  color: var(--bg);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.pa-icon-btn svg {
+  width: 20px;
+  height: 20px;
+}
+
+.pa-icon-btn:not(:disabled):hover,
+.pa-icon-btn:focus-visible {
+  background: color-mix(in srgb, var(--text) 85%, var(--bg));
+  outline: none;
+}
+
+.pa-icon-btn:not(:disabled):active {
+  transform: scale(0.93);
+}
+
+.pa-icon-btn:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.pa-stereo-status {
+  min-height: 1.2em;
+  margin: 0;
+  font-size: 0.75rem;
+  text-align: center;
+  opacity: 0.7;
+}
+
+/* a service's link popup: its mark, the field, then the bin and the tick */
+.pa-link-dialog {
+  width: min(calc(100% - 2rem), 24rem);
+  border-radius: 20px;
+}
+
+.pa-link-dialog[open] {
+  animation: fa-in 350ms var(--fa-ease, ease) both;
+}
+
+.pa-link-form {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+}
+
+.pa-link-logo svg {
+  display: block;
+  width: 52px;
+  height: 52px;
+}
+
+.pa-link-form .pa-field {
+  width: 100%;
+}
+
+.pa-link-form input {
+  text-align: center;
+}
+
+.pa-link-actions {
+  display: flex;
+  gap: 0.75rem;
+}
+
+/* ---------- a moment, editable: the feed's moment page (feed.css mo-*) with inputs in place of its text ---------- */
+.pe {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column; /* the page grows, so the bar below stays at the bottom even when there's little on it */
+  outline: none;
+}
+
+.pe > .mo-page {
+  flex: 1 0 auto;
+}
+
+/* text you can edit: looks like the text it stands for, with a faint wash on hover and while typing */
+.pe-text {
+  display: block;
+  width: 100%;
+  padding: 0.1em 0.2em;
+  margin: 0 -0.2em;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-family: inherit;
+  resize: none;
+  overflow: hidden;
+  outline: none;
+  transition: background-color 150ms ease;
+}
+
+.pe-text:hover,
+.pe-text:focus {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.pe-text::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+
+/* the title over the cover can be typed in (the overlay ignores taps on the feed) */
+.pe-over {
+  pointer-events: auto;
+}
+
+.pe-hero {
+  cursor: default;
+}
+
+/* "change cover": a glass chip on the cover's corner */
+.pe-chip {
+  display: inline-grid;
+  place-items: center;
+  height: 34px;
+  padding: 0 0.9rem;
+  border-radius: 999px;
+  background: rgba(20, 20, 20, 0.55);
+  color: #e8e3db;
+  font-size: 0.78rem;
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+}
+
+.pe-hero .pe-chip {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+}
+
+/* no cover yet: the cover's 16:9 box is where to pick one */
+.pe-cover-pick {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.4rem;
+  padding: 1rem;
+  border: 1px dashed currentColor;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pe-plus {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+/* with the blurred background on, the cover only shows as a small square above the title */
+.pe-cover-mini {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  font-size: 0.78rem;
+}
+
+.pe-cover-thumb {
+  position: relative;
+  flex: none;
+  width: 3.25rem;
+  height: 3.25rem;
+  overflow: hidden;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--text) 10%, var(--bg));
+}
+
+.pe-cover-thumb img,
+.pe-cover-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pe-plain-head .mo-plain-title {
+  margin: 0 -0.2em;
+}
+
+/* the date and the location, as inputs in the date line */
+.pe-meta input {
+  min-width: 0;
+  padding: 0.25rem 0.35rem;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
+  outline: none;
+}
+
+.pe-meta input:hover,
+.pe-meta input:focus {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+}
+
+.pe-date {
+  margin-left: -0.35rem;
+  color-scheme: light; /* the calendar icon follows the site's theme, not the device's */
+}
+
+body.theme-dark .pe-date {
+  color-scheme: dark;
+}
+
+.pe-location {
+  flex: 1;
+  min-width: 10rem;
+}
+
+.pe-location input {
+  flex: 1;
+  width: 100%;
+}
+
+.pe-location input::placeholder {
+  color: inherit;
+  opacity: 0.45;
+}
+
+.pe-check {
+  margin-top: 1.5rem;
+}
+
+/* the other photos: the feed's two columns, each with its tools on top */
+.pe-shot {
+  cursor: default;
+}
+
+.pe-shot.is-processing,
+.pe-shot.is-error {
+  aspect-ratio: 4 / 3;
+}
+
+.pe-shot.is-processing {
+  animation: pa-pulse 1.2s ease-in-out infinite;
+}
+
+.pe-shot.is-error {
+  outline: 1px solid #b3261e;
+  outline-offset: -1px;
+}
+
+.pe-shot:hover > img,
+.pe-shot:hover > video {
+  transform: none;
+}
+
+.pe-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.75rem;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+.pe-tools button {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.pe-add {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.35rem;
+  aspect-ratio: 4 / 3;
+  padding: 1rem;
+  border: 1px dashed currentColor;
+  background: transparent;
+  color: inherit;
+  font-size: 0.85rem;
+  text-align: center;
+  cursor: pointer;
+}
+
+.pe-add:hover {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+/* cancel / delete / status / save, along the bottom */
+.pe-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.75rem clamp(1rem, 4vw, 2rem) calc(0.75rem + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+.pe-delete {
+  color: #b3261e;
+}
+
+body.theme-dark .pe-delete {
+  color: #ff8a80;
+}
+
+.pe-status {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  opacity: 0.75;
+  overflow-wrap: anywhere;
+}
+
+.pe-status:empty {
+  visibility: hidden;
+}
+
+@media (max-width: 520px) {
+  .pe-bar .pa-btn {
+    padding: 0 0.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-coin,
+  .pa-gate-drawer {
+    transition: none;
+  }
+
+  .pa-coin-float,
+  .pa-coin-shadow,
+  .pa-gate-form[data-shake],
+  .pa-gate[data-arriving] .pa-coin,
+  .pa-gate[data-arriving] .pa-coin-spin,
+  .pa-signout[open] {
+    animation: none;
+  }
+}

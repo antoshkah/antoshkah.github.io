@@ -1,0 +1,64 @@
+---
+import Page from "../../../layouts/Page.astro";
+import BackButton from "../../../components/BackButton.astro";
+import ContactIcons from "../../../components/ContactIcons.jsx";
+import { url } from "../../../lib/url";
+---
+
+<Page title="me">
+  <main class="center">
+    <section class="about-card" aria-label="Me">
+      <p class="about-copy contact-intro">
+        <em>software engineer</em>, currently working @ Accenture.
+      </p>
+      <!-- React Bits GlassIcons (components/ContactIcons.jsx) -->
+      <nav class="contact-icons" aria-label="Contact links"><ContactIcons client:only="react" cv={url("misc/cv2026_Antonio_Palmeirim.pdf")} /></nav>
+      <p class="contact-reveal" id="contact-reveal" aria-live="polite"></p>
+    </section>
+    <div class="page-footer">
+      <BackButton href={url("about/")} />
+    </div>
+  </main>
+
+  <script is:inline src={url("script.js")}></script>
+  <script is:inline>
+    const reveal = document.getElementById("contact-reveal");
+    let hideTimer = null;
+    let currentValue = "";
+
+    function hideReveal() {
+      clearTimeout(hideTimer);
+      hideTimer = null;
+      currentValue = "";
+      reveal.textContent = "";
+    }
+
+    function showValue(value) {
+      clearTimeout(hideTimer);
+      currentValue = value;
+      reveal.textContent = value;
+      hideTimer = setTimeout(hideReveal, 5000);
+    }
+
+    // email and phone (components/ContactIcons.jsx) say what to show
+    window.addEventListener("contact-reveal", (e) => showValue(e.detail || ""));
+
+    reveal.addEventListener("click", async () => {
+      if (!currentValue) return;
+
+      try {
+        await navigator.clipboard.writeText(currentValue);
+        reveal.textContent = "copied";
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(hideReveal, 5000);
+        setTimeout(() => {
+          if (reveal.textContent === "copied") {
+            reveal.textContent = currentValue;
+          }
+        }, 900);
+      } catch {
+        /* clipboard unavailable; value stays visible to copy manually */
+      }
+    });
+  </script>
+</Page>

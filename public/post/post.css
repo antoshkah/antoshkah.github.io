@@ -1,0 +1,296 @@
+/* admin page (/post): the form pieces (fields, buttons, file picks, popups). the page itself is laid out by
+   src/components/post/post-app.css, on top of the feed's own styles */
+
+.pa-hint {
+  margin: 0;
+  min-height: 1.2em;
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+
+/* ---------- form fields ---------- */
+.pa-field {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+}
+
+.pa-field > span:first-child {
+  opacity: 0.65;
+}
+
+.pa-field input,
+.pa-caption {
+  width: 100%;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in on focus */
+}
+
+.pa-caption {
+  resize: vertical;
+}
+
+.pa-field input:focus,
+.pa-caption:focus {
+  outline: none;
+  border-color: var(--text);
+}
+
+.pa-field input[type="date"] {
+  min-height: 2.6rem;
+  color-scheme: light dark;
+}
+
+/* a checkbox with its label beside it */
+.pa-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.pa-check input {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  margin: 0.1rem 0 0;
+  accent-color: var(--text);
+}
+
+/* ---------- picking files ---------- */
+.pa-drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 1.5rem 1rem;
+  border: 1px dashed currentColor;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.pa-drop:hover,
+.pa-drop.is-over,
+.pa-drop:focus-within {
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.pa-drop[hidden] {
+  display: none;
+}
+
+.pa-drop-cover {
+  padding: 2.75rem 1rem;
+}
+
+.pa-drop-small {
+  padding: 0.85rem 1rem;
+  font-size: 0.85rem;
+}
+
+.pa-field i {
+  font-style: normal;
+  opacity: 0.7;
+}
+
+.pa-drop input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.pa-drop-plus {
+  font-size: 2rem;
+  line-height: 1;
+}
+
+.pa-drop small {
+  max-width: 30ch;
+  font-size: 0.72rem;
+  opacity: 0.6;
+}
+
+.pa-items {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa-items:empty {
+  display: none;
+}
+
+.pa-item {
+  position: relative;
+  aspect-ratio: 1;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 8%, var(--bg));
+}
+
+.pa-item img,
+.pa-item video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pa-item.is-processing {
+  animation: pa-pulse 1.2s ease-in-out infinite;
+}
+
+@keyframes pa-pulse {
+  50% { opacity: 0.5; }
+}
+
+.pa-item.is-error {
+  outline: 1px solid #b3261e;
+  outline-offset: -1px;
+}
+
+.pa-item-msg {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 0.4rem;
+  font-size: 0.62rem;
+  text-align: center;
+}
+
+.pa-item-meta {
+  position: absolute;
+  left: 0.25rem;
+  bottom: 0.25rem;
+  padding: 0.05rem 0.25rem;
+  font-size: 0.58rem;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+}
+
+.pa-item-tools {
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  right: 0.2rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.pa-item-tools button {
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  font: inherit;
+  font-size: 0.95rem;
+  line-height: 1;
+  color: #fff;
+  background: rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+}
+
+.pa-item-tools button[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+/* ---------- buttons ---------- */
+.pa-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+.pa-btn {
+  min-height: 2.6rem;
+  padding: 0 1.1rem;
+  border: 1px solid currentColor;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pa-btn-main {
+  background: var(--text);
+  color: var(--bg);
+  border-color: var(--text);
+}
+
+.pa-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.pa-btn:not(:disabled):hover,
+.pa-btn:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+.pa-btn-small {
+  flex: none;
+  min-height: 2rem;
+  padding: 0 0.65rem;
+  font-size: 0.78rem;
+}
+
+.pa-progress p {
+  margin: 0.4rem 0 0;
+  font-size: 0.8rem;
+}
+
+.pa-progress-bar {
+  height: 2px;
+  background: color-mix(in srgb, var(--text) 20%, transparent);
+  overflow: hidden;
+}
+
+.pa-progress-bar i {
+  display: block;
+  height: 100%;
+  background: var(--text);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 150ms linear;
+}
+
+/* ---------- popups ---------- */
+.pa-subtitle {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 400;
+}
+
+.pa-dialog {
+  width: min(calc(100% - 2rem), 28rem);
+  max-height: calc(100dvh - 2rem);
+  padding: 1.25rem;
+  border: 1px solid var(--text);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+}
+
+.pa-dialog::backdrop {
+  background: rgba(0, 0, 0, 0.35);
+}
+
+.pa-form {
+  display: grid;
+  gap: 1rem;
+}

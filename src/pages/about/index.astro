@@ -1,0 +1,19 @@
+---
+import Page from "../../layouts/Page.astro";
+import BackButton from "../../components/BackButton.astro";
+import { url } from "../../lib/url";
+---
+
+<Page title="about">
+  <main class="center">
+    <!-- the links are code, so they look like it: a monospace font, coloured like an editor would (style.css .code-links) -->
+    <nav class="links code-links" aria-label="About links">
+      <a class="link" href={url("about/contacts/")} data-shortcut-key="m"><span class="tok-kw">def</span> <span class="tok-fn">aboutme</span><span class="tok-p">():</span> <span class="tok-kw">return</span> <span class="tok-id">info</span></a>
+      <a class="link" href={url("about/website/")} data-shortcut-key="w"><span class="tok-self">self</span><span class="tok-p">.</span><span class="tok-fn">info</span><span class="tok-p">()</span></a>
+    </nav>
+    <div class="page-footer">
+      <BackButton href={url("main/")} />
+    </div>
+  </main>
+  <script is:inline src={url("script.js")}></script>
+</Page>

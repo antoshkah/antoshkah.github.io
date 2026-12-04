@@ -1,0 +1,1023 @@
+:root {
+  --bg: #e8e3db;
+  --text: #1f1f1f;
+  --hover: #3b3b3b;
+  /* Inter, the same on every device (served with the site: @fontsource-variable/inter, imported in Page.astro) */
+  /* code (the about page's links): IA Writer Mono, in public/fonts */
+  --font-code: "IA Writer Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
+  --font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica,
+    Arial, sans-serif;
+}
+
+@font-face {
+  font-family: "IA Writer Mono";
+  src: url("fonts/ia-writer-mono-latin-400-normal.ttf") format("truetype");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "IA Writer Mono";
+  src: url("fonts/ia-writer-mono-latin-400-italic.ttf") format("truetype");
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+
+body.theme-dark {
+  --bg: #0a0a0a;
+  --text: #e8e3db;
+  --hover: #d7d1c9;
+}
+
+.center {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3rem;
+  padding: 2rem 1rem;
+}
+
+.links {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2.2rem;
+  font-size: 1.95rem;
+  letter-spacing: 0.01em;
+}
+
+.title-smile {
+  margin: 0 0 0.75rem;
+  font-size: 1.4rem;
+}
+
+.kirby-gif {
+  display: block;
+  width: 110px;
+  max-width: 35vw;
+  margin: 0 auto 0.75rem;
+  font-size: 2.4px;
+  line-height: 1.2;
+  letter-spacing: 0;
+  font-weight: 700;
+  white-space: pre;
+  overflow-x: auto;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* kirby: sprite sheet (10 cols x 6 rows of 220x214 frames) stepped by script.js */
+.kirby {
+  position: relative;
+  display: block;
+  width: 110px;
+  max-width: 35vw;
+  aspect-ratio: 220 / 214;
+  margin: 0 auto 0.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kirby:focus-visible {
+  outline: 1px dashed currentColor;
+  outline-offset: 4px;
+}
+
+.kirby-sprite {
+  position: absolute;
+  inset: 0;
+  background: url("images/kirby-sprite.png") no-repeat;
+  background-size: 1000% 600%;
+  background-position: 0% 0%;
+}
+
+.link {
+  text-decoration: none;
+  color: inherit;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 0.1rem;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.link:hover,
+.link:focus-visible {
+  color: var(--hover);
+  border-color: currentColor;
+  outline: none;
+}
+
+/* the about page's links are code: a monospace font, each part coloured like an editor would colour python
+   (keywords, the function's name, self), in colours that sit on both themes */
+.code-links {
+  --tok-kw: #8b3a8f;
+  --tok-fn: #2f5f8f;
+  --tok-self: #a3502a;
+  font-family: var(--font-code);
+  font-size: 1.75rem;
+  letter-spacing: 0;
+}
+
+body.theme-dark .code-links {
+  --tok-kw: #c792ea;
+  --tok-fn: #82aaff;
+  --tok-self: #f0a070;
+}
+
+.tok-kw {
+  color: var(--tok-kw);
+}
+
+.tok-fn {
+  color: var(--tok-fn);
+}
+
+.tok-self {
+  color: var(--tok-self);
+  font-style: italic;
+}
+
+.tok-p {
+  opacity: 0.6;
+}
+
+.link-disabled,
+.link-disabled:hover {
+  opacity: 0.45;
+  cursor: default;
+  color: inherit;
+  border-color: transparent;
+}
+
+.about-card {
+  display: grid;
+  gap: 1.2rem;
+  justify-items: center;
+  font-size: 1.2rem;
+  text-align: center;
+}
+
+/* self.info(): the clock page's icon, above everything */
+.about-clock {
+  width: 3.4rem;
+  height: 3.4rem;
+}
+
+.about-clock .icon-svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+.about-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.3rem;
+}
+
+.page-icon {
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: 0 0 0.4rem;
+}
+
+.about-item {
+  margin: 0;
+}
+
+.about-copy {
+  max-width: 26ch;
+}
+
+.contact-intro {
+  margin: 0 0 0.6rem;
+}
+
+.contact-icons {
+  display: flex;
+  justify-content: center;
+  min-height: 60px;
+  margin: 0.4rem 0;
+}
+
+
+.contact-reveal {
+  min-height: 1.2em;
+  margin: 0.7rem 0 0;
+  font-size: 1.1rem;
+  letter-spacing: 0.02em;
+}
+
+.contact-reveal:not(:empty) {
+  cursor: pointer;
+}
+
+.contact-reveal:not(:empty):hover {
+  color: var(--hover);
+}
+
+/* --clock-scale comes from the clock settings (clock.js); capped so it never runs off a phone screen */
+.clock {
+  font-size: min(calc(clamp(2.5rem, 8vw, 6rem) * var(--clock-scale, 1)), 13vw);
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  transition: font-size 200ms ease;
+}
+
+.clock-ampm {
+  margin-left: 0.25em;
+  font-size: 0.35em;
+  letter-spacing: 0.04em;
+}
+
+.clock-wrap {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  cursor: pointer;
+  outline: none;
+}
+
+.clock-wrap:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 1rem;
+}
+
+.clock-date {
+  margin: 0;
+  font-size: 0.95rem;
+  letter-spacing: 0.04em;
+}
+
+.clock-date[hidden] {
+  display: none;
+}
+
+.clock-date-utc {
+  font-size: 0.85rem;
+  opacity: 0.78;
+}
+
+/* clock settings: a full page popup over the clock, fades in and out (clock.js) */
+.clock-settings {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 2rem 1rem;
+  border: 0;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  opacity: 0;
+  transition: opacity 280ms ease;
+}
+
+.clock-settings[open] {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5rem;
+}
+
+.clock-settings.is-open {
+  opacity: 1;
+}
+
+.clock-settings::backdrop {
+  background: transparent;
+}
+
+.cs-list {
+  width: min(100%, 20rem);
+  display: grid;
+  gap: 1.1rem;
+}
+
+.cs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 2rem;
+}
+
+.cs-tz-row {
+  justify-content: flex-end;
+  margin-top: -0.6rem;
+  font-size: 0.85rem;
+}
+
+.cs-tz-auto {
+  opacity: 0.6;
+}
+
+.cs-tz-auto[hidden],
+.cs-tz-select[hidden] {
+  display: none;
+}
+
+.cs-choices,
+.cs-stepper {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cs-btn {
+  padding: 0.2rem 0.3rem;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.4;
+  transition: opacity 120ms ease;
+}
+
+.cs-btn:hover,
+.cs-btn:focus-visible {
+  opacity: 0.8;
+  outline: none;
+}
+
+.cs-btn.is-on {
+  opacity: 1;
+}
+
+/* on / off switch: outlined and faint when off, filled when on, the knob slides across */
+.cs-toggle {
+  position: relative;
+  width: 2.6rem;
+  height: 1.4rem;
+  padding: 0;
+  background: transparent;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.5;
+  transition: background-color 200ms ease, opacity 200ms ease;
+}
+
+.cs-toggle.is-on {
+  background: var(--text);
+  opacity: 1;
+}
+
+.cs-toggle:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 0.2rem;
+}
+
+.cs-knob {
+  position: absolute;
+  top: 50%;
+  left: 0.2rem;
+  width: 0.95rem;
+  height: 0.95rem;
+  display: grid;
+  place-items: center;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 0.6rem;
+  font-weight: 700;
+  line-height: 1;
+  transform: translateY(-50%);
+  transition: left 200ms ease, background-color 200ms ease;
+}
+
+.cs-toggle.is-on .cs-knob {
+  left: calc(100% - 0.95rem - 0.2rem);
+  background: var(--bg);
+}
+
+/* timezone switch: the A (automatic) only shows while it's off */
+.cs-toggle-tz.is-on .cs-knob {
+  color: transparent;
+}
+
+/* the timezone toggle stays fully visible when off: auto is a real choice, not "nothing" */
+.cs-toggle-tz {
+  opacity: 1;
+}
+
+/* − and + are actions, not choices: always fully visible */
+.cs-stepper .cs-btn {
+  opacity: 1;
+  font-size: 1.15rem;
+}
+
+.cs-stepper .cs-btn:hover,
+.cs-stepper .cs-btn:focus-visible {
+  color: var(--hover);
+}
+
+.cs-size {
+  min-width: 4ch;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-tz-select {
+  max-width: 100%;
+  padding: 0.2rem 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.cs-tz-select option {
+  background: var(--bg);
+  color: var(--text);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clock-settings,
+  .clock,
+  .cs-toggle,
+  .cs-knob {
+    transition: none;
+  }
+}
+
+.icon-button {
+  width: 2.75rem;
+  height: 2.75rem;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition: color 120ms ease;
+}
+
+.icon-button:hover,
+.icon-button:focus-visible {
+  color: var(--hover);
+  outline: none;
+}
+
+.icon-button:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 0.3rem;
+}
+
+.icon-svg {
+  width: 1.45rem;
+  height: 1.45rem;
+  display: block;
+}
+
+.site-theme-toggle-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  display: block;
+  background-image: url("images/dark.png");
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+  border-radius: 999px;
+  box-shadow: 0 0 0 1px transparent;
+  transition: box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.site-theme-toggle:hover .site-theme-toggle-icon,
+.site-theme-toggle:focus-visible .site-theme-toggle-icon {
+  box-shadow: 0 0 0 1px currentColor;
+}
+
+body.theme-dark .site-theme-toggle-icon {
+  width: 1rem;
+  height: 1rem;
+  background-image: none;
+  background-color: var(--text);
+  border-radius: 999px;
+}
+
+.page-footer {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.clock-footer {
+  transition: opacity 1200ms ease;
+}
+
+.clock-footer.is-faded {
+  opacity: 0;
+}
+
+.clock-footer.is-faded:hover,
+.clock-footer.is-faded:focus-within {
+  opacity: 1;
+}
+
+.link-button {
+  background: transparent;
+  border: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  appearance: none;
+  -webkit-appearance: none;
+  border-bottom: 1px solid transparent;
+  padding-bottom: 0.1rem;
+  transition: color 120ms ease, border-color 120ms ease;
+}
+
+.link-button:hover,
+.link-button:focus-visible {
+  color: var(--hover);
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  /* phones: the text shrinks with the screen so the longest link ("def aboutme(): return info", 26 characters)
+     stays on one line down to 320px wide, instead of breaking into two uneven lines */
+  .links {
+    gap: 1.7rem;
+    font-size: clamp(1.05rem, 6.4vw, 1.95rem);
+  }
+
+  .links .link {
+    white-space: nowrap;
+  }
+
+  /* monospace is wider: "def aboutme(): return info" still fits on one line on a 320px screen */
+  .code-links {
+    font-size: clamp(0.9rem, 5.2vw, 1.75rem);
+  }
+}
+
+/* "powered by Claude Code" on self.info(): the same animated svg as the README (images/powered-*.svg), the light
+   one in light mode and the dark one in dark mode. its text is 14px in a 30px-high svg, so 2.15em puts it at the
+   size of the lines around it */
+.pb-img {
+  display: block;
+  height: 2.15em;
+  width: auto;
+  margin: 0 auto;
+}
+
+.pb-img.pb-dark,
+body.theme-dark .pb-img.pb-light {
+  display: none;
+}
+
+body.theme-dark .pb-img.pb-dark {
+  display: block;
+}
+
+/* opening about, apps and their pages: the items drop in one after another, the main page's menu animation
+   (src/pages/main) on a smaller scale: a short drop with a little blur, not from the top. the back button comes last */
+.center > .links > *,
+.center > .about-card > *,
+.center > .app-intro > *,
+.center > .page-footer {
+  animation: drop-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(150ms + var(--d, 0) * 70ms);
+}
+
+.center > * > :nth-child(2) { --d: 1; }
+.center > * > :nth-child(3) { --d: 2; }
+.center > * > :nth-child(4) { --d: 3; }
+.center > * > :nth-child(5) { --d: 4; }
+.center > * > :nth-child(6) { --d: 5; }
+.center > .page-footer { --d: 6; }
+
+@keyframes drop-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+    filter: blur(4px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .center > .links > *,
+  .center > .about-card > *,
+  .center > .app-intro > *,
+  .center > .page-footer {
+    animation: none;
+  }
+}
+
+/* page transition (script.js): fade out when leaving; .page-enter (set in each page's <head>) starts the new page
+   hidden so it never flashes, and removing it fades the page in */
+main {
+  transition: opacity 280ms ease;
+}
+
+main.page-leaving,
+html.page-enter main {
+  opacity: 0;
+}
+
+html.page-enter main {
+  transition: none;
+}
+
+/* the back button, on every page and in a feed moment (components/BackButton.astro): a straight arrow in a thin
+   circle, bigger than the other icon buttons */
+:root {
+  --back-ms: 560ms; /* the circle unwinding = everything else fading (script.js BACK_RING_MS) */
+  --back-end-ms: 160ms; /* then the button fading (script.js BACK_END_MS) */
+  --back-ease: cubic-bezier(0.45, 0, 0.25, 1);
+}
+
+.back-button {
+  width: 3.5rem;
+  height: 3.5rem;
+}
+
+.back-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.back-ring {
+  stroke-width: 1.5;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 0;
+  transform: rotate(-90deg); /* starts and ends at the top */
+  transform-origin: 24px 24px;
+}
+
+.back-arrow {
+  stroke-width: 3.6;
+  stroke-linecap: square; /* a squared, blunt arrow */
+  stroke-linejoin: miter;
+  transition: transform 200ms ease;
+}
+
+.back-button:hover .back-arrow,
+.back-button:focus-visible .back-arrow {
+  transform: translateX(-1.5px);
+}
+
+.back-button:focus-visible {
+  outline: none;
+}
+
+/* clicked: the circle unwinds, all the way round to where it starts, then the button fades */
+.back-going .back-ring {
+  animation: back-unwind var(--back-ms) var(--back-ease) forwards;
+}
+
+.back-going {
+  animation: back-fade var(--back-end-ms) ease-in var(--back-ms) forwards;
+}
+
+@keyframes back-unwind {
+  to {
+    stroke-dashoffset: -100;
+  }
+}
+
+/* …and meanwhile everything else in the page (or the moment) fades out, over the same time and curve. the rule
+   picks the outermost pieces that don't hold the back button, so nothing fades twice over */
+.back-leaving > :not(:has(.back-going)):not(.back-going),
+.back-leaving :has(.back-going) > :not(:has(.back-going)):not(.back-going) {
+  animation: back-fade var(--back-ms) var(--back-ease) forwards;
+}
+
+@keyframes back-fade {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-going,
+  .back-going .back-ring,
+  .back-leaving * {
+    animation: none !important;
+  }
+}
+
+/* "wip" placeholders: cut-out newspaper letters, ransom-note style */
+.wip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.18rem;
+  padding: 0.15rem 0;
+}
+
+.wip-cut {
+  display: inline-block;
+  min-width: 1.35em;
+  padding: 0.12em 0.22em 0.08em;
+  line-height: 1;
+  text-align: center;
+  color: #1f1f1f;
+  background: #f4efe4;
+  box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.18);
+  clip-path: polygon(3% 6%, 96% 0, 100% 92%, 7% 100%, 0 48%);
+}
+
+.wip-cut:nth-child(1) {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: 1.45rem;
+  transform: rotate(-7deg) translateY(1px);
+}
+
+.wip-cut:nth-child(2) {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 1.25rem;
+  color: #f4efe4;
+  background: #1f1f1f;
+  transform: rotate(5deg) translateY(-3px);
+}
+
+.wip-cut:nth-child(3) {
+  font-family: "Times New Roman", Times, serif;
+  font-style: italic;
+  font-size: 1.35rem;
+  background: #e9dfc6;
+  transform: rotate(-3deg) translateY(2px);
+}
+
+/* the second placeholder gets a different paste-up so they don't match */
+.wip + .wip .wip-cut:nth-child(1) {
+  font-family: "Courier New", monospace;
+  font-weight: 700;
+  font-style: normal;
+  background: #e9dfc6;
+  transform: rotate(4deg) translateY(-2px);
+}
+
+.wip + .wip .wip-cut:nth-child(2) {
+  font-family: Georgia, serif;
+  font-weight: 700;
+  color: #1f1f1f;
+  background: #f4efe4;
+  transform: rotate(-6deg) translateY(2px);
+}
+
+.wip + .wip .wip-cut:nth-child(3) {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-style: normal;
+  color: #f4efe4;
+  background: #1f1f1f;
+  transform: rotate(7deg) translateY(-1px);
+}
+
+/* ---------- front page intro: spinning cat -> kirby -> "this site is work in progress" ---------- */
+/* fixed light grey, between the light and dark themes (no dark mode on this page) */
+body.front-page {
+  --bg: #c8c5c0;
+  --text: #1f1f1f;
+  --hover: #3b3b3b;
+}
+
+.front {
+  overflow-x: clip; /* the cat leaves off the right edge without a scrollbar flashing */
+}
+
+.stage {
+  position: relative;
+  display: grid;
+  place-items: end center;
+  min-height: 190px;
+}
+
+.stage > * {
+  grid-area: 1 / 1;
+}
+
+.cat-wrap {
+  position: relative;
+  transition: transform 700ms cubic-bezier(0.55, 0, 0.9, 0.4), opacity 700ms ease-in;
+}
+
+.cat-wrap.is-leaving {
+  transform: translate(calc(50vw + 160px), -40px);
+  pointer-events: none;
+}
+
+.cat {
+  display: block;
+  width: 140px;
+  max-width: 40vw;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  perspective: 700px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.cat:focus-visible {
+  outline: 1px dashed currentColor;
+  outline-offset: 6px;
+}
+
+.cat-img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+  animation: cat-spin 2.4s linear infinite;
+}
+
+@keyframes cat-spin {
+  from { transform: rotateY(0deg); }
+  to { transform: rotateY(360deg); }
+}
+
+.speech-bubble {
+  position: absolute;
+  left: 68%;
+  bottom: 88%;
+  padding: 0.45rem 0.8rem;
+  font-size: 1rem;
+  font-style: italic;
+  white-space: nowrap;
+  color: var(--text);
+  background: var(--bg);
+  border: 2px solid currentColor;
+  border-radius: 1.1rem;
+  opacity: 0;
+  transform: translateY(6px) scale(0.92);
+  transform-origin: 0% 100%;
+  transition: opacity 350ms ease, transform 350ms ease;
+  pointer-events: none;
+}
+
+/* tail pointing down-left at the cat: outline triangle, then a fill triangle on top */
+.speech-bubble::before,
+.speech-bubble::after {
+  content: "";
+  position: absolute;
+  left: 0.9rem;
+  border-style: solid;
+}
+
+.speech-bubble::before {
+  top: 100%;
+  border-width: 12px 12px 0 0;
+  border-color: currentColor transparent transparent transparent;
+}
+
+.speech-bubble::after {
+  top: calc(100% - 3px);
+  left: calc(0.9rem + 2px);
+  border-width: 8px 8px 0 0;
+  border-color: var(--bg) transparent transparent transparent;
+}
+
+.speech-bubble.is-visible {
+  opacity: 1;
+  transform: none;
+}
+
+.kirby[hidden] {
+  display: none;
+}
+
+.kirby.is-popping {
+  animation: kirby-pop 560ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+
+@keyframes kirby-pop {
+  from { opacity: 0; transform: translateY(70px) scale(0.3); }
+  to { opacity: 1; transform: none; }
+}
+
+/* kirby's line, typed out letter by letter; w / i / p are pasted-up newspaper cut-outs like the "app" link */
+/* two centered rows: "site is" / wip (space reserved so nothing jumps when it appears) */
+.kirby-says {
+  min-height: calc(2 * 2em);
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 2em;
+  letter-spacing: 0.02em;
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+.kirby-says .ch {
+  visibility: hidden;
+}
+
+.kirby-says .ch.is-typed {
+  visibility: visible;
+}
+
+.say-cut {
+  display: inline-block;
+  min-width: 1.3em;
+  margin: 0 0.06em;
+  padding: 0.12em 0.2em 0.08em;
+  line-height: 1;
+  text-align: center;
+  font-style: normal;
+  color: #000;
+  background: #fff;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.28);
+  clip-path: polygon(3% 6%, 96% 0, 100% 92%, 7% 100%, 0 48%);
+}
+
+.say-cut.is-typed {
+  animation: cut-paste 260ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes cut-paste {
+  from { transform: scale(1.6) rotate(0deg); opacity: 0; }
+}
+
+/* same paste-up as the "app" link: white / black / white */
+.say-cut-1 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: 1.4em;
+  transform: rotate(-8deg) translateY(2px);
+}
+
+.say-cut-2 {
+  font-family: Impact, "Arial Black", sans-serif;
+  font-size: 1.25em;
+  color: #fff;
+  background: #000;
+  transform: rotate(6deg) translateY(-3px);
+}
+
+.say-cut-3 {
+  font-family: "Courier New", monospace;
+  font-weight: 700;
+  font-size: 1.3em;
+  transform: rotate(-4deg) translateY(1px);
+}
+
+/* dark theme inverts the paste-up: black / white / black */
+body.theme-dark .say-cut-1,
+body.theme-dark .say-cut-3 {
+  color: #fff;
+  background: #000;
+}
+
+body.theme-dark .say-cut-2 {
+  color: #000;
+  background: #fff;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cat-img,
+  .kirby.is-popping,
+  .say-cut.is-typed {
+    animation: none;
+  }
+
+  .cat-wrap {
+    transition: opacity 300ms ease;
+  }
+
+  .cat-wrap.is-leaving {
+    transform: none;
+    opacity: 0;
+  }
+}

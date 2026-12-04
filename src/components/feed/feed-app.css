@@ -1,0 +1,643 @@
+/* the feed page (FeedApp.jsx). uses the site's --bg / --text, so it follows light and dark mode.
+   phones: everything keeps clear of the notch and the home bar (env(safe-area-inset-*)) */
+
+html.fa-no-scroll,
+html.fa-no-scroll body {
+  overflow: hidden;
+}
+
+.fa {
+  --fa-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fa-nav-gap: max(2rem, calc(1rem + env(safe-area-inset-bottom, 0px))); /* nav's distance from the bottom edge, clear of the phone's home bar */
+  --fa-nav-room: calc(var(--fa-nav-gap) + 4.3rem); /* what a section leaves free for the nav */
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ---------- the nav: docked at the bottom ---------- */
+/* a full-width strip that centres the nav (centring with left: 50% would let it use only half the screen's
+   width, so it wrapped onto two lines on phones) */
+.fa-nav {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: 50%;
+  display: flex;
+  justify-content: center;
+  padding: 0 0.5rem;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    top 750ms var(--fa-ease),
+    transform 750ms var(--fa-ease);
+}
+
+.fa-nav > * {
+  pointer-events: auto;
+}
+
+.fa[data-docked] .fa-nav {
+  top: calc(100vh - var(--fa-nav-gap));
+  top: calc(100dvh - var(--fa-nav-gap));
+  align-items: center;
+  gap: 0.45rem;
+  transform: translateY(-100%);
+}
+
+.fa-nav .gooey-nav__list {
+  flex-wrap: nowrap;
+}
+
+/* the exit: a small round button at the end of the docked bar, in the bar's own glass */
+.fa-exit {
+  --fa-exit: 46px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--fa-exit);
+  height: var(--fa-exit);
+  border-radius: 50%;
+  background: rgba(240, 240, 243, 0.8);
+  color: rgba(39, 39, 42, 0.62);
+  box-shadow:
+    0 22px 44px -22px rgba(24, 24, 27, 0.3),
+    0 6px 16px -10px rgba(24, 24, 27, 0.16),
+    inset 0 0 0 1px rgba(24, 24, 27, 0.07);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transition: color 0.2s ease;
+  animation: fa-pop 500ms 350ms var(--fa-ease) both;
+}
+
+.fa-exit[data-theme="dark"] {
+  background: rgba(38, 35, 46, 0.66);
+  color: rgba(244, 244, 245, 0.62);
+  box-shadow:
+    0 22px 44px -20px rgba(0, 0, 0, 0.8),
+    0 6px 16px -8px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.fa-exit svg {
+  width: 44%;
+  height: 44%;
+}
+
+.fa-exit:hover,
+.fa-exit:focus-visible {
+  color: var(--text);
+}
+
+.fa-exit:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@keyframes fa-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* the bar's items are icons (icons.jsx): a little square-ish padding round each, the exit a touch smaller than the bar */
+.fa-nav .gooey-nav--md {
+  --gn-x: 14px;
+  --gn-y: 9px;
+}
+
+.fa-nav .gooey-nav--sm {
+  --gn-x: 12px;
+  --gn-y: 8px;
+}
+
+.fa-nav .gooey-nav__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.fa-nav .gooey-nav--sm .gooey-nav__icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* phones: a smaller exit */
+@media (max-width: 520px) {
+  .fa-exit {
+    --fa-exit: 40px;
+  }
+}
+
+/* ---------- inside a section: it fills the screen, the nav floats over its bottom edge ---------- */
+.fa-section {
+  position: fixed;
+  inset: 0;
+  animation: fa-in 600ms 120ms var(--fa-ease) both;
+}
+
+/* the "demo data" note, along the bottom just above the nav */
+.fa-note.fd-note {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--fa-nav-room) - 0.6rem);
+  margin: 0;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.fa-loading {
+  padding: 4rem 1rem;
+  text-align: center;
+  opacity: 0.6;
+}
+
+@keyframes fa-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- moments: one year's carousel, the year a dropdown to pick another ---------- */
+.fa-moments {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 0 calc(var(--fa-nav-room) + 1.25rem);
+}
+
+.fa-year-bar {
+  position: relative;
+  z-index: 5; /* the dropdown opens over the carousel */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(100%, 80rem);
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 2.5rem);
+}
+
+.fa-year-picker {
+  position: relative;
+}
+
+.fa-year-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fa-year-btn:disabled {
+  cursor: default;
+}
+
+.fa-year-btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+
+/* the year, one box per digit, so a digit that changes can roll over on its own */
+.fa-year-title {
+  display: inline-flex;
+  align-items: flex-start;
+  font-size: clamp(2.2rem, 8vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fa-digit {
+  display: block;
+  height: 1em;
+}
+
+.fa-digit-roll {
+  clip-path: inset(0 -0.25em); /* cut off above and below only */
+}
+
+.fa-digit-track {
+  display: flex;
+  flex-direction: column;
+}
+
+.fa-digit-track > span {
+  height: 1em;
+}
+
+/* up: the old digit leaves upwards and the new one comes from below (a newer year); down: the other way */
+.fa-digit-roll[data-dir="up"] .fa-digit-track {
+  animation: fa-roll-up 700ms var(--fa-ease) both;
+}
+
+.fa-digit-roll[data-dir="down"] .fa-digit-track {
+  animation: fa-roll-down 700ms var(--fa-ease) both;
+}
+
+@keyframes fa-roll-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes fa-roll-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.fa-year-chevron {
+  width: clamp(1.1rem, 3vw, 1.5rem);
+  height: clamp(1.1rem, 3vw, 1.5rem);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.45;
+  transition:
+    transform 400ms var(--fa-ease),
+    opacity 200ms ease;
+}
+
+.fa-year-btn:hover .fa-year-chevron,
+.fa-year-chevron[data-open] {
+  opacity: 0.9;
+}
+
+.fa-year-chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+/* the dropdown: a small glass card under the year, in the nav bar's own glass */
+.fa-year-menu {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: -0.35rem;
+  width: max-content; /* as wide as the years in it */
+  max-height: min(55vh, 26rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border-radius: 18px;
+  background: rgba(240, 240, 243, 0.86);
+  color: var(--text);
+  box-shadow:
+    0 22px 44px -22px rgba(24, 24, 27, 0.3),
+    0 6px 16px -10px rgba(24, 24, 27, 0.16),
+    inset 0 0 0 1px rgba(24, 24, 27, 0.07);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transform-origin: top left;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--fa-ease),
+    visibility 0s 300ms;
+}
+
+body.theme-dark .fa-year-menu {
+  background: rgba(16, 16, 16, 0.86);
+  box-shadow:
+    0 22px 44px -20px rgba(0, 0, 0, 0.8),
+    0 6px 16px -8px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.fa-year-menu[data-open] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease,
+    transform 380ms var(--fa-ease);
+}
+
+/* lots of years: two columns, so the list stays short */
+.fa-year-menu[data-wide] {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+}
+
+.fa-year-opt {
+  display: block;
+  width: 100%;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--fa-ease),
+    background-color 150ms ease;
+}
+
+.fa-year-menu[data-open] .fa-year-opt {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(60ms + var(--i) * 35ms), calc(60ms + var(--i) * 35ms), 0s;
+}
+
+.fa-year-opt:hover,
+.fa-year-opt:focus-visible {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  outline: none;
+}
+
+.fa-year-opt[aria-selected="true"] {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+
+/* the carousel: a new year fades in; the old one fades out first (data-fading). dimmed while the dropdown is open */
+.fa-stage {
+  position: relative;
+  min-height: 0;
+}
+
+.fa-carousel {
+  position: absolute;
+  inset: 0;
+  animation: fa-stage-in 700ms var(--fa-ease) backwards; /* backwards: once in, the transitions below take over */
+  transition:
+    opacity 380ms ease,
+    filter 380ms ease,
+    transform 500ms var(--fa-ease);
+}
+
+.fa-carousel[data-dim] {
+  opacity: 0.35;
+  filter: blur(2px);
+  pointer-events: none; /* a tap beside the dropdown just closes it */
+}
+
+.fa-carousel[data-fading] {
+  opacity: 0;
+  filter: blur(10px);
+  transform: scale(0.97);
+  pointer-events: none;
+}
+
+@keyframes fa-stage-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(1.03);
+  }
+}
+
+/* ---------- archive: the sphere ---------- */
+.fa-archive {
+  position: absolute;
+  inset: 0;
+}
+
+.fa-archive-info {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fa-archive-count {
+  position: absolute;
+  top: calc(1.35rem + env(safe-area-inset-top, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+
+/* ---------- stereo: the picked genre's song in Spotify's and Apple Music's players, the genre dial under it ---------- */
+/* Stereo.jsx sets --bg (the colour of Spotify's player, or white) and --text (black or white) for the genre */
+.fa-stereo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 3rem) var(--fa-nav-room);
+  background: var(--bg);
+  color: var(--text);
+  transition:
+    background-color 500ms ease,
+    color 500ms ease;
+}
+
+.fa-stereo-side {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 0.9rem;
+  width: min(100%, 46rem);
+  min-height: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.fa-stereo-side::-webkit-scrollbar {
+  display: none;
+}
+
+/* the two players, side by side when there's room */
+.fa-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.fa-embed {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.fa-embed-apple {
+  overflow: hidden;
+}
+
+.fa-players-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.55;
+}
+
+/* the dial: names on a circle, only its top half showing, fading out just above the nav */
+.fa-dial {
+  position: relative;
+  flex: none;
+  width: min(100%, 30rem);
+  aspect-ratio: 2 / 1.04;
+  margin-top: 0.5rem;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none; /* a swipe turns the dial, it doesn't scroll the page */
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  outline: none;
+  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+}
+
+.fa-dial[data-dragging] {
+  cursor: grabbing;
+}
+
+.fa-dial svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  overflow: visible;
+}
+
+.fa-dial-turn {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition: transform 650ms var(--fa-ease);
+}
+
+.fa-dial[data-dragging] .fa-dial-turn {
+  transition: none;
+}
+
+.fa-dial-name {
+  fill: var(--text);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  opacity: 0.3;
+  transition:
+    opacity 250ms ease,
+    fill 500ms ease;
+}
+
+.fa-dial-name[data-on] {
+  opacity: 1;
+}
+
+/* reached with the keyboard: the other names brighten, so it shows the dial has focus */
+.fa-dial:focus-visible .fa-dial-name {
+  opacity: 0.6;
+}
+
+.fa-dial:focus-visible .fa-dial-name[data-on] {
+  opacity: 1;
+}
+
+.fa-dial-options {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 720px) {
+  .fa-stereo {
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+  }
+
+  .fa-stereo-side {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- an empty section (Placeholder.jsx): the scanner, and the section's name over it ---------- */
+.fa-placeholder {
+  position: absolute;
+  inset: 0;
+}
+
+.fa-placeholder-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.fa-placeholder-text h2 {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.fa-placeholder-text p {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fa-nav {
+    transition: none;
+  }
+
+  .fa-section,
+  .fa-carousel,
+  .fa-exit {
+    animation: none;
+  }
+
+  .fa-digit-roll .fa-digit-track {
+    animation-duration: 1ms; /* still lands on the new digit */
+  }
+
+  .fa-carousel,
+  .fa-year-menu,
+  .fa-year-opt {
+    transition: none;
+  }
+}
