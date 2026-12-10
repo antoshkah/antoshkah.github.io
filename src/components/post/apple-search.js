@@ -16,8 +16,10 @@ export function storefront(links) {
 // songs for a search, best match first: [{ id, name, artist, album, cover, link }]. a storefront Apple doesn't know
 // (the browser's region can be one) answers 400, and the US one is searched instead
 export async function searchApple(term, country, signal) {
+  // no media=music: with it, Apple answers an iPhone with a redirect to the Music app (musics://) instead of the
+  // results, so the search fails there. entity=song alone gives the same songs
   const ask = (c) => {
-    const query = new URLSearchParams({ term, country: c, media: "music", entity: "song", limit: "8" });
+    const query = new URLSearchParams({ term, country: c, entity: "song", limit: "8" });
     return fetch(SEARCH + "?" + query, { signal });
   };
   let res = await ask(country);
