@@ -1,19 +1,60 @@
 // stereo on the admin page: the same dial and players people see, with the picked genre's name (centred) and two
 // buttons above the players: Spotify's and Apple Music's marks. tapping one opens a popup to paste the song's link
-// into; its tick saves it, its bin removes it, and either is stored straight away. a mark is faint while its service
-// has no link. under them: add a genre, remove this one, and save (for the name, and new or removed genres).
+// into; its tick saves it, its bin removes it, and either is stored straight away. Apple Music's popup also searches:
+// type a song's name instead of a link and tap it in the list under the field (apple-search.js). a mark is faint
+// while its service has no link. under them: add a genre, remove this one, and save (for the name, and new or
+// removed genres).
 // the page's colour isn't picked here: it's the colour of Spotify's player, which the api reads from Spotify when
 // the list is saved. while a link is pasted it's asked for here too, so the page shows it straight away.
 import { useEffect, useRef, useState } from "react";
 import Stereo from "../feed/Stereo.jsx";
 import { appleEmbed, MAX_GENRES, spotifyEmbed } from "../feed/stereo-tracks.js";
 import { request } from "./admin-api.js";
+import { searchApple, storefront } from "./apple-search.js";
 import { AddIcon, AppleMusicLogo, SaveIcon, SpotifyLogo, TrashIcon } from "./icons.jsx";
 
+// search: whether the popup also takes a song's name (only Apple Music has a search open to everyone)
 const SERVICES = {
-  spotify: { name: "Spotify", Logo: SpotifyLogo, check: (v) => !!spotifyEmbed(v) },
-  apple: { name: "Apple Music", Logo: AppleMusicLogo, check: (v) => !!appleEmbed(v) },
+  spotify: { name: "Spotify", Logo: SpotifyLogo, check: (v) => !!spotifyEmbed(v), search: false },
+  apple: { name: "Apple Music", Logo: AppleMusicLogo, check: (v) => !!appleEmbed(v), search: true },
 };
+
+const LINK_RE = /^\s*(https?:|[\w.-]*apple\.com)/i; // typed text that's a link, not a search
+
+// Apple Music's songs for a search, once it's two letters or more and the typing pauses: { songs, note }, the note
+// being "searching…", "nothing found" or "search failed". a newer search cancels an older one still on its way
+function useAppleSearch(term, country) {
+  const [songs, setSongs] = useState([]);
+  const [note, setNote] = useState("");
+  const on = term.length >= 2;
+
+  useEffect(() => {
+    if (!on) {
+      setSongs([]);
+      setNote("");
+      return;
+    }
+    const stop = new AbortController();
+    const timer = setTimeout(async () => {
+      setNote("searching…");
+      try {
+        const found = await searchApple(term, country, stop.signal);
+        setSongs(found);
+        setNote(found.length ? "" : "nothing found");
+      } catch (e) {
+        if (e.name === "AbortError") return;
+        setSongs([]);
+        setNote("search failed");
+      }
+    }, 350);
+    return () => {
+      clearTimeout(timer);
+      stop.abort();
+    };
+  }, [term, country, on]);
+
+  return on ? { songs, note } : { songs: [], note: "" };
+}
 
 // a round button holding just an icon; its label is read out and shown on hover
 function IconButton({ label, onClick, disabled, children }) {
@@ -31,13 +72,21 @@ function IconButton({ label, onClick, disabled, children }) {
   );
 }
 
-// the popup for one service's link: paste, then tick to save or bin to remove
-function LinkDialog({ service, value, busy, onSave, onDelete, onClose }) {
-  const { name, Logo, check } = SERVICES[service];
+// the popup for one service's link: paste, then tick to save or bin to remove. in Apple Music's, anything typed
+// that isn't a link is a search: tapping a song found saves its link (enter takes the first)
+function LinkDialog({ service, value, busy, onSave, onDelete, onClose, country }) {
+  const { name, Logo, check, search } = SERVICES[service];
   const dlg = useRef(null);
   const [text, setText] = useState(value);
   const v = text.trim();
   const ok = !!v && check(v);
+  const term = search && v && !LINK_RE.test(v) ? v : "";
+  const { songs, note } = useAppleSearch(term, country);
+
+  const pick = (song) => {
+    setText(song.link);
+    if (!busy) onSave(song.link);
+  };
 
   useEffect(() => {
     dlg.current.showModal();
@@ -58,26 +107,51 @@ function LinkDialog({ service, value, busy, onSave, onDelete, onClose }) {
         className="pa-link-form"
         onSubmit={(e) => {
           e.preventDefault();
-          if (ok && !busy) onSave(v);
+          if (term && songs.length) pick(songs[0]);
+          else if (ok && !busy) onSave(v);
         }}
       >
         <span className="pa-link-logo">
           <Logo />
         </span>
         <label className="pa-field">
+          {/* a search needs spaces, which the phone's url keyboard doesn't have */}
           <input
-            type="url"
-            inputMode="url"
+            type={search ? "text" : "url"}
+            inputMode={search ? "search" : "url"}
+            enterKeyHint={search ? "search" : undefined}
             spellCheck={false}
+            autoCapitalize="off"
+            autoCorrect="off"
             autoComplete="off"
             autoFocus
             value={text}
-            placeholder={"paste the " + name + " link"}
-            aria-label={name + " link"}
+            placeholder={search ? "search a song or paste its link" : "paste the " + name + " link"}
+            aria-label={search ? name + " link, or a song to search for" : name + " link"}
             onChange={(e) => setText(e.target.value)}
-            data-bad={!v || ok ? undefined : ""}
+            data-bad={!v || ok || term ? undefined : ""}
           />
         </label>
+        {term.length >= 2 && (
+          <div className="pa-search-list">
+            {note && (
+              <p className="pa-search-note" role="status">
+                {note}
+              </p>
+            )}
+            {songs.map((s) => (
+              <button key={s.id} type="button" className="pa-search-song" onClick={() => pick(s)} disabled={busy}>
+                <img src={s.cover} alt="" width="44" height="44" loading="lazy" />
+                <span>
+                  <span className="pa-search-name">{s.name}</span>
+                  <span className="pa-search-meta">
+                    {s.artist} · {s.album}
+                  </span>
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
         <div className="pa-link-actions">
           <IconButton label={"remove the " + name + " link"} onClick={onDelete} disabled={busy || !value}>
             <TrashIcon />
@@ -109,6 +183,7 @@ export default function StereoAdmin({ genres: saved, conn, reload }) {
   const latest = useRef(genres);
   latest.current = genres;
   const bgs = useRef(new Map()); // Spotify link -> its colour, once asked
+  const country = storefront(saved.map((g) => g.apple)); // where Apple Music is searched
 
   const edit = (patch) => {
     setGenres((list) => list.map((g, i) => (i === current ? { ...g, ...patch } : g)));
@@ -242,6 +317,7 @@ export default function StereoAdmin({ genres: saved, conn, reload }) {
           onSave={(v) => setLink(linking, v)}
           onDelete={() => setLink(linking, "")}
           onClose={() => setLinking(null)}
+          country={country}
         />
       )}
     </Stereo>

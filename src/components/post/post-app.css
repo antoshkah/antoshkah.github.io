@@ -578,6 +578,80 @@
   gap: 0.75rem;
 }
 
+/* Apple Music's search, under the field: the songs found, each a row big enough for a thumb. it scrolls on its
+   own so the bin and the tick stay in view. lines and washes are in the text's colour, so they read on whatever
+   colour the page has taken from Spotify */
+.pa-search-list {
+  display: grid;
+  width: 100%;
+  max-height: min(21rem, 45dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
+}
+
+.pa-search-note {
+  margin: 0;
+  padding: 0.6rem 0.65rem;
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
+.pa-search-song {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  align-items: center;
+  gap: 0.7rem;
+  min-height: 3.5rem;
+  padding: 0.45rem 0.65rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pa-search-note + .pa-search-song,
+.pa-search-song + .pa-search-song {
+  border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+}
+
+.pa-search-song:not(:disabled):hover,
+.pa-search-song:focus-visible {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+  outline: none;
+}
+
+.pa-search-song:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.pa-search-song img {
+  width: 2.75rem;
+  height: 2.75rem;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.pa-search-name,
+.pa-search-meta {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pa-search-name {
+  font-size: 0.9rem;
+}
+
+.pa-search-meta {
+  font-size: 0.75rem;
+  opacity: 0.7;
+}
+
 /* ---------- a moment, editable: the feed's moment page (feed.css mo-*) with inputs in place of its text ---------- */
 .pe {
   position: fixed;
