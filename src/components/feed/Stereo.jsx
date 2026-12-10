@@ -1,13 +1,13 @@
-// stereo: pick a genre on a round dial at the bottom (Dial.jsx), the only place its name shows; its one song shows
-// above it, in both Spotify's and Apple Music's own players (embedded from their sites). people signed in to a
-// service hear the whole song there, everyone else a short preview.
+// stereo: pick a genre in the list at the bottom (GenreList.jsx: its name, and its song and artist, scrolled up and
+// down); its one song shows above it, in both Spotify's and Apple Music's own players (embedded from their sites).
+// people signed in to a service hear the whole song there, everyone else a short preview.
 // the page takes the colour Spotify's player has behind the song (white when there's no Spotify link, like Apple
 // Music's player), and its text turns black or white to read on it.
 //
-// the admin page (/post) uses this same layout: it passes the genre index in (index / onIndex) and its edit fields
-// as children, which go above the players.
+// the admin page (/post) uses this same layout: it passes the genre index in (index / onIndex), its edit fields as
+// children, which go above the players, and a shorter list (rows).
 import { useState } from "react";
-import Dial from "./Dial.jsx";
+import GenreList from "./GenreList.jsx";
 import { appleEmbed, colorsFor, spotifyEmbed } from "./stereo-tracks.js";
 
 // the two players for one genre; a service without a link is left out
@@ -44,7 +44,7 @@ export function Players({ genre }) {
   );
 }
 
-export default function Stereo({ genres, index, onIndex, children }) {
+export default function Stereo({ genres, index, onIndex, rows = 5, children }) {
   const [own, setOwn] = useState(0);
   const current = Math.min(index ?? own, genres.length - 1);
   const pick = onIndex || setOwn;
@@ -58,7 +58,7 @@ export default function Stereo({ genres, index, onIndex, children }) {
         <Players genre={genre} />
       </div>
 
-      <Dial items={genres.map((g) => g.name)} index={current} onChange={pick} label="genre" />
+      <GenreList genres={genres} index={current} onChange={pick} label="genres" rows={rows} />
     </div>
   );
 }

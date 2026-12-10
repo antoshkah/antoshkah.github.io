@@ -1,11 +1,13 @@
-// stereo on the admin page: the same dial and players people see, with the picked genre's name (centred) and two
-// buttons above the players: Spotify's and Apple Music's marks. tapping one opens a popup to paste the song's link
-// into; its tick saves it, its bin removes it, and either is stored straight away. Apple Music's popup also searches:
-// type a song's name instead of a link and tap it in the list under the field (apple-search.js). a mark is faint
-// while its service has no link. under them: add a genre, remove this one, and save (for the name, and new or
-// removed genres).
+// stereo on the admin page: the same list and players people see (the list shorter, three rows), with the picked
+// genre's name (centred) and two buttons above the players: Spotify's and Apple Music's marks. tapping one opens a
+// popup to paste the song's link into; its tick saves it, its bin removes it, and either is stored straight away.
+// Apple Music's popup also searches: type a song's name instead of a link and tap it in the list under the field
+// (apple-search.js). a mark is faint while its service has no link. under them: add a genre, remove this one, and
+// save (for the name, and new or removed genres).
 // the page's colour isn't picked here: it's the colour of Spotify's player, which the api reads from Spotify when
-// the list is saved. while a link is pasted it's asked for here too, so the page shows it straight away.
+// the list is saved. while a link is pasted it's asked for here too, so the page shows it straight away. the song's
+// title and artist, shown in the list, come from Apple's search when a song is picked there, else the api reads
+// them from the links when saving.
 import { useEffect, useRef, useState } from "react";
 import Stereo from "../feed/Stereo.jsx";
 import { appleEmbed, MAX_GENRES, spotifyEmbed } from "../feed/stereo-tracks.js";
@@ -85,7 +87,7 @@ function LinkDialog({ service, value, busy, onSave, onDelete, onClose, country }
 
   const pick = (song) => {
     setText(song.link);
-    if (!busy) onSave(song.link);
+    if (!busy) onSave(song.link, { song: song.name, artist: song.artist });
   };
 
   useEffect(() => {
@@ -222,7 +224,7 @@ export default function StereoAdmin({ genres: saved, conn, reload }) {
 
   const addGenre = () => {
     if (genres.length >= MAX_GENRES) return;
-    setGenres((list) => list.concat({ name: "new genre", bg: "", spotify: "", apple: "" }));
+    setGenres((list) => list.concat({ name: "new genre", bg: "", song: "", artist: "", spotify: "", apple: "" }));
     setIndex(genres.length);
     setDirty(true);
   };
@@ -248,7 +250,14 @@ export default function StereoAdmin({ genres: saved, conn, reload }) {
     setStatus("saving…");
     try {
       await request(conn, "PUT", "/stereo", {
-        genres: list.map((g) => ({ name: g.name.trim(), bg: g.bg, spotify: g.spotify.trim(), apple: g.apple.trim() })),
+        genres: list.map((g) => ({
+          name: g.name.trim(),
+          bg: g.bg,
+          song: g.song,
+          artist: g.artist,
+          spotify: g.spotify.trim(),
+          apple: g.apple.trim(),
+        })),
       });
       setDirty(false);
       setStatus("saved ✓");
@@ -262,15 +271,24 @@ export default function StereoAdmin({ genres: saved, conn, reload }) {
     }
   };
 
-  // a link from the popup (or "" to remove it): goes in, and the list is stored straight away
-  const setLink = async (service, value) => {
-    const list = genres.map((g, i) => (i === current ? { ...g, [service]: value } : g));
+  // a link from the popup (or "" to remove it): goes in, and the list is stored straight away. a song picked in
+  // Apple's search brings its title and artist; any other change clears them, for the api to read them again from
+  // the links when saving (a new Spotify link's colour too, unless it's been asked for already)
+  const setLink = async (service, value, info) => {
+    const changed = (g) => ({
+      ...g,
+      [service]: value,
+      song: info ? info.song : "",
+      artist: info ? info.artist : "",
+      bg: service === "spotify" ? bgs.current.get(value.trim()) || "" : g.bg,
+    });
+    const list = genres.map((g, i) => (i === current ? changed(g) : g));
     setGenres(list);
     if (await save(list)) setLinking(null);
   };
 
   return (
-    <Stereo genres={genres} index={current} onIndex={setIndex}>
+    <Stereo genres={genres} index={current} onIndex={setIndex} rows={3}>
       <div className="pa-stereo-edit">
         <label className="pa-field pa-stereo-name">
           <input type="text" maxLength={24} value={genre.name} placeholder="name" aria-label="name" onChange={(e) => edit({ name: e.target.value })} data-bad={genre.name.trim() ? undefined : ""} />
@@ -314,7 +332,7 @@ export default function StereoAdmin({ genres: saved, conn, reload }) {
           service={linking}
           value={genre[linking].trim()}
           busy={busy}
-          onSave={(v) => setLink(linking, v)}
+          onSave={(v, info) => setLink(linking, v, info)}
           onDelete={() => setLink(linking, "")}
           onClose={() => setLinking(null)}
           country={country}

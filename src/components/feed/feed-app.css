@@ -444,7 +444,7 @@ body.theme-dark .fa-year-menu {
   opacity: 0.55;
 }
 
-/* ---------- stereo: the picked genre's song in Spotify's and Apple Music's players, the genre dial under it ---------- */
+/* ---------- stereo: the picked genre's song in Spotify's and Apple Music's players, the list of genres under it ---------- */
 /* Stereo.jsx sets --bg (the colour of Spotify's player, or white) and --text (black or white) for the genre */
 .fa-stereo {
   position: absolute;
@@ -504,82 +504,117 @@ body.theme-dark .fa-year-menu {
   opacity: 0.55;
 }
 
-/* the dial: names on a circle, only its top half showing, fading out just above the nav */
-.fa-dial {
+/* the list (GenreList.jsx): a few rows tall (--fa-list-rows, at most about a third of the screen), the picked row
+   in a band in the middle between two faint lines, the rest fading out towards the top and bottom */
+.fa-list {
   position: relative;
   flex: none;
-  width: min(100%, 30rem);
-  aspect-ratio: 2 / 1.04;
-  margin-top: 0.5rem;
-  overflow: hidden;
-  cursor: grab;
-  touch-action: none; /* a swipe turns the dial, it doesn't scroll the page */
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-  outline: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
-  mask-image: linear-gradient(to bottom, #000 62%, transparent 100%);
+  width: min(100%, 34rem);
+  height: min(calc(var(--fa-list-rows, 5) * 64px), 38vh);
+  height: min(calc(var(--fa-list-rows, 5) * 64px), 38dvh);
+  margin-top: 0.75rem;
 }
 
-.fa-dial[data-dragging] {
-  cursor: grabbing;
-}
-
-.fa-dial svg {
+.fa-list::before,
+.fa-list::after {
+  content: "";
   position: absolute;
-  top: 0;
   left: 0;
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 1;
-  overflow: visible;
+  right: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.2;
+  pointer-events: none;
+  transition: opacity 200ms ease;
 }
 
-.fa-dial-turn {
-  transform-box: view-box;
-  transform-origin: 50% 50%;
-  transition: transform 650ms var(--fa-ease);
+.fa-list::before {
+  top: calc(50% - 32px);
 }
 
-.fa-dial[data-dragging] .fa-dial-turn {
-  transition: none;
+.fa-list::after {
+  top: calc(50% + 32px);
 }
 
-.fa-dial-name {
-  fill: var(--text);
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  opacity: 0.3;
-  transition:
-    opacity 250ms ease,
-    fill 500ms ease;
-}
-
-.fa-dial-name[data-on] {
-  opacity: 1;
-}
-
-/* reached with the keyboard: the other names brighten, so it shows the dial has focus */
-.fa-dial:focus-visible .fa-dial-name {
+/* reached with the keyboard: the band's lines darken, to show the list has focus */
+.fa-list:has(.fa-list-scroll:focus-visible)::before,
+.fa-list:has(.fa-list-scroll:focus-visible)::after {
   opacity: 0.6;
 }
 
-.fa-dial:focus-visible .fa-dial-name[data-on] {
+.fa-list-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  outline: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
+}
+
+.fa-list-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* room above the first row and below the last, so each can reach the middle */
+.fa-list-pad {
+  height: calc(50% - 32px);
+}
+
+/* a row: 64px tall (GenreList.jsx's ROW), the name on the left, the song's title (bold) and artist on the right */
+.fa-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 1rem;
+  height: 64px;
+  padding: 0 0.25rem;
+  scroll-snap-align: center;
+  cursor: pointer;
+  opacity: 0.28;
+  transition: opacity 250ms ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fa-list-row[data-near] {
+  opacity: 0.5;
+}
+
+.fa-list-row[aria-selected="true"] {
   opacity: 1;
 }
 
-.fa-dial-options {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  padding: 0;
+.fa-list-name,
+.fa-list-song b,
+.fa-list-song span {
   overflow: hidden;
-  clip-path: inset(50%);
+  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.fa-list-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.fa-list-song {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.fa-list-song b {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.fa-list-song span {
+  font-size: 0.82rem;
+  font-weight: 400;
 }
 
 @media (max-width: 720px) {

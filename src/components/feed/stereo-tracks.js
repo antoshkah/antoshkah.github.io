@@ -1,12 +1,20 @@
-// stereo: the genres on the wheel, each with one song given as a Spotify link and an Apple Music link. the page
+// stereo: the genres in its list, each with one song given as a Spotify link and an Apple Music link. the page
 // shows both services' own players for the picked genre.
 //
 // the real list is set on /post (stereo) and comes with the feed; GENRES is what shows until then (or in demo mode).
-// bg is the colour Spotify's player has behind the song (the api reads it from Spotify when the list is saved);
-// without one the page is white, like Apple Music's player.
-export const GENRES = ["house", "hip-hop", "jazz", "electronic", "lo-fi"].map((name) => ({ name, bg: "", spotify: "", apple: "" }));
+// bg is the colour Spotify's player has behind the song, and song and artist are what the list shows beside the
+// genre's name: the api reads all three from Spotify and Apple when the list is saved (song and artist also come
+// from /post's Apple Music search). without a colour the page is white, like Apple Music's player.
+export const GENRES = ["house", "hip-hop", "jazz", "electronic", "lo-fi"].map((name) => ({
+  name,
+  bg: "",
+  song: "",
+  artist: "",
+  spotify: "",
+  apple: "",
+}));
 
-export const MAX_GENRES = 8; // the api refuses more
+export const MAX_GENRES = 1000; // the api refuses more
 
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
@@ -14,7 +22,14 @@ const HEX_RE = /^#[0-9a-f]{6}$/i;
 export function genresFrom(stereo) {
   const list = stereo && Array.isArray(stereo.genres) ? stereo.genres.filter((g) => g && g.name) : [];
   return list.length
-    ? list.map((g) => ({ name: g.name, bg: HEX_RE.test(g.bg || "") ? g.bg : "", spotify: g.spotify || "", apple: g.apple || "" }))
+    ? list.map((g) => ({
+        name: g.name,
+        bg: HEX_RE.test(g.bg || "") ? g.bg : "",
+        song: g.song || "",
+        artist: g.artist || "",
+        spotify: g.spotify || "",
+        apple: g.apple || "",
+      }))
     : GENRES;
 }
 

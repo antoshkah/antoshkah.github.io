@@ -7,8 +7,9 @@
 //   ALLOWED_ORIGINS  variable: comma separated sites allowed to call the api, e.g. "https://apalmeirim.github.io"
 //
 // public:   GET    /feed            { moments, archive, stereo }   every moment carries its like count;
-//                                   stereo is { genres: [ { name, bg, spotify, apple } ] } or null (not set yet);
-//                                   bg is the colour Spotify's player paints behind the song ("" without a Spotify link)
+//                                   stereo is { genres: [ { name, bg, song, artist, spotify, apple } ] } or null
+//                                   (not set yet); bg is the colour Spotify's player paints behind the song ("" without
+//                                   a Spotify link), song and artist what the stereo list shows beside the name
 //           GET    /m/<key>         a media file (supports Range, so videos can seek)
 //           POST   /like/<id>       { liked: true | false } adds or takes back one like on a moment → { likes }
 // admin:    GET    /me              checks the token
@@ -21,13 +22,15 @@
 //           DELETE /moments/<id>    removes the moment and its files
 //           POST   /archive         { key, thumb, w, h }   one square photo for the archive (w must equal h)
 //           DELETE /archive/<id>    removes an archive photo and its files
-//           PUT    /stereo          { genres: [ { name, bg, spotify, apple } ] }   the stereo page's genres and
-//                                   their songs, as Spotify and Apple Music links. bg is read from Spotify here
+//           PUT    /stereo          { genres: [ { name, bg, song, artist, spotify, apple } ] }   the stereo page's
+//                                   genres and their songs, as Spotify and Apple Music links. a missing bg is read
+//                                   from Spotify here, a missing song and artist from Apple (else Spotify)
 //           GET    /stereo/bg?link= { bg }   the colour Spotify's player has for a link, for /post's preview
 
 const MAX_MEDIA = 9; // the cover + 8 more
 const MAX_ARCHIVE = 100;
-const MAX_GENRES = 8;
+const MAX_GENRES = 1000; // stereo's list: a song a day for a few years
+const MAX_LOOKUPS = 20; // links read from Spotify and Apple in one save (each can take 2 of a Worker's 50 requests)
 const KEY_RE = /^[a-z0-9]+-[a-f0-9]{12}(-[tp])?\.(webp|jpg|mp4|webm)$/;
 const MAIN_KEY_RE = /^[a-z0-9]+-[a-f0-9]{12}\.(webp|jpg|mp4|webm)$/; // a full file, not a thumbnail or poster
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -359,7 +362,7 @@ async function deleteArchive(env, id) {
   return json({ ok: true });
 }
 
-// ---------- stereo: the genres on its wheel, each with one song as a Spotify and an Apple Music link ----------
+// ---------- stereo: the genres in its list, each with one song as a Spotify and an Apple Music link ----------
 const SPOTIFY_RE = /^https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/[A-Za-z0-9]{10,40}([?#].*)?$/;
 const APPLE_RE = /^https:\/\/(embed\.)?music\.apple\.com\/[a-z]{2}\/(album|song|playlist|music-video|artist)\/[^\s]+$/;
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
@@ -370,19 +373,63 @@ function cleanLink(value, re, name) {
   return link;
 }
 
-// the colour Spotify's player paints behind a song (picked from its cover): its embed page sets it as a css
-// variable on the player, --dynamic-background-base: rgba(r, g, b, a). "" if the link isn't Spotify's or the colour
-// can't be found
-async function spotifyBg(link) {
+// Spotify's embed page for a link (the player people see), or "" if the link isn't Spotify's or it can't be read.
+// the colour and the song are both read from it
+async function spotifyPage(link) {
   const m = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,40})/.exec(link || "");
   if (!m) return "";
   try {
     const res = await fetch(`https://open.spotify.com/embed/${m[1]}/${m[2]}`, { cf: { cacheTtl: 3600 } });
-    if (!res.ok) return "";
-    const c = /--dynamic-background-base:\s*rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(await res.text());
-    return c ? "#" + c.slice(1, 4).map((n) => Math.min(255, +n).toString(16).padStart(2, "0")).join("") : "";
+    return res.ok ? await res.text() : "";
   } catch {
     return "";
+  }
+}
+
+// the colour Spotify's player paints behind a song (picked from its cover): its embed page sets it as a css
+// variable on the player, --dynamic-background-base: rgba(r, g, b, a). "" if it can't be found
+function bgIn(page) {
+  const c = /--dynamic-background-base:\s*rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(page);
+  return c ? "#" + c.slice(1, 4).map((n) => Math.min(255, +n).toString(16).padStart(2, "0")).join("") : "";
+}
+
+async function spotifyBg(link) {
+  return bgIn(await spotifyPage(link));
+}
+
+// the song and artist on Spotify's player: the embed page's data (__NEXT_DATA__) names what the link is, with its
+// artists (or, for an album or playlist, who it's by). null if it can't be found
+function songIn(page) {
+  const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(page);
+  if (!m) return null;
+  try {
+    const e = JSON.parse(m[1]).props.pageProps.state.data.entity;
+    const artist = Array.isArray(e.artists) && e.artists.length ? e.artists.map((a) => a.name).join(", ") : e.subtitle;
+    return e.name || e.title ? { song: e.name || e.title, artist: artist || "" } : null;
+  } catch {
+    return null;
+  }
+}
+
+// the song and artist of an Apple Music link, from Apple's public lookup by the song's id (?i= on an album link, or
+// a song link's last part; an album link alone gives the album). null if there's no id or Apple doesn't answer
+async function appleSong(link) {
+  let u;
+  try {
+    u = new URL(link);
+  } catch {
+    return null;
+  }
+  const parts = u.pathname.split("/").filter(Boolean); // [country, type, name?, id]
+  const id = u.searchParams.get("i") || (/^(song|album)$/.test(parts[1]) ? parts[parts.length - 1] : "");
+  if (!/^\d+$/.test(id)) return null;
+  try {
+    const res = await fetch(`https://itunes.apple.com/lookup?id=${id}&country=${parts[0]}`, { cf: { cacheTtl: 86400 } });
+    if (!res.ok) return null;
+    const r = ((await res.json()).results || [])[0];
+    return r ? { song: r.trackName || r.collectionName || "", artist: r.artistName || "" } : null;
+  } catch {
+    return null;
   }
 }
 
@@ -397,12 +444,33 @@ async function putStereo(request, env) {
     return {
       name,
       bg: COLOR_RE.test((g.bg || "").trim()) ? g.bg.trim().toLowerCase() : "",
+      song: cleanText(g && g.song, 120),
+      artist: cleanText(g && g.artist, 120),
       spotify: cleanLink(g.spotify, SPOTIFY_RE, "Spotify"),
       apple: cleanLink(g.apple, APPLE_RE, "Apple Music"),
     };
   });
-  // the background comes from Spotify; the one sent is kept only if Spotify can't be reached
-  await Promise.all(genres.map(async (g) => (g.bg = g.spotify ? (await spotifyBg(g.spotify)) || g.bg : "")));
+  // what's sent is kept (/post sends back what it loaded, and clears it when a link changes); only what's missing is
+  // read from Spotify and Apple, for at most MAX_LOOKUPS genres a save: the rest get theirs on a later save
+  let lookups = MAX_LOOKUPS;
+  await Promise.all(
+    genres.map(async (g) => {
+      if (!g.spotify) g.bg = "";
+      if (!g.spotify && !g.apple) g.song = g.artist = "";
+      const needBg = g.spotify && !g.bg;
+      const needSong = (g.spotify || g.apple) && !g.song;
+      if ((!needBg && !needSong) || lookups-- <= 0) return;
+      const page = g.spotify ? await spotifyPage(g.spotify) : "";
+      if (needBg) g.bg = bgIn(page);
+      if (needSong) {
+        const found = (g.apple && (await appleSong(g.apple))) || songIn(page);
+        if (found) {
+          g.song = cleanText(found.song, 120);
+          g.artist = cleanText(found.artist, 120);
+        }
+      }
+    })
+  );
   await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('stereo', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
     .bind(JSON.stringify({ genres }))
     .run();

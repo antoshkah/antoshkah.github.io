@@ -51,6 +51,11 @@ Stereo's background is the colour of each song's Spotify player, which the Worke
 genres are saved. After redeploying a `worker.js` from before that, open `/post` → stereo and **save** once (the
 button lights up by itself once the colour of the genre on the dial has been fetched). Until then stereo is white.
 
+Stereo's list shows each genre's song and artist beside its name, which the Worker also reads when the genres are
+saved (from Apple Music, else Spotify), and it takes up to 1000 genres (it was 8). After redeploying a `worker.js` from
+before that, open `/post` → stereo and save once (change a name and back if the save button is off): the songs
+fill in, up to 20 genres a save. Until then the list shows just the names.
+
 ## Video tips
 - The /post page compresses videos before uploading them: anything bigger than 1080p, or over 25 MB, is
   re-encoded to 1080p H.264 mp4 at about 6 Mbps (roughly 45 MB a minute). 4K clips from a phone shrink
