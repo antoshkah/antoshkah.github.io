@@ -1,7 +1,7 @@
 // moments: one year at a time, as a React Bits FlexCarousel. the year is the title and a dropdown: tapping it
 // lists every year there are moments for. picking another rolls the number over to the new year while the
-// carousel fades out and the new year's fades in. a card's cover is the moment's cover (a video's poster);
-// tapping the card in the middle opens the moment.
+// carousel fades out and the new year's fades in. a card is just the moment's cover (a video's poster), with no
+// caption under it (screen readers still hear the moment's title); tapping the card in the middle opens the moment.
 import { useEffect, useMemo, useRef, useState } from "react";
 import FlexCarousel from "../react-bits/FlexCarousel.jsx";
 import Placeholder from "./Placeholder.jsx";
@@ -43,7 +43,7 @@ function RollingYear({ year, from }) {
 }
 
 export default function Moments({ moments, onOpen }) {
-  const phone = usePhone(); // smaller cards, so the bend of the middle one stays clear of its caption
+  const phone = usePhone(); // smaller cards on phones
 
   // [{ year, list }] newest first. moments the carousel can't draw (a video with no poster) are left out
   const years = useMemo(() => {
@@ -90,8 +90,7 @@ export default function Moments({ moments, onOpen }) {
         ? onStage.list.map((m) => ({
             src: coverImage(m.cover),
             alt: m.title || "moment",
-            title: m.title || "untitled",
-            subtitle: window.Feed ? window.Feed.fmtDate(m.date) + (m.location ? " · " + m.location : "") : m.date,
+            title: m.title || "untitled", // read out by screen readers as the card comes to the middle
           }))
         : [],
     [onStage]
@@ -180,6 +179,7 @@ export default function Moments({ moments, onOpen }) {
             fit="landscape"
             focusOnClick={false}
             captureWheel={false}
+            captions={false}
             onSelect={(i) => onOpen(onStage.list[i].id)}
           />
         </div>
