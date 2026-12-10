@@ -56,6 +56,10 @@ saved (from Apple Music, else Spotify), and it takes up to 1000 genres (it was 8
 before that, open `/post` → stereo and save once (change a name and back if the save button is off): the songs
 fill in, up to 20 genres a save. Until then the list shows just the names.
 
+Monologue (folders of writing) keeps its folders and entries in two more tables. To turn it on: paste the whole of
+[`schema.sql`](schema.sql) into the D1 console again and **Execute**, then redeploy `worker.js`. Until then the feed's
+monologue is empty, and adding a folder on `/post` says the tables are missing.
+
 ## Video tips
 - The /post page compresses videos before uploading them: anything bigger than 1080p, or over 25 MB, is
   re-encoded to 1080p H.264 mp4 at about 6 Mbps (roughly 45 MB a minute). 4K clips from a phone shrink

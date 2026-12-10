@@ -451,9 +451,30 @@
       const p = P(String(i + 1), `hsl(${hue} 45% 70%)`, `hsl(${(hue + 40) % 360} 40% 28%)`, 800, 800);
       return Object.assign(p, { id: "a" + i, created_at: t - i * 86400000 });
     });
+    // monologue: a few folders, one left empty. demo entries carry their text (the api's are fetched when opened)
+    const ago = (n) => t - n * 86400000;
+    const monologue = {
+      folders: [
+        { id: "f1", name: "notes", entries: [
+          { id: "e1", title: "on keeping a list", description: "why the small things are worth writing down.", created_at: ago(2),
+            body: "most days nothing happens, which is exactly why it's worth writing down.\n\na list doesn't have to be " +
+              "clever. it only has to be there when you look back.\n\nthis one started on a train, on the back of a ticket." },
+          { id: "e2", title: "the walk home", description: "twenty minutes, the same street, a different light every day.",
+            created_at: ago(9), body: "left at the bakery, right at the church, straight on until the river.\n\n" +
+              "in winter it's dark by the second corner. in june the light lasts the whole way, and longer." },
+        ] },
+        { id: "f2", name: "ideas", entries: [
+          { id: "e3", title: "a site that follows the weather", description: "the background could take the colour of the sky outside.",
+            created_at: ago(30), body: "grey on grey days, blue on blue ones.\n\nsomething like https://open-meteo.com could tell " +
+              "it what the sky is doing, without a key." },
+        ] },
+        { id: "f3", name: "drafts", entries: [] },
+      ],
+    };
     // likes on demo moments are only remembered by this browser
     return {
       archive,
+      monologue,
       moments: [
         { id: "d1", title: "sunday at the beach", date: day(1), created_at: t, location: "costa da caparica", backdrop: true, likes: 12,
           description: "the dogs found the sea before we did.",

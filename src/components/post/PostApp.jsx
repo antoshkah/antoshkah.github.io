@@ -1,16 +1,18 @@
 // the admin page (/post). signed out, it's just a coin, floating: tap it, put in the admin token (and the api's
 // address), and it opens. signed in, it's the feed as people see it, but editable: the same bottom bar (React Bits
-// GooeyNav, the same icons) with moments, archive and stereo, and the coin at its end: tapping it asks, full page,
-// whether to remove the token; yes, and the coin drops back in from the top, signed out.
+// GooeyNav, the same icons) with moments, archive, stereo and monologue, and the coin at its end: tapping it asks,
+// full page, whether to remove the token; yes, and the coin drops back in from the top, signed out.
 // moments: the same year carousel; tapping a moment opens it as its page, with everything editable in place. a round
 // button in the corner starts a new one. archive: the same sphere; the photo in front can be deleted, and the corner
-// button adds photos. stereo: the same dial; the genre's name and its song's Spotify and Apple Music links are
-// edited above its players (the colour comes from Spotify).
+// button adds photos. stereo: the same list; the genre's name and its song's Spotify and Apple Music links are
+// edited above its players (the colour comes from Spotify). monologue: the same folders (MonologueAdmin.jsx); the
+// corner button adds a folder, or inside one an entry, and tapping an entry opens it to edit.
 import { useCallback, useEffect, useRef, useState } from "react";
 import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "../feed/Moments.jsx";
 import Placeholder from "../feed/Placeholder.jsx";
-import { ArchiveIcon, MomentsIcon, StereoIcon } from "../feed/icons.jsx";
+import { foldersFrom } from "../feed/Monologue.jsx";
+import { ArchiveIcon, MomentsIcon, MonologueIcon, StereoIcon } from "../feed/icons.jsx";
 import { useMedia, useSiteTheme } from "../feed/hooks.js";
 import { genresFrom } from "../feed/stereo-tracks.js";
 import { url } from "../../lib/url";
@@ -19,30 +21,23 @@ import TokenGate from "./TokenGate.jsx";
 import MomentEditor from "./MomentEditor.jsx";
 import ArchiveAdmin, { ArchiveAdd } from "./ArchiveAdmin.jsx";
 import StereoAdmin from "./StereoAdmin.jsx";
+import MonologueAdmin from "./MonologueAdmin.jsx";
+import CornerButton from "./CornerButton.jsx";
 import { AddPhotosIcon, NewMomentIcon } from "./icons.jsx";
 import "../feed/feed-app.css";
 import "./post-app.css";
 
-const SECTIONS = ["moments", "archive", "stereo"];
-const ICONS = { moments: <MomentsIcon />, archive: <ArchiveIcon />, stereo: <StereoIcon /> };
+const SECTIONS = ["moments", "archive", "stereo", "monologue"];
+const ICONS = { moments: <MomentsIcon />, archive: <ArchiveIcon />, stereo: <StereoIcon />, monologue: <MonologueIcon /> };
 const NAV_ITEMS = SECTIONS.map((s) => ({ icon: ICONS[s], ariaLabel: s, href: "#" + s }));
 const COIN = url("images/Coin_MK8_artwork.webp");
 
-// the address's section, or else moments
-function currentSection() {
-  const fromHash = location.hash.slice(1);
-  if (SECTIONS.includes(fromHash)) return fromHash;
+// the address's section (and what follows it: a monologue folder, #monologue/<folder>), or else moments
+function currentRoute() {
+  const m = /^#([a-z]+)(?:\/(.+))?$/.exec(location.hash);
+  if (m && SECTIONS.includes(m[1])) return { section: m[1], id: m[2] ? decodeURIComponent(m[2]) : null };
   history.replaceState(null, "", "#moments");
-  return "moments";
-}
-
-// a round button in a section's top corner (a new moment, photos for the archive)
-function CornerButton({ label, onClick, theme, children }) {
-  return (
-    <button type="button" className="fa-exit pa-round pa-corner" data-theme={theme} aria-label={label} title={label} onClick={onClick}>
-      {children}
-    </button>
-  );
+  return { section: "moments", id: null };
 }
 
 // full page: remove the token? the coin over the question, then keep or remove
@@ -80,8 +75,9 @@ export default function PostApp() {
   const narrow = useMedia("(max-width: 520px)");
   const [conn, setConn] = useState(loadConnection);
   const [gate, setGate] = useState(() => (conn.api && conn.token ? "checking" : "locked")); // "checking" | "locked" | "open"
-  const [data, setData] = useState(null); // { moments, byId, archive, genres }
-  const [section, setSection] = useState(currentSection);
+  const [data, setData] = useState(null); // { moments, byId, archive, genres, folders }
+  const [route, setRoute] = useState(currentRoute);
+  const section = route.section;
   const [editing, setEditing] = useState(null); // a moment, or "new"
   const [adding, setAdding] = useState(false); // the "add to archive" sheet
   const [asking, setAsking] = useState(false); // the "remove the token?" page
@@ -134,7 +130,13 @@ export default function PostApp() {
     }
     const prepared = window.Feed.prepare(raw);
     const archive = Array.isArray(raw.archive) ? raw.archive.filter((p) => p && p.src) : [];
-    setData({ moments: prepared.moments, byId: prepared.byId, archive, genres: genresFrom(raw.stereo) });
+    setData({
+      moments: prepared.moments,
+      byId: prepared.byId,
+      archive,
+      genres: genresFrom(raw.stereo),
+      folders: foldersFrom(raw.monologue),
+    });
   }, [conn]);
 
   useEffect(() => {
@@ -143,7 +145,7 @@ export default function PostApp() {
 
   // ---------- sections ----------
   useEffect(() => {
-    const sync = () => setSection(currentSection());
+    const sync = () => setRoute(currentRoute());
     window.addEventListener("hashchange", sync);
     return () => window.removeEventListener("hashchange", sync);
   }, []);
@@ -193,8 +195,10 @@ export default function PostApp() {
           </CornerButton>
         </>
       );
-    } else {
+    } else if (section === "stereo") {
       body = <StereoAdmin {...common} genres={data.genres} />;
+    } else {
+      body = <MonologueAdmin {...common} folders={data.folders} path={route.id} theme={theme} />;
     }
   }
 

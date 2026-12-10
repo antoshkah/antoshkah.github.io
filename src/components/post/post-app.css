@@ -919,6 +919,155 @@ body.theme-dark .pe-delete {
   }
 }
 
+/* ---------- monologue (MonologueAdmin.jsx): the feed's lists (centred), the heading kept clear of the corner button.
+   the feed's styles (feed-app.css) load after these, so what changes one of its fa-mono-* rules names two classes ---------- */
+.pa-app .fa-mono-head {
+  padding-inline: 3.75rem;
+}
+
+/* a folder's popup: its name, centred */
+.pa-folder-dialog {
+  width: min(calc(100% - 2rem), 22rem);
+  border-radius: 20px;
+}
+
+.pa-folder-dialog[open] {
+  animation: fa-in 350ms var(--fa-ease, ease) both;
+}
+
+.pa-folder-form {
+  display: grid;
+  justify-items: center;
+  gap: 1rem;
+  text-align: center;
+}
+
+.pa-folder-form .pa-hint {
+  width: 100%;
+}
+
+.pa-folder-name {
+  width: 100%;
+  padding: 0.6rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--text) 35%, transparent);
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem; /* over 16px, so iOS doesn't zoom in */
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+}
+
+.pa-folder-name:focus {
+  border-color: var(--text);
+}
+
+.pa-folder-name::placeholder {
+  color: inherit;
+  font-weight: 400;
+  opacity: 0.45;
+}
+
+.pa-folder-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  width: 100%;
+}
+
+.pa-folder-actions .pe-delete {
+  margin-right: auto;
+}
+
+/* an entry, editable (EntryEditor.jsx): the feed's entry page (feed-app.css fa-mono-*) with its text in fields, all of
+   it centred and in the serif */
+.pe-mono-page {
+  flex: 1 0 auto;
+  width: min(100%, 43rem);
+  margin: 0 auto;
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) clamp(1.25rem, 5vw, 2.5rem) 3rem;
+  text-align: center;
+}
+
+.pe-mono .pe-text {
+  font-family: var(--font-serif);
+  text-align: center;
+}
+
+/* the fields' text lines up with the page's: their padding is taken back by the margin, as in a moment's editor */
+.pe-mono .pe-text.fa-mono-title {
+  margin: 0 -0.2em;
+}
+
+.pe-mono .pe-text.fa-mono-desc {
+  margin: 0.75rem -0.2em 0;
+}
+
+.pe-mono-text {
+  min-height: 40vh;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+/* the folder it's in: a small dropdown above the title */
+.pe-mono-folder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  width: fit-content;
+  min-height: 2.25rem;
+  margin: 0 auto clamp(0.75rem, 4vh, 2rem);
+  padding: 0 0.6rem 0 0.9rem;
+  border-radius: 999px;
+  opacity: 0.7;
+  cursor: pointer;
+  transition:
+    opacity 150ms ease,
+    background-color 150ms ease;
+}
+
+.pe-mono-folder:hover,
+.pe-mono-folder:focus-within {
+  opacity: 1;
+  background: color-mix(in srgb, var(--text) 7%, transparent);
+}
+
+.pe-mono-folder:focus-within {
+  outline: 1px solid currentColor;
+}
+
+.pe-mono-folder select {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in */
+  cursor: pointer;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.pe-mono-folder option {
+  background: var(--bg);
+  color: var(--text);
+}
+
+.pe-mono-folder svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .pa-coin,
   .pa-gate-drawer {
@@ -930,7 +1079,8 @@ body.theme-dark .pe-delete {
   .pa-gate-form[data-shake],
   .pa-gate[data-arriving] .pa-coin,
   .pa-gate[data-arriving] .pa-coin-spin,
-  .pa-signout[open] {
+  .pa-signout[open],
+  .pa-folder-dialog[open] {
     animation: none;
   }
 }

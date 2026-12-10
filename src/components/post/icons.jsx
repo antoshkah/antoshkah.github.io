@@ -50,6 +50,23 @@ export const AddPhotosIcon = () => (
   </Line>
 );
 
+// a new monologue folder: a folder, its tab at the top left, with a plus inside
+export const NewFolderIcon = () => (
+  <Line>
+    <path d="M3 6.5A1.5 1.5 0 0 1 4.5 5h4.3l2 2.2h8.7A1.5 1.5 0 0 1 21 8.7v9.8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 18.5Z" />
+    <path d="M12 10.5v6M9 13.5h6" />
+  </Line>
+);
+
+// a new monologue entry: a pen writing a line
+export const NewEntryIcon = () => (
+  <Line>
+    <path d="M15.5 4.5l4 4L9 19H5v-4Z" />
+    <path d="M13 7l4 4" />
+    <path d="M13 20.5h7.5" />
+  </Line>
+);
+
 // the two services' marks, simplified, in one colour (the text colour: black in light mode, white in dark): a solid
 // shape with the mark cut out of it, so the page shows through
 

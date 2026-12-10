@@ -43,8 +43,9 @@ function PinIcon() {
   );
 }
 
-// a textarea that grows with its text, styled by its class to look like the text it edits
-function AutoText({ value, onChange, className, ...rest }) {
+// a textarea that grows with its text, styled by its class to look like the text it edits (monologue's entry editor
+// uses it too)
+export function AutoText({ value, onChange, className, ...rest }) {
   const ref = useRef(null);
   useLayoutEffect(() => {
     const el = ref.current;

@@ -39,6 +39,13 @@ export async function getFeed(conn) {
   return res.json();
 }
 
+// a monologue entry with its text, fresh (not the copy the browser may have kept for the feed)
+export async function getEntry(conn, id) {
+  const res = await fetch(conn.api + "/monologue/entries/" + encodeURIComponent(id), { cache: "no-store" });
+  if (!res.ok) throw new Error("error " + res.status);
+  return res.json();
+}
+
 // a new, never reused file name stem: time + random
 export function newKey() {
   const rand = crypto.getRandomValues(new Uint8Array(6));

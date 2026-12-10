@@ -6,12 +6,16 @@
 //   ADMIN_TOKEN      secret: the password the /post page sends
 //   ALLOWED_ORIGINS  variable: comma separated sites allowed to call the api, e.g. "https://apalmeirim.github.io"
 //
-// public:   GET    /feed            { moments, archive, stereo }   every moment carries its like count;
+// public:   GET    /feed            { moments, archive, stereo, monologue }   every moment carries its like count;
 //                                   stereo is { genres: [ { name, bg, song, artist, spotify, apple } ] } or null
 //                                   (not set yet); bg is the colour Spotify's player paints behind the song ("" without
-//                                   a Spotify link), song and artist what the stereo list shows beside the name
+//                                   a Spotify link), song and artist what the stereo list shows beside the name;
+//                                   monologue is { folders: [ { id, name, entries: [ { id, title, description,
+//                                   created_at, updated_at } ] } ] }, without the entries' text (see below)
 //           GET    /m/<key>         a media file (supports Range, so videos can seek)
 //           POST   /like/<id>       { liked: true | false } adds or takes back one like on a moment → { likes }
+//           GET    /monologue/entries/<id>   one monologue entry with its text: { id, folder, title, description,
+//                                   body, created_at, updated_at }
 // admin:    GET    /me              checks the token
 //           PUT    /m/<key>         upload one file (body = the file)
 //           POST   /moments         { title, description, location, backdrop, date, media: [ { kind, key, thumb?, poster?, w, h, duration? } ] }
@@ -26,11 +30,20 @@
 //                                   genres and their songs, as Spotify and Apple Music links. a missing bg is read
 //                                   from Spotify here, a missing song and artist from Apple (else Spotify)
 //           GET    /stereo/bg?link= { bg }   the colour Spotify's player has for a link, for /post's preview
+//           POST   /monologue/folders        { name }   a new folder
+//           PATCH  /monologue/folders/<id>   { name }   renames it
+//           DELETE /monologue/folders/<id>   removes the folder and every entry in it
+//           POST   /monologue/entries        { folder, title, description, body }   a new entry in a folder
+//           PATCH  /monologue/entries/<id>   any of { folder, title, description, body } (folder moves it)
+//           DELETE /monologue/entries/<id>   removes one entry
 
 const MAX_MEDIA = 9; // the cover + 8 more
 const MAX_ARCHIVE = 100;
 const MAX_GENRES = 1000; // stereo's list: a song a day for a few years
 const MAX_LOOKUPS = 20; // links read from Spotify and Apple in one save (each can take 2 of a Worker's 50 requests)
+const MAX_FOLDERS = 200; // monologue's folders
+const MAX_ENTRIES = 5000; // monologue's entries, all folders together (/feed lists them all, without their text)
+const MAX_BODY = 100000; // an entry's text, in characters: a long essay
 const KEY_RE = /^[a-z0-9]+-[a-f0-9]{12}(-[tp])?\.(webp|jpg|mp4|webm)$/;
 const MAIN_KEY_RE = /^[a-z0-9]+-[a-f0-9]{12}\.(webp|jpg|mp4|webm)$/; // a full file, not a thumbnail or poster
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -66,12 +79,14 @@ async function route(request, env) {
   const url = new URL(request.url);
   const path = url.pathname.replace(/\/+$/, "") || "/";
   const method = request.method;
-  const [, section, rawId] = path.split("/");
+  const [, section, rawId, rawSub] = path.split("/");
   const id = rawId ? decodeURIComponent(rawId) : "";
+  const sub = rawSub ? decodeURIComponent(rawSub) : ""; // monologue's /monologue/<kind>/<id>
 
   if (method === "GET" && path === "/feed") return getFeed(env, url.origin);
   if ((method === "GET" || method === "HEAD") && section === "m" && id) return getMedia(request, env, id);
   if (method === "POST" && section === "like" && id) return like(request, env, id);
+  if (method === "GET" && section === "monologue" && id === "entries" && sub) return getEntry(env, sub);
 
   // everything below needs the admin token
   await requireAdmin(request, env);
@@ -89,6 +104,7 @@ async function route(request, env) {
   }
   if (method === "PUT" && path === "/stereo") return putStereo(request, env);
   if (method === "GET" && path === "/stereo/bg") return json({ bg: await spotifyBg(url.searchParams.get("link")) });
+  if (section === "monologue") return needsTables(() => monologueAdmin(request, env, method, id, sub));
   throw new HttpError(404, "not found");
 }
 
@@ -153,11 +169,17 @@ async function allOrNothing(stmt) {
 
 // ---------- moments ----------
 async function getFeed(env, base) {
-  const [{ results }, likeRows, archiveRows, stereoRows] = await Promise.all([
+  const [{ results }, likeRows, archiveRows, stereoRows, folderRows, entryRows] = await Promise.all([
     env.DB.prepare("SELECT * FROM moments ORDER BY date DESC, created_at DESC LIMIT 2000").all(),
     allOrNothing(env.DB.prepare("SELECT key, count FROM likes WHERE count > 0")),
     allOrNothing(env.DB.prepare("SELECT * FROM archive ORDER BY created_at DESC LIMIT ?").bind(MAX_ARCHIVE)),
     allOrNothing(env.DB.prepare("SELECT value FROM settings WHERE key = 'stereo'")),
+    allOrNothing(env.DB.prepare("SELECT id, name FROM monologue_folders ORDER BY created_at ASC LIMIT ?").bind(MAX_FOLDERS)),
+    allOrNothing(
+      env.DB.prepare(
+        "SELECT id, folder, title, description, created_at, updated_at FROM monologue_entries ORDER BY created_at DESC LIMIT ?"
+      ).bind(MAX_ENTRIES)
+    ),
   ]);
   let stereo = null;
   try {
@@ -198,6 +220,7 @@ async function getFeed(env, base) {
         created_at: r.created_at,
       })),
       stereo,
+      monologue: { folders: foldersWithEntries(folderRows, entryRows) },
     },
     200,
     { "cache-control": "public, max-age=30" } // new moments show up within half a minute
@@ -475,6 +498,173 @@ async function putStereo(request, env) {
     .bind(JSON.stringify({ genres }))
     .run();
   return json({ genres });
+}
+
+// ---------- monologue: writing, kept in folders. a folder has a name; an entry has a title, a one sentence
+// description and its text, which /feed leaves out (it's fetched when an entry is opened) ----------
+
+// the monologue tables were added later: until schema.sql has been run again, say so instead of a plain server error
+async function needsTables(run) {
+  try {
+    return await run();
+  } catch (e) {
+    if (/no such table/i.test((e && e.message) || "")) {
+      throw new HttpError(503, "the monologue tables are missing: run schema.sql in the D1 console");
+    }
+    throw e;
+  }
+}
+
+const oneLine = (value, max) => cleanText(String(value == null ? "" : value).replace(/\s+/g, " "), max); // no line breaks
+
+// /feed's monologue: the folders in the order they were made, each with its entries, newest first
+function foldersWithEntries(folderRows, entryRows) {
+  const byId = new Map(folderRows.map((f) => [f.id, { id: f.id, name: f.name, entries: [] }]));
+  entryRows.forEach((e) => {
+    const folder = byId.get(e.folder);
+    if (folder) {
+      folder.entries.push({
+        id: e.id,
+        title: e.title,
+        description: e.description,
+        created_at: e.created_at,
+        updated_at: e.updated_at,
+      });
+    }
+  });
+  return [...byId.values()];
+}
+
+async function getEntry(env, id) {
+  if (!ID_RE.test(id)) throw new HttpError(404, "no such entry");
+  const r = await needsTables(() => env.DB.prepare("SELECT * FROM monologue_entries WHERE id = ?").bind(id).first());
+  if (!r) throw new HttpError(404, "no such entry");
+  return json(
+    {
+      id: r.id,
+      folder: r.folder,
+      title: r.title,
+      description: r.description,
+      body: r.body,
+      created_at: r.created_at,
+      updated_at: r.updated_at,
+    },
+    200,
+    { "cache-control": "public, max-age=30" } // like /feed: a change shows within half a minute
+  );
+}
+
+async function monologueAdmin(request, env, method, kind, id) {
+  if (id && !ID_RE.test(id)) throw new HttpError(404, "not found");
+  if (kind === "folders") {
+    if (method === "POST" && !id) return createFolder(request, env);
+    if (method === "PATCH" && id) return updateFolder(request, env, id);
+    if (method === "DELETE" && id) return deleteFolder(env, id);
+  }
+  if (kind === "entries") {
+    if (method === "POST" && !id) return createEntry(request, env);
+    if (method === "PATCH" && id) return updateEntry(request, env, id);
+    if (method === "DELETE" && id) return deleteEntry(env, id);
+  }
+  throw new HttpError(404, "not found");
+}
+
+function folderName(value) {
+  const name = oneLine(value, 60);
+  if (!name) throw new HttpError(400, "a folder needs a name");
+  return name;
+}
+
+async function hasRow(env, table, id) {
+  return !!(await env.DB.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).bind(id).first());
+}
+
+async function createFolder(request, env) {
+  const body = await readJson(request);
+  const name = folderName(body.name);
+  const { n } = await env.DB.prepare("SELECT count(*) AS n FROM monologue_folders").first();
+  if (n >= MAX_FOLDERS) throw new HttpError(400, `that's ${MAX_FOLDERS} folders already: delete some first`);
+  const id = crypto.randomUUID();
+  await env.DB.prepare("INSERT INTO monologue_folders (id, name, created_at) VALUES (?, ?, ?)")
+    .bind(id, name, Date.now())
+    .run();
+  return json({ id }, 201);
+}
+
+async function updateFolder(request, env, id) {
+  const body = await readJson(request);
+  if (!(await hasRow(env, "monologue_folders", id))) throw new HttpError(404, "no such folder");
+  if ("name" in body) {
+    await env.DB.prepare("UPDATE monologue_folders SET name = ? WHERE id = ?").bind(folderName(body.name), id).run();
+  }
+  return json({ ok: true });
+}
+
+async function deleteFolder(env, id) {
+  if (!(await hasRow(env, "monologue_folders", id))) throw new HttpError(404, "no such folder");
+  await env.DB.batch([
+    env.DB.prepare("DELETE FROM monologue_entries WHERE folder = ?").bind(id),
+    env.DB.prepare("DELETE FROM monologue_folders WHERE id = ?").bind(id),
+  ]);
+  return json({ ok: true });
+}
+
+async function entryFolder(env, value) {
+  if (!ID_RE.test(value || "") || !(await hasRow(env, "monologue_folders", value))) {
+    throw new HttpError(400, "no such folder");
+  }
+  return value;
+}
+
+function entryTitle(value) {
+  const title = oneLine(value, 120);
+  if (!title) throw new HttpError(400, "an entry needs a title");
+  return title;
+}
+
+const entryDescription = (value) => oneLine(value, 200);
+const entryBody = (value) => cleanText(String(value == null ? "" : value).replace(/\r\n?/g, "\n"), MAX_BODY);
+
+async function createEntry(request, env) {
+  const body = await readJson(request);
+  const folder = await entryFolder(env, body.folder);
+  const title = entryTitle(body.title);
+  const { n } = await env.DB.prepare("SELECT count(*) AS n FROM monologue_entries").first();
+  if (n >= MAX_ENTRIES) throw new HttpError(400, `that's ${MAX_ENTRIES} entries already: delete some first`);
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  await env.DB.prepare(
+    "INSERT INTO monologue_entries (id, folder, title, description, body, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?)"
+  )
+    .bind(id, folder, title, entryDescription(body.description), entryBody(body.body), now, now)
+    .run();
+  return json({ id }, 201);
+}
+
+async function updateEntry(request, env, id) {
+  const body = await readJson(request);
+  if (!(await hasRow(env, "monologue_entries", id))) throw new HttpError(404, "no such entry");
+  const sets = [];
+  const values = [];
+  const set = (column, value) => {
+    sets.push(column + " = ?");
+    values.push(value);
+  };
+  if ("folder" in body) set("folder", await entryFolder(env, body.folder));
+  if ("title" in body) set("title", entryTitle(body.title));
+  if ("description" in body) set("description", entryDescription(body.description));
+  if ("body" in body) set("body", entryBody(body.body));
+  if (sets.length) {
+    set("updated_at", Date.now());
+    await env.DB.prepare(`UPDATE monologue_entries SET ${sets.join(", ")} WHERE id = ?`).bind(...values, id).run();
+  }
+  return json({ ok: true });
+}
+
+async function deleteEntry(env, id) {
+  if (!(await hasRow(env, "monologue_entries", id))) throw new HttpError(404, "no such entry");
+  await env.DB.prepare("DELETE FROM monologue_entries WHERE id = ?").bind(id).run();
+  return json({ ok: true });
 }
 
 // ---------- media files ----------

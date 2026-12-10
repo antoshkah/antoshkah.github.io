@@ -4,3 +4,6 @@ CREATE TABLE IF NOT EXISTS likes (key TEXT PRIMARY KEY, count INTEGER NOT NULL D
 CREATE TABLE IF NOT EXISTS archive (id TEXT PRIMARY KEY, key TEXT NOT NULL, thumb TEXT NOT NULL, w INTEGER NOT NULL, h INTEGER NOT NULL, created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS archive_created ON archive (created_at);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS monologue_folders (id TEXT PRIMARY KEY, name TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS monologue_entries (id TEXT PRIMARY KEY, folder TEXT NOT NULL, title TEXT NOT NULL, description TEXT NOT NULL DEFAULT '', body TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS monologue_entries_folder ON monologue_entries (folder, created_at);

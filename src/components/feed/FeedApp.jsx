@@ -2,8 +2,9 @@
 //
 // the feed opens straight into moments, with the nav docked at the bottom like an app's tab bar. a small
 // round exit button at the end of the bar leaves the feed for the site's menu (/main).
-// each section has its own address (#moments, #archive, #stereo, #monologue; an open moment is #moments/<id>), so
-// links and the browser's back button work.
+// each section has its own address (#moments, #archive, #stereo, #monologue; an open moment is #moments/<id>, a
+// monologue folder #monologue/<folder> and an entry #monologue/<folder>/<entry>), so links and the browser's back
+// button work.
 //
 // data comes from the feed api (public/feed/config.js); without one, or if it can't be reached, demo data is
 // shown. moments open in feed.js's moment page, with one like button (React Bits PulseHeart) for the whole moment.
@@ -12,7 +13,7 @@ import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "./Moments.jsx";
 import Archive from "./Archive.jsx";
 import Stereo from "./Stereo.jsx";
-import Monologue from "./Monologue.jsx";
+import Monologue, { foldersFrom } from "./Monologue.jsx";
 import { ArchiveIcon, MomentsIcon, MonologueIcon, StereoIcon } from "./icons.jsx";
 import { mountLike, seedCounts, setLikesApi } from "./likes.js";
 import { genresFrom } from "./stereo-tracks.js";
@@ -43,6 +44,16 @@ function currentRoute() {
 // feed.js calls this when it shows a moment: the moment's PulseHeart
 const like = (moment, host) => mountLike(moment, host, 18);
 
+const feedApi = () => ((window.FEED_CONFIG && window.FEED_CONFIG.api) || "").replace(/\/+$/, "");
+
+// a monologue entry with its text (/feed lists entries without it)
+function loadEntry(id) {
+  return fetch(feedApi() + "/monologue/entries/" + encodeURIComponent(id)).then((res) => {
+    if (!res.ok) throw new Error(res.status);
+    return res.json();
+  });
+}
+
 // a door with an arrow leaving it
 function ExitIcon() {
   return (
@@ -58,17 +69,23 @@ export default function FeedApp({ backHref }) {
   const theme = useSiteTheme();
   const narrow = useMedia("(max-width: 520px)");
   const [route, setRoute] = useState(currentRoute);
-  const [data, setData] = useState(null); // { moments, byId, archive, genres }
+  const [data, setData] = useState(null); // { moments, byId, archive, genres, folders }
   const [note, setNote] = useState("");
 
   // ---------- data ----------
   useEffect(() => {
-    const api = ((window.FEED_CONFIG && window.FEED_CONFIG.api) || "").replace(/\/+$/, "");
+    const api = feedApi();
     const use = (raw, why) => {
       const prepared = window.Feed.prepare(raw);
       const archive = Array.isArray(raw.archive) ? raw.archive.filter((p) => p && p.src) : [];
       seedCounts(prepared.moments);
-      setData({ moments: prepared.moments, byId: prepared.byId, archive, genres: genresFrom(raw.stereo) });
+      setData({
+        moments: prepared.moments,
+        byId: prepared.byId,
+        archive,
+        genres: genresFrom(raw.stereo),
+        folders: foldersFrom(raw.monologue),
+      });
       if (why) setNote(why);
     };
     const demo = (why) => {
@@ -142,6 +159,7 @@ export default function FeedApp({ backHref }) {
     document.documentElement.classList.add("fa-no-scroll");
   }, []);
 
+  const monologuePath = route.section === "monologue" ? route.id : null;
   const section = useMemo(() => {
     if (!data) return <p className="fa-loading">loading…</p>;
     switch (route.section) {
@@ -152,11 +170,11 @@ export default function FeedApp({ backHref }) {
       case "stereo":
         return <Stereo genres={data.genres} />;
       case "monologue":
-        return <Monologue />;
+        return <Monologue folders={data.folders} path={monologuePath} loadEntry={loadEntry} />;
       default:
         return null;
     }
-  }, [data, route.section, theme, narrow, openMoment]);
+  }, [data, route.section, monologuePath, theme, narrow, openMoment]);
 
   return (
     <div className="fa" data-docked="" data-section={route.section}>

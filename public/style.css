@@ -7,6 +7,9 @@
   --font-code: "IA Writer Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
   --font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
+  /* monologue's writing: a reading serif the device already has (Iowan Old Style or Charter on iPhones and Macs,
+     Sitka or Cambria on Windows, Georgia elsewhere) */
+  --font-serif: "Iowan Old Style", Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
 }
 
 @font-face {

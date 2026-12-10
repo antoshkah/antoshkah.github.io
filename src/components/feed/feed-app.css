@@ -627,6 +627,218 @@ body.theme-dark .fa-year-menu {
   }
 }
 
+/* ---------- monologue (Monologue.jsx): the folders, a folder's entries, an entry to read, each in the middle of the
+   screen both ways, with no lines between things. the writing is in the serif (style.css --font-serif), the rest in
+   the site's font. it scrolls inside the section, clear of the nav ---------- */
+.fa-mono {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding:
+    calc(1.5rem + env(safe-area-inset-top, 0px))
+    max(clamp(1.25rem, 5vw, 2.5rem), env(safe-area-inset-right, 0px))
+    calc(var(--fa-nav-room) + 1.5rem)
+    max(clamp(1.25rem, 5vw, 2.5rem), env(safe-area-inset-left, 0px));
+}
+
+/* auto margins put the view in the middle while it fits, and let it start at the top and scroll once it's taller
+   than the screen (centring it outright would cut off its top) */
+.fa-mono-page {
+  flex: none;
+  width: min(100%, 40rem);
+  margin: auto;
+  text-align: center;
+  animation: fa-in 450ms var(--fa-ease) both;
+}
+
+/* an entry's page: a narrower column */
+.fa-mono-page[data-view="entry"] {
+  width: min(100%, 38rem);
+}
+
+.fa-mono-head {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  margin-bottom: 1.75rem;
+}
+
+.fa-mono-heading {
+  margin: 0;
+  font-size: clamp(1.9rem, 7vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+/* headings take the focus when a view opens (for screen readers), without a ring */
+.fa-mono-heading:focus,
+.fa-mono-title:focus {
+  outline: none;
+}
+
+/* /post's controls for a folder, under its name */
+.fa-mono-tools {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+/* the folders and the entries: outlined boxes, one under another, all as wide; the outline darkens and the box takes
+   a soft wash under the finger or the pointer */
+.fa-mono-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.fa-mono-folders {
+  width: min(100%, 22rem);
+}
+
+.fa-mono-entries {
+  width: min(100%, 30rem); /* room for a description on a line or two */
+}
+
+.fa-mono-folder,
+.fa-mono-entry {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 1.1rem 1rem;
+  border: 1.5px solid color-mix(in srgb, var(--text) 45%, transparent);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fa-mono-folder:hover,
+.fa-mono-entry:hover,
+.fa-mono-folder:focus-visible,
+.fa-mono-entry:focus-visible {
+  border-color: var(--text);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.fa-mono-folder:focus-visible,
+.fa-mono-entry:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+
+.fa-mono-folder:active,
+.fa-mono-entry:active {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.fa-mono-folder {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* an entry in its folder: the title, the description under it, both in the serif */
+.fa-mono-entry {
+  gap: 0.3rem;
+}
+
+.fa-mono-entry-title {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fa-mono-entry-desc {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  line-height: 1.45;
+  opacity: 0.72;
+}
+
+.fa-mono-note {
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+
+/* back, one level up: the moment page's back button (style.css .back-button), centred under the list or the text */
+.fa-mono-back {
+  margin: 2.5rem auto 0;
+}
+
+/* one entry, to read: the title, the description in italics, then the text */
+.fa-mono-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 7vw, 2.9rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.fa-mono-desc {
+  margin: 0.75rem 0 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.1rem, 3.6vw, 1.3rem);
+  font-style: italic;
+  line-height: 1.45;
+  opacity: 0.75;
+}
+
+.fa-mono-body {
+  margin-top: 2rem;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+
+.fa-mono-body p {
+  margin: 0 0 1.1em;
+  white-space: pre-wrap; /* a single line break stays one */
+}
+
+.fa-mono-body p:last-child {
+  margin-bottom: 0;
+}
+
+.fa-mono-body .fa-mono-note {
+  font-family: var(--font);
+  font-size: 0.9rem;
+}
+
+/* a web address in the text: underlined in the text's own colour, opens in a new tab */
+.fa-mono-body a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.fa-mono-body a:hover,
+.fa-mono-body a:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
 /* ---------- an empty section (Placeholder.jsx): the scanner, and the section's name over it ---------- */
 .fa-placeholder {
   position: absolute;
@@ -662,7 +874,8 @@ body.theme-dark .fa-year-menu {
 
   .fa-section,
   .fa-carousel,
-  .fa-exit {
+  .fa-exit,
+  .fa-mono-page {
     animation: none;
   }
 
