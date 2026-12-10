@@ -33,6 +33,39 @@
     return node;
   }
 
+  // text with its web addresses (https://…, http://…, www.…) as links that open in a new tab. built from text nodes
+  // and <a>s, never html, so nothing typed can become markup; and only those three starts make a link, so no other
+  // kind of address (javascript:…) can. punctuation ending the sentence isn't part of an address, nor a closing
+  // bracket without its opening one: "see https://x.com/a." links https://x.com/a
+  const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"]+/gi;
+  const count = (s, c) => s.split(c).length - 1;
+
+  function linked(tag, cls, value) {
+    const node = el(tag, cls);
+    let at = 0;
+    for (const found of value.matchAll(URL_RE)) {
+      let url = found[0];
+      for (;;) {
+        const end = url.slice(-1);
+        if (/[.,;:!?'"]/.test(end)) url = url.slice(0, -1);
+        else if (end === ")" && count(url, "(") < count(url, ")")) url = url.slice(0, -1);
+        else if (end === "]" && count(url, "[") < count(url, "]")) url = url.slice(0, -1);
+        else break;
+      }
+      if (found.index > at) node.appendChild(document.createTextNode(value.slice(at, found.index)));
+      const a = el("a", "", {
+        href: (/^www\./i.test(url) ? "https://" : "") + url,
+        target: "_blank",
+        rel: "noopener noreferrer",
+      });
+      a.textContent = url;
+      node.appendChild(a);
+      at = found.index + url.length;
+    }
+    if (at < value.length) node.appendChild(document.createTextNode(value.slice(at)));
+    return node;
+  }
+
   function iconSvg(name) {
     const paths = {
       close: '<line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/>',
@@ -284,7 +317,7 @@
       const heart = likeSpot("mo-like", m, like, cleanups);
       if (heart) meta.appendChild(heart);
       body.appendChild(meta);
-      if (m.description) body.appendChild(text("p", "mo-desc", m.description));
+      if (m.description) body.appendChild(linked("p", "mo-desc", m.description));
 
       if (m.photos.length) {
         const gallery = el("div", "mo-gallery");

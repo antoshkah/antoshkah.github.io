@@ -325,6 +325,19 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   overflow-wrap: anywhere;
 }
 
+/* a web address in the description (feed.js linked()): underlined in the text's own colour, opens in a new tab */
+.mo-desc a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.mo-desc a:hover,
+.mo-desc a:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
 /* the rest of the photos: two loose columns */
 .mo-gallery {
   columns: 2 12rem;
