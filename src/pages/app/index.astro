@@ -1,0 +1,21 @@
+---
+// #stats opens app/stats/ first (what it is, the repo, a way in); the app itself is /stats/, a separate repo
+// (antoshkah/stats) with its own GitHub Pages deploy, served under this domain
+import Page from "../../layouts/Page.astro";
+import BackButton from "../../components/BackButton.astro";
+import { url } from "../../lib/url";
+---
+
+<Page title="app">
+  <main class="center">
+    <nav class="links" aria-label="Apps">
+      <a class="link" href={url("app/stats/")} data-shortcut-key="s">#stats</a>
+      <span class="link link-disabled wip" aria-disabled="true"><span class="wip-cut">w</span><span class="wip-cut">i</span><span class="wip-cut">p</span></span>
+      <span class="link link-disabled wip" aria-disabled="true"><span class="wip-cut">w</span><span class="wip-cut">i</span><span class="wip-cut">p</span></span>
+    </nav>
+    <div class="page-footer">
+      <BackButton href={url("main/")} />
+    </div>
+  </main>
+  <script is:inline src={url("script.js")}></script>
+</Page>

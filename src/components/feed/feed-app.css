@@ -1,0 +1,891 @@
+/* the feed page (FeedApp.jsx). uses the site's --bg / --text, so it follows light and dark mode.
+   phones: everything keeps clear of the notch and the home bar (env(safe-area-inset-*)) */
+
+html.fa-no-scroll,
+html.fa-no-scroll body {
+  overflow: hidden;
+}
+
+.fa {
+  --fa-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --fa-nav-gap: max(2rem, calc(1rem + env(safe-area-inset-bottom, 0px))); /* nav's distance from the bottom edge, clear of the phone's home bar */
+  --fa-nav-room: calc(var(--fa-nav-gap) + 4.3rem); /* what a section leaves free for the nav */
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+/* ---------- the nav: docked at the bottom ---------- */
+/* a full-width strip that centres the nav (centring with left: 50% would let it use only half the screen's
+   width, so it wrapped onto two lines on phones) */
+.fa-nav {
+  position: fixed;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: 50%;
+  display: flex;
+  justify-content: center;
+  padding: 0 0.5rem;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition:
+    top 750ms var(--fa-ease),
+    transform 750ms var(--fa-ease);
+}
+
+.fa-nav > * {
+  pointer-events: auto;
+}
+
+.fa[data-docked] .fa-nav {
+  top: calc(100vh - var(--fa-nav-gap));
+  top: calc(100dvh - var(--fa-nav-gap));
+  align-items: center;
+  gap: 0.45rem;
+  transform: translateY(-100%);
+}
+
+.fa-nav .gooey-nav__list {
+  flex-wrap: nowrap;
+}
+
+/* the exit: a small round button at the end of the docked bar, in the bar's own glass */
+.fa-exit {
+  --fa-exit: 46px;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--fa-exit);
+  height: var(--fa-exit);
+  border-radius: 50%;
+  background: rgba(240, 240, 243, 0.8);
+  color: rgba(39, 39, 42, 0.62);
+  box-shadow:
+    0 22px 44px -22px rgba(24, 24, 27, 0.3),
+    0 6px 16px -10px rgba(24, 24, 27, 0.16),
+    inset 0 0 0 1px rgba(24, 24, 27, 0.07);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transition: color 0.2s ease;
+  animation: fa-pop 500ms 350ms var(--fa-ease) both;
+}
+
+.fa-exit[data-theme="dark"] {
+  background: rgba(38, 35, 46, 0.66);
+  color: rgba(244, 244, 245, 0.62);
+  box-shadow:
+    0 22px 44px -20px rgba(0, 0, 0, 0.8),
+    0 6px 16px -8px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.fa-exit svg {
+  width: 44%;
+  height: 44%;
+}
+
+.fa-exit:hover,
+.fa-exit:focus-visible {
+  color: var(--text);
+}
+
+.fa-exit:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+@keyframes fa-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* the bar's items are icons (icons.jsx): a little square-ish padding round each, the exit a touch smaller than the bar */
+.fa-nav .gooey-nav--md {
+  --gn-x: 14px;
+  --gn-y: 9px;
+}
+
+.fa-nav .gooey-nav--sm {
+  --gn-x: 12px;
+  --gn-y: 8px;
+}
+
+.fa-nav .gooey-nav__icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.fa-nav .gooey-nav--sm .gooey-nav__icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+/* phones: a smaller exit */
+@media (max-width: 520px) {
+  .fa-exit {
+    --fa-exit: 40px;
+  }
+}
+
+/* ---------- inside a section: it fills the screen, the nav floats over its bottom edge ---------- */
+.fa-section {
+  position: fixed;
+  inset: 0;
+  animation: fa-in 600ms 120ms var(--fa-ease) both;
+}
+
+/* the "demo data" note, along the bottom just above the nav */
+.fa-note.fd-note {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--fa-nav-room) - 0.6rem);
+  margin: 0;
+  padding: 0 1rem;
+  pointer-events: none;
+}
+
+.fa-loading {
+  padding: 4rem 1rem;
+  text-align: center;
+  opacity: 0.6;
+}
+
+@keyframes fa-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- moments: one year's carousel, the year a dropdown to pick another ---------- */
+.fa-moments {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 0 calc(var(--fa-nav-room) + 1.25rem);
+}
+
+.fa-year-bar {
+  position: relative;
+  z-index: 5; /* the dropdown opens over the carousel */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(100%, 80rem);
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 2.5rem);
+}
+
+.fa-year-picker {
+  position: relative;
+}
+
+.fa-year-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.fa-year-btn:disabled {
+  cursor: default;
+}
+
+.fa-year-btn:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 4px;
+}
+
+/* the year, one box per digit, so a digit that changes can roll over on its own */
+.fa-year-title {
+  display: inline-flex;
+  align-items: flex-start;
+  font-size: clamp(2.2rem, 8vw, 4rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.fa-digit {
+  display: block;
+  height: 1em;
+}
+
+.fa-digit-roll {
+  clip-path: inset(0 -0.25em); /* cut off above and below only */
+}
+
+.fa-digit-track {
+  display: flex;
+  flex-direction: column;
+}
+
+.fa-digit-track > span {
+  height: 1em;
+}
+
+/* up: the old digit leaves upwards and the new one comes from below (a newer year); down: the other way */
+.fa-digit-roll[data-dir="up"] .fa-digit-track {
+  animation: fa-roll-up 700ms var(--fa-ease) both;
+}
+
+.fa-digit-roll[data-dir="down"] .fa-digit-track {
+  animation: fa-roll-down 700ms var(--fa-ease) both;
+}
+
+@keyframes fa-roll-up {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@keyframes fa-roll-down {
+  from {
+    transform: translateY(-50%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.fa-year-chevron {
+  width: clamp(1.1rem, 3vw, 1.5rem);
+  height: clamp(1.1rem, 3vw, 1.5rem);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.45;
+  transition:
+    transform 400ms var(--fa-ease),
+    opacity 200ms ease;
+}
+
+.fa-year-btn:hover .fa-year-chevron,
+.fa-year-chevron[data-open] {
+  opacity: 0.9;
+}
+
+.fa-year-chevron[data-open] {
+  transform: rotate(180deg);
+}
+
+/* the dropdown: a small glass card under the year, in the nav bar's own glass */
+.fa-year-menu {
+  position: absolute;
+  top: calc(100% + 0.6rem);
+  left: -0.35rem;
+  width: max-content; /* as wide as the years in it */
+  max-height: min(55vh, 26rem);
+  overflow-y: auto;
+  margin: 0;
+  padding: 0.35rem;
+  list-style: none;
+  border-radius: 18px;
+  background: rgba(240, 240, 243, 0.86);
+  color: var(--text);
+  box-shadow:
+    0 22px 44px -22px rgba(24, 24, 27, 0.3),
+    0 6px 16px -10px rgba(24, 24, 27, 0.16),
+    inset 0 0 0 1px rgba(24, 24, 27, 0.07);
+  -webkit-backdrop-filter: blur(20px) saturate(1.6);
+  backdrop-filter: blur(20px) saturate(1.6);
+  transform-origin: top left;
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-6px) scale(0.96);
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--fa-ease),
+    visibility 0s 300ms;
+}
+
+body.theme-dark .fa-year-menu {
+  background: rgba(16, 16, 16, 0.86);
+  box-shadow:
+    0 22px 44px -20px rgba(0, 0, 0, 0.8),
+    0 6px 16px -8px rgba(0, 0, 0, 0.5),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+.fa-year-menu[data-open] {
+  visibility: visible;
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 200ms ease,
+    transform 380ms var(--fa-ease);
+}
+
+/* lots of years: two columns, so the list stays short */
+.fa-year-menu[data-wide] {
+  display: grid;
+  grid-template-columns: repeat(2, auto);
+}
+
+.fa-year-opt {
+  display: block;
+  width: 100%;
+  padding: 0.45rem 0.8rem;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(-4px);
+  transition:
+    opacity 200ms ease,
+    transform 300ms var(--fa-ease),
+    background-color 150ms ease;
+}
+
+.fa-year-menu[data-open] .fa-year-opt {
+  opacity: 1;
+  transform: none;
+  transition-delay: calc(60ms + var(--i) * 35ms), calc(60ms + var(--i) * 35ms), 0s;
+}
+
+.fa-year-opt:hover,
+.fa-year-opt:focus-visible {
+  background: color-mix(in srgb, currentColor 8%, transparent);
+  outline: none;
+}
+
+.fa-year-opt[aria-selected="true"] {
+  background: color-mix(in srgb, currentColor 13%, transparent);
+}
+
+/* the carousel: a new year fades in; the old one fades out first (data-fading). dimmed while the dropdown is open */
+.fa-stage {
+  position: relative;
+  min-height: 0;
+}
+
+.fa-carousel {
+  position: absolute;
+  inset: 0;
+  animation: fa-stage-in 700ms var(--fa-ease) backwards; /* backwards: once in, the transitions below take over */
+  transition:
+    opacity 380ms ease,
+    filter 380ms ease,
+    transform 500ms var(--fa-ease);
+}
+
+.fa-carousel[data-dim] {
+  opacity: 0.35;
+  filter: blur(2px);
+  pointer-events: none; /* a tap beside the dropdown just closes it */
+}
+
+.fa-carousel[data-fading] {
+  opacity: 0;
+  filter: blur(10px);
+  transform: scale(0.97);
+  pointer-events: none;
+}
+
+@keyframes fa-stage-in {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: scale(1.03);
+  }
+}
+
+/* ---------- archive: the sphere ---------- */
+.fa-archive {
+  position: absolute;
+  inset: 0;
+}
+
+.fa-archive-info {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.fa-archive-count {
+  position: absolute;
+  top: calc(1.35rem + env(safe-area-inset-top, 0px));
+  right: calc(1rem + env(safe-area-inset-right, 0px));
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.55;
+}
+
+/* ---------- stereo: the picked genre's song in Spotify's and Apple Music's players, the list of genres under it ---------- */
+/* Stereo.jsx sets --bg (the colour of Spotify's player, or white) and --text (black or white) for the genre */
+.fa-stereo {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) clamp(1rem, 4vw, 3rem) var(--fa-nav-room);
+  background: var(--bg);
+  color: var(--text);
+  transition:
+    background-color 500ms ease,
+    color 500ms ease;
+}
+
+.fa-stereo-side {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: safe center;
+  gap: 0.9rem;
+  width: min(100%, 46rem);
+  min-height: 0;
+  padding: 0.25rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+.fa-stereo-side::-webkit-scrollbar {
+  display: none;
+}
+
+/* the two players, side by side when there's room */
+.fa-players {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.fa-embed {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+}
+
+.fa-embed-apple {
+  overflow: hidden;
+}
+
+.fa-players-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  opacity: 0.55;
+}
+
+/* the list (GenreList.jsx): a few rows tall (--fa-list-rows, at most about a third of the screen), the picked row
+   in a band in the middle between two faint lines, the rest fading out towards the top and bottom */
+.fa-list {
+  position: relative;
+  flex: none;
+  width: min(100%, 34rem);
+  height: min(calc(var(--fa-list-rows, 5) * 64px), 38vh);
+  height: min(calc(var(--fa-list-rows, 5) * 64px), 38dvh);
+  margin-top: 0.75rem;
+}
+
+.fa-list::before,
+.fa-list::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.2;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+.fa-list::before {
+  top: calc(50% - 32px);
+}
+
+.fa-list::after {
+  top: calc(50% + 32px);
+}
+
+/* reached with the keyboard: the band's lines darken, to show the list has focus */
+.fa-list:has(.fa-list-scroll:focus-visible)::before,
+.fa-list:has(.fa-list-scroll:focus-visible)::after {
+  opacity: 0.6;
+}
+
+.fa-list-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  outline: none;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 32%, #000 68%, transparent);
+}
+
+.fa-list-scroll::-webkit-scrollbar {
+  display: none;
+}
+
+/* room above the first row and below the last, so each can reach the middle */
+.fa-list-pad {
+  height: calc(50% - 32px);
+}
+
+/* a row: 64px tall (GenreList.jsx's ROW), the name on the left, the song's title (bold) and artist on the right */
+.fa-list-row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: center;
+  gap: 1rem;
+  height: 64px;
+  padding: 0 0.25rem;
+  scroll-snap-align: center;
+  cursor: pointer;
+  opacity: 0.28;
+  transition: opacity 250ms ease;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fa-list-row[data-near] {
+  opacity: 0.5;
+}
+
+.fa-list-row[aria-selected="true"] {
+  opacity: 1;
+}
+
+.fa-list-name,
+.fa-list-song b,
+.fa-list-song span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fa-list-name {
+  font-size: 0.95rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
+.fa-list-song {
+  display: grid;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.fa-list-song b {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.fa-list-song span {
+  font-size: 0.82rem;
+  font-weight: 400;
+}
+
+@media (max-width: 720px) {
+  .fa-stereo {
+    padding-top: calc(1rem + env(safe-area-inset-top, 0px));
+  }
+
+  .fa-stereo-side {
+    justify-content: flex-start;
+  }
+}
+
+/* ---------- monologue (Monologue.jsx): the folders, a folder's entries, an entry to read, each in the middle of the
+   screen both ways, with no lines between things. the writing is in the serif (style.css --font-serif), the rest in
+   the site's font. it scrolls inside the section, clear of the nav ---------- */
+.fa-mono {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding:
+    calc(1.5rem + env(safe-area-inset-top, 0px))
+    max(clamp(1.25rem, 5vw, 2.5rem), env(safe-area-inset-right, 0px))
+    calc(var(--fa-nav-room) + 1.5rem)
+    max(clamp(1.25rem, 5vw, 2.5rem), env(safe-area-inset-left, 0px));
+}
+
+/* auto margins put the view in the middle while it fits, and let it start at the top and scroll once it's taller
+   than the screen (centring it outright would cut off its top) */
+.fa-mono-page {
+  flex: none;
+  width: min(100%, 40rem);
+  margin: auto;
+  text-align: center;
+  animation: fa-in 450ms var(--fa-ease) both;
+}
+
+/* an entry's page: a narrower column */
+.fa-mono-page[data-view="entry"] {
+  width: min(100%, 38rem);
+}
+
+.fa-mono-head {
+  display: grid;
+  justify-items: center;
+  gap: 0.9rem;
+  margin-bottom: 1.75rem;
+}
+
+.fa-mono-heading {
+  margin: 0;
+  font-size: clamp(1.9rem, 7vw, 2.75rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+}
+
+/* headings take the focus when a view opens (for screen readers), without a ring */
+.fa-mono-heading:focus,
+.fa-mono-title:focus {
+  outline: none;
+}
+
+/* /post's controls for a folder, under its name */
+.fa-mono-tools {
+  display: flex;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+/* the folders and the entries: outlined boxes, one under another, all as wide; the outline darkens and the box takes
+   a soft wash under the finger or the pointer */
+.fa-mono-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0 auto;
+  padding: 0;
+  list-style: none;
+}
+
+.fa-mono-folders {
+  width: min(100%, 22rem);
+}
+
+.fa-mono-entries {
+  width: min(100%, 30rem); /* room for a description on a line or two */
+}
+
+.fa-mono-folder,
+.fa-mono-entry {
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  margin: 0;
+  padding: 1.1rem 1rem;
+  border: 1.5px solid color-mix(in srgb, var(--text) 45%, transparent);
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    border-color 150ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fa-mono-folder:hover,
+.fa-mono-entry:hover,
+.fa-mono-folder:focus-visible,
+.fa-mono-entry:focus-visible {
+  border-color: var(--text);
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.fa-mono-folder:focus-visible,
+.fa-mono-entry:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 3px;
+}
+
+.fa-mono-folder:active,
+.fa-mono-entry:active {
+  background: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+.fa-mono-folder {
+  font-size: 1.15rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* an entry in its folder: the title, the description under it, both in the serif */
+.fa-mono-entry {
+  gap: 0.3rem;
+}
+
+.fa-mono-entry-title {
+  font-family: var(--font-serif);
+  font-size: 1.25rem;
+  font-weight: 600;
+  line-height: 1.25;
+}
+
+.fa-mono-entry-desc {
+  font-family: var(--font-serif);
+  font-size: 1rem;
+  line-height: 1.45;
+  opacity: 0.72;
+}
+
+.fa-mono-note {
+  margin: 1.5rem 0;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+
+/* back, one level up: the moment page's back button (style.css .back-button), centred under the list or the text */
+.fa-mono-back {
+  margin: 2.5rem auto 0;
+}
+
+/* one entry, to read: the title, the description in italics, then the text */
+.fa-mono-title {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2rem, 7vw, 2.9rem);
+  font-weight: 600;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+}
+
+.fa-mono-desc {
+  margin: 0.75rem 0 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.1rem, 3.6vw, 1.3rem);
+  font-style: italic;
+  line-height: 1.45;
+  opacity: 0.75;
+}
+
+.fa-mono-body {
+  margin-top: 2rem;
+  font-family: var(--font-serif);
+  font-size: 1.15rem;
+  line-height: 1.75;
+  overflow-wrap: break-word;
+}
+
+.fa-mono-body p {
+  margin: 0 0 1.1em;
+  white-space: pre-wrap; /* a single line break stays one */
+}
+
+.fa-mono-body p:last-child {
+  margin-bottom: 0;
+}
+
+.fa-mono-body .fa-mono-note {
+  font-family: var(--font);
+  font-size: 0.9rem;
+}
+
+/* a web address in the text: underlined in the text's own colour, opens in a new tab */
+.fa-mono-body a {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.18em;
+}
+
+.fa-mono-body a:hover,
+.fa-mono-body a:focus-visible {
+  text-decoration-thickness: 2px;
+}
+
+/* ---------- an empty section (Placeholder.jsx): the scanner, and the section's name over it ---------- */
+.fa-placeholder {
+  position: absolute;
+  inset: 0;
+}
+
+.fa-placeholder-text {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.fa-placeholder-text h2 {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 5.5rem);
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+
+.fa-placeholder-text p {
+  margin: 0.5rem 0 0;
+  font-size: 0.9rem;
+  opacity: 0.6;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fa-nav {
+    transition: none;
+  }
+
+  .fa-section,
+  .fa-carousel,
+  .fa-exit,
+  .fa-mono-page {
+    animation: none;
+  }
+
+  .fa-digit-roll .fa-digit-track {
+    animation-duration: 1ms; /* still lands on the new digit */
+  }
+
+  .fa-carousel,
+  .fa-year-menu,
+  .fa-year-opt {
+    transition: none;
+  }
+}

@@ -1,0 +1,17 @@
+---
+// the site's back button: a straight arrow in a circle. clicked, the circle unwinds round back to where it starts
+// while everything else on the page fades out in step with it, then the button goes too (script.js
+// backArrowGo + style.css .back-going). script.js recognises it by aria-label="back", so keep that label.
+// public/feed/feed.js draws the same button for a moment's page: keep the two svgs alike.
+interface Props {
+  href: string;
+}
+const { href } = Astro.props;
+---
+
+<a class="icon-button back-button" href={href} aria-label="back">
+  <svg class="back-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle class="back-ring" cx="24" cy="24" r="22.5" pathLength="100"></circle>
+    <g class="back-arrow"><path d="M31.5 24H17.5"></path><polyline points="22.5 17.5 16 24 22.5 30.5"></polyline></g>
+  </svg>
+</a>

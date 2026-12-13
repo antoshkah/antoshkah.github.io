@@ -1,0 +1,10 @@
+{
+  "name": "post",
+  "short_name": "post",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#e8e3db",
+  "theme_color": "#e8e3db",
+  "icons": [{ "src": "../images/favicon.png", "type": "image/png", "sizes": "any" }]
+}

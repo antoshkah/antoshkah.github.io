@@ -1,0 +1,360 @@
+---
+// the main page: the name in the middle (components/MainTitle.jsx: "antoshkah" is written, backspaced to "kah!",
+// which then becomes React Bits TechText, letters you can drag around), and a hamburger at the top. its menu opens in
+// the middle of the screen (feed and apps, then the light/dark button with an info icon for about beside it), and
+// the page fades back while it's open. the
+// words are React Bits GradientText in the theme's colours (components/MenuWord.jsx); on phones the hamburger and
+// the words are a little bigger, for thumbs. behind it all, React Bits Heatwave in the theme's colours, coming
+// down from the top (components/MainBackground.jsx).
+import Page from "../../layouts/Page.astro";
+import MainTitle from "../../components/MainTitle.jsx";
+import MainBackground from "../../components/MainBackground.jsx";
+import MenuWord from "../../components/MenuWord.jsx";
+import { url } from "../../lib/url";
+---
+
+<Page title="main">
+  <main class="home" id="home">
+    <MainBackground client:only="react" />
+    <div class="home-stage">
+      <MainTitle client:only="react" />
+    </div>
+
+    <button class="home-burger" id="home-burger" type="button" aria-label="menu" aria-expanded="false" aria-controls="home-menu">
+      <span></span>
+      <span></span>
+      <span></span>
+    </button>
+
+    <nav class="home-menu" id="home-menu" aria-label="Primary" inert>
+      <!-- aria-label: the word is drawn by GradientText once React is up, so the link has its name before that -->
+      <a class="home-link" href={url("feed/")} aria-label="feed" data-shortcut-key="f" style="--i: 0"><MenuWord client:only="react" label="feed" /></a>
+      <a class="home-link" href={url("app/")} aria-label="apps" data-shortcut-key="a" style="--i: 1"><MenuWord client:only="react" label="apps" /></a>
+      <div class="home-tools">
+        <!-- light / dark: a full circle in light mode, a crescent moon in dark mode; a click switches -->
+        <button class="home-theme" id="theme-button" type="button" aria-label="switch to light mode" style="--i: 2">
+          <span class="home-orb" aria-hidden="true"></span>
+        </button>
+        <!-- about: an info icon beside the theme button (same round button) -->
+        <a class="home-theme home-info" href={url("about/")} aria-label="about" title="about" data-shortcut-key="b" style="--i: 3">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9.5"></circle>
+            <path d="M12 11v5.5"></path>
+            <circle cx="12" cy="7.6" r="0.6" fill="currentColor"></circle>
+          </svg>
+        </a>
+      </div>
+    </nav>
+  </main>
+
+  <script is:inline>
+    (function () {
+      const home = document.getElementById("home");
+      const burger = document.getElementById("home-burger");
+      const menu = document.getElementById("home-menu");
+
+      function setOpen(open) {
+        if (home.classList.contains("menu-open") === open) return;
+        home.classList.toggle("menu-open", open);
+        burger.setAttribute("aria-expanded", String(open));
+        burger.setAttribute("aria-label", open ? "close the menu" : "menu");
+        menu.inert = !open;
+        if (open) menu.querySelector("a").focus({ preventScroll: true });
+      }
+
+      burger.addEventListener("click", () => setOpen(!home.classList.contains("menu-open")));
+
+      // a tap anywhere else closes it, as does escape
+      document.addEventListener("pointerdown", (e) => {
+        if (!e.target.closest(".home-menu, .home-burger")) setOpen(false);
+      });
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && home.classList.contains("menu-open")) {
+          setOpen(false);
+          burger.focus({ preventScroll: true });
+        }
+      });
+
+      // back to this page from another (the browser's back button): closed again
+      addEventListener("pageshow", (e) => e.persisted && setOpen(false));
+    })();
+  </script>
+  <script is:inline src={url("script.js")}></script>
+  <script is:inline>
+    // the theme button (script.js saves the theme in this browser and applies it on every page). its look follows
+    // the theme by css (body.theme-dark); here it only switches and keeps its label saying what a click does
+    (function () {
+      const button = document.getElementById("theme-button");
+
+      function show() {
+        const next = window.siteTheme.get() === "dark" ? "light" : "dark";
+        button.setAttribute("aria-label", `switch to ${next} mode`);
+        button.title = `switch to ${next} mode`;
+      }
+
+      button.addEventListener("click", () => {
+        window.siteTheme.set(window.siteTheme.get() === "dark" ? "light" : "dark");
+      });
+      window.addEventListener("site-theme-change", show); // also when another tab changes it
+      show();
+    })();
+  </script>
+</Page>
+
+<style is:global>
+  html:has(.home),
+  html:has(.home) body {
+    overflow: hidden;
+  }
+
+  .home {
+    --home-ease: cubic-bezier(0.22, 1, 0.36, 1);
+    position: relative;
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-touch-callout: none;
+  }
+
+  /* the name fills the screen; with the menu open it fades back and settles a touch */
+  .home-stage {
+    position: fixed;
+    z-index: 1;
+    inset: 0;
+    transition:
+      opacity 600ms var(--home-ease),
+      transform 800ms var(--home-ease);
+  }
+
+  .home.menu-open .home-stage {
+    opacity: 0.1;
+    transform: scale(0.97);
+    pointer-events: none;
+  }
+
+  /* the heatwave dims too while the menu is open, so the menu words read clearly */
+  .home-bg {
+    transition: opacity 600ms var(--home-ease);
+  }
+
+  .home.menu-open .home-bg {
+    opacity: 0.3;
+  }
+
+  /* ---------- the hamburger: three lines that fold into an × ---------- */
+  .home-burger {
+    position: fixed;
+    z-index: 3;
+    top: calc(env(safe-area-inset-top, 0px) + 1rem);
+    left: 50%;
+    display: grid;
+    place-content: center;
+    gap: 5px;
+    width: 48px;
+    height: 48px;
+    margin-left: -24px;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: background-color 200ms ease;
+  }
+
+  .home-burger:hover,
+  .home-burger:focus-visible {
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+    outline: none;
+  }
+
+  .home-burger span {
+    display: block;
+    width: 22px;
+    height: 3px;
+    border-radius: 3px;
+    background: currentColor;
+    transition:
+      transform 520ms var(--home-ease),
+      opacity 260ms ease;
+  }
+
+  .home.menu-open .home-burger span:nth-child(1) {
+    transform: translateY(8px) rotate(45deg);
+  }
+
+  .home.menu-open .home-burger span:nth-child(2) {
+    opacity: 0;
+    transform: scaleX(0.2);
+  }
+
+  .home.menu-open .home-burger span:nth-child(3) {
+    transform: translateY(-8px) rotate(-45deg);
+  }
+
+  /* ---------- the menu: in the middle of the screen, one word after another ---------- */
+  .home-menu {
+    position: fixed;
+    z-index: 2;
+    top: 50%;
+    left: 0;
+    right: 0;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.9rem;
+    pointer-events: none;
+  }
+
+  .home-link {
+    color: var(--text);
+    font-size: clamp(2.2rem, 8.5vw, 3.2rem);
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    text-decoration: none;
+  }
+
+  .home-link,
+  .home-menu .home-theme {
+    opacity: 0;
+    transform: translateY(-18px);
+    filter: blur(6px);
+    transition:
+      opacity 220ms ease,
+      transform 300ms ease,
+      filter 220ms ease;
+    outline: none;
+  }
+
+  .home.menu-open .home-link,
+  .home.menu-open .home-menu .home-theme {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    pointer-events: auto;
+    transition:
+      opacity 520ms var(--home-ease),
+      transform 700ms var(--home-ease),
+      filter 520ms var(--home-ease);
+    transition-delay: calc(80ms + var(--i) * 70ms);
+  }
+
+  /* reached with the keyboard: a faint round patch behind it, like the hamburger's (no underline) */
+  .home-link:focus-visible {
+    border-radius: 0.5rem;
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+  }
+
+  /* ---------- under the words, side by side: the theme button (a full circle in light, a moon in dark) and the
+     about link (an info icon), both round buttons ---------- */
+  .home-tools {
+    display: flex;
+    gap: 0.9rem;
+    margin-top: 0.6rem;
+  }
+
+  .home-menu .home-theme {
+    display: grid;
+    place-items: center;
+    width: 3.9rem;
+    height: 3.9rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .home-menu .home-theme:hover,
+  .home-menu .home-theme:focus-visible {
+    background: color-mix(in srgb, var(--text) 7%, transparent);
+  }
+
+  .home-info svg {
+    width: 2.15rem;
+    height: 2.15rem;
+  }
+
+  /* light: a full circle. dark: a crescent moon, drawn as a see-through circle whose lit part is an inset shadow,
+     so the moon grows out of the full circle and back */
+  .home-orb {
+    display: block;
+    width: 1.95rem;
+    height: 1.95rem;
+    border-radius: 50%;
+    background: var(--text);
+    box-shadow: inset 0 0 0 0 var(--text);
+    transform: rotate(0deg);
+    transition:
+      background-color 260ms ease,
+      box-shadow 360ms var(--home-ease),
+      transform 520ms var(--home-ease);
+  }
+
+  body.theme-dark .home-orb {
+    background: transparent;
+    box-shadow: inset 0.55rem -0.26rem 0 0 var(--text);
+    transform: rotate(-20deg);
+  }
+
+  .home-theme:active .home-orb {
+    transform: scale(0.88);
+  }
+
+  body.theme-dark .home-theme:active .home-orb {
+    transform: rotate(-20deg) scale(0.88);
+  }
+
+  /* ---------- phones: a bigger hamburger and bigger menu words, with more room around them to tap ---------- */
+  @media (max-width: 520px) {
+    .home-burger {
+      gap: 6px;
+      width: 56px;
+      height: 56px;
+      margin-left: -28px;
+    }
+
+    .home-burger span {
+      width: 26px;
+    }
+
+    /* the lines are 9px apart now (6px gap + 3px line), so they meet in the middle from 9px away */
+    .home.menu-open .home-burger span:nth-child(1) {
+      transform: translateY(9px) rotate(45deg);
+    }
+
+    .home.menu-open .home-burger span:nth-child(3) {
+      transform: translateY(-9px) rotate(-45deg);
+    }
+
+    .home-menu {
+      gap: 0.9rem;
+    }
+
+    /* the padding only widens what a tap can hit */
+    .home-link {
+      padding: 0.4rem 1.5rem;
+      font-size: clamp(2.4rem, 10vw, 3.1rem);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .home-stage,
+    .home-burger span,
+    .home-link,
+    .home.menu-open .home-link,
+    .home-menu .home-theme,
+    .home.menu-open .home-menu .home-theme,
+    .home-orb {
+      transition-duration: 1ms;
+      transition-delay: 0ms;
+    }
+  }
+</style>

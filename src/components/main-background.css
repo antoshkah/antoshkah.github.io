@@ -1,0 +1,15 @@
+/* the main page's Heatwave (MainBackground.jsx): fills the screen behind the name */
+.home-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+
+/* a soft patch of the page's own colour behind the name, so the waves fade out where the letters are */
+.home-bg::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 55% 26% at 50% 50%, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 45%, transparent 100%);
+}
