@@ -42,3 +42,12 @@ export const MonologueIcon = () => (
     <circle cx="2.9" cy="21.2" r="1" fill="currentColor" />
   </Line>
 );
+
+// back: an arrow pointing left, for the exit button at the end of the bar when it's the way back up (inside a moment
+// or a monologue folder). drawn like the exit icon (FeedApp.jsx): stroke 2
+export const BackIcon = () => (
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <line x1="19" y1="12" x2="5" y2="12" />
+    <polyline points="12 19 5 12 12 5" />
+  </svg>
+);

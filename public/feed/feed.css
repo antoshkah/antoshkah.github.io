@@ -217,8 +217,16 @@ body.theme-dark .fd-title .wip-cut:nth-child(even) {
   background: var(--bg);
 }
 
-.mo-back {
-  margin: 2.5rem auto 0;
+/* opened inside a page (openMoment's ctx.host: the feed) instead of over everything: under the page's own top
+   layers, so the feed's nav stays over it, with room at the bottom for that nav */
+.mo-view.mo-in-page {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+}
+
+.mo-in-page .mo-body {
+  padding-bottom: calc(var(--fa-nav-room, 6.3rem) + 1.5rem);
 }
 
 /* optional background: the cover, heavily blurred, fixed behind the page, with a wash of the page colour on top

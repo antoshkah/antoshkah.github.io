@@ -1,14 +1,33 @@
 ---
 // the main page: the name in the middle (components/MainTitle.jsx: "antoshkah" is written, backspaced to "kah!",
 // which then becomes React Bits TechText, letters you can drag around), and a hamburger at the top. its menu opens in
-// the middle of the screen, one row of round icon buttons: feed (moments' circle in a square), apps (the same square
-// with an A), the light/dark button and about (an info icon), and the page fades back while it's open. on phones the
-// hamburger is a little bigger, for thumbs. behind it all, React Bits Heatwave in the theme's colours, coming down
-// from the top (components/MainBackground.jsx).
+// the middle of the screen, one row of round icon buttons, each named under it: feed (moments' circle in a square),
+// apps (the same square with an A), theme (light/dark) and about (an info icon), and the page fades back while it's
+// open. the icons and their names shimmer like the menu's words used to (React Bits GradientText): the theme's warm
+// browns sliding slowly across and back (.home-shine). on phones the hamburger is a little bigger, for thumbs. behind
+// it all, React Bits Heatwave in the theme's colours, coming down from the top (components/MainBackground.jsx).
 import Page from "../../layouts/Page.astro";
 import MainTitle from "../../components/MainTitle.jsx";
 import MainBackground from "../../components/MainBackground.jsx";
 import { url } from "../../lib/url";
+
+// the menu's icons, line drawings on a 24 × 24 grid. each is used as a css mask, a stencil the shimmer shows through
+// (.home-glyph), so it's drawn in black and handed over as a data url
+const glyph = (inner) => {
+  const svg =
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='#000' stroke-width='1.9' " +
+    "stroke-linecap='round' stroke-linejoin='round'>" + inner + "</svg>";
+  return `--glyph: url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+};
+const SQUARE = "<rect x='3.5' y='3.5' width='17' height='17' stroke-linejoin='miter'/>"; // sharp corners
+const GLYPHS = {
+  // the moments icon from the feed's nav (components/feed/icons.jsx MomentsIcon): a circle in a square
+  feed: glyph(SQUARE + "<circle cx='12' cy='12' r='4.6'/>"),
+  // the same square, with an A in it
+  apps: glyph(SQUARE + "<path d='M8.6 16.3 12 7.7l3.4 8.6M9.75 13.4h4.5'/>"),
+  // an info icon
+  about: glyph("<circle cx='12' cy='12' r='9.5'/><path d='M12 11v5.5'/><circle cx='12' cy='7.6' r='0.6' fill='#000'/>"),
+};
 ---
 
 <Page title="main">
@@ -24,32 +43,24 @@ import { url } from "../../lib/url";
       <span></span>
     </button>
 
+    <!-- each icon sits in a round patch (.home-mark) with its name under it (.home-label); the icons are the
+         drawings above (GLYPHS), the theme's a full circle in light mode and a crescent moon in dark mode -->
     <nav class="home-menu" id="home-menu" aria-label="Primary" inert>
-      <!-- feed: the moments icon from the feed's nav (components/feed/icons.jsx MomentsIcon), a circle in a square -->
-      <a class="home-icon" href={url("feed/")} aria-label="feed" title="feed" data-shortcut-key="f" style="--i: 0">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3.5" y="3.5" width="17" height="17" stroke-linejoin="miter"></rect>
-          <circle cx="12" cy="12" r="4.6"></circle>
-        </svg>
+      <a class="home-icon" href={url("feed/")} data-shortcut-key="f" style="--i: 0">
+        <span class="home-mark"><span class="home-glyph home-shine" style={GLYPHS.feed} aria-hidden="true"></span></span>
+        <span class="home-label home-shine">feed</span>
       </a>
-      <!-- apps: the same square, with an A in it -->
-      <a class="home-icon" href={url("app/")} aria-label="apps" title="apps" data-shortcut-key="a" style="--i: 1">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <rect x="3.5" y="3.5" width="17" height="17" stroke-linejoin="miter"></rect>
-          <path d="M8.6 16.3 12 7.7l3.4 8.6M9.75 13.4h4.5"></path>
-        </svg>
+      <a class="home-icon" href={url("app/")} data-shortcut-key="a" style="--i: 1">
+        <span class="home-mark"><span class="home-glyph home-shine" style={GLYPHS.apps} aria-hidden="true"></span></span>
+        <span class="home-label home-shine">apps</span>
       </a>
-      <!-- light / dark: a full circle in light mode, a crescent moon in dark mode; a click switches -->
-      <button class="home-icon home-theme" id="theme-button" type="button" aria-label="switch to light mode" style="--i: 2">
-        <span class="home-orb" aria-hidden="true"></span>
+      <button class="home-icon home-theme" id="theme-button" type="button" aria-label="theme: switch to light mode" style="--i: 2">
+        <span class="home-mark"><span class="home-orb home-shine" aria-hidden="true"></span></span>
+        <span class="home-label home-shine" aria-hidden="true">theme</span>
       </button>
-      <!-- about: an info icon -->
-      <a class="home-icon" href={url("about/")} aria-label="about" title="about" data-shortcut-key="b" style="--i: 3">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.5"></circle>
-          <path d="M12 11v5.5"></path>
-          <circle cx="12" cy="7.6" r="0.6" fill="currentColor"></circle>
-        </svg>
+      <a class="home-icon" href={url("about/")} data-shortcut-key="b" style="--i: 3">
+        <span class="home-mark"><span class="home-glyph home-shine" style={GLYPHS.about} aria-hidden="true"></span></span>
+        <span class="home-label home-shine">about</span>
       </a>
     </nav>
   </main>
@@ -89,13 +100,14 @@ import { url } from "../../lib/url";
   <script is:inline src={url("script.js")}></script>
   <script is:inline>
     // the theme button (script.js saves the theme in this browser and applies it on every page). its look follows
-    // the theme by css (body.theme-dark); here it only switches and keeps its label saying what a click does
+    // the theme by css (body.theme-dark); here it only switches and keeps its label saying what a click does (it
+    // starts with "theme", the name shown under it)
     (function () {
       const button = document.getElementById("theme-button");
 
       function show() {
         const next = window.siteTheme.get() === "dark" ? "light" : "dark";
-        button.setAttribute("aria-label", `switch to ${next} mode`);
+        button.setAttribute("aria-label", `theme: switch to ${next} mode`);
         button.title = `switch to ${next} mode`;
       }
 
@@ -202,8 +214,8 @@ import { url } from "../../lib/url";
     transform: translateY(-8px) rotate(-45deg);
   }
 
-  /* ---------- the menu: in the middle of the screen, a row of round icon buttons, dropping in one after another
-     (feed, apps, light/dark, about) ---------- */
+  /* ---------- the menu: in the middle of the screen, a row of round icon buttons with their names under them,
+     dropping in one after another (feed, apps, theme, about) ---------- */
   .home-menu {
     position: fixed;
     z-index: 2;
@@ -213,20 +225,21 @@ import { url } from "../../lib/url";
     transform: translateY(-50%);
     display: flex;
     justify-content: center;
-    gap: 0.9rem;
+    gap: 0.5rem;
     pointer-events: none;
   }
 
   .home-icon {
-    display: grid;
-    place-items: center;
-    width: 3.9rem;
-    height: 3.9rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.2rem;
     padding: 0;
     border: 0;
-    border-radius: 50%;
     background: transparent;
     color: var(--text);
+    font: inherit;
+    text-decoration: none;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     opacity: 0;
@@ -235,8 +248,7 @@ import { url } from "../../lib/url";
     transition:
       opacity 220ms ease,
       transform 300ms ease,
-      filter 220ms ease,
-      background-color 200ms ease;
+      filter 220ms ease;
     outline: none;
   }
 
@@ -248,41 +260,98 @@ import { url } from "../../lib/url";
     transition:
       opacity 520ms var(--home-ease),
       transform 700ms var(--home-ease),
-      filter 520ms var(--home-ease),
-      background-color 200ms ease;
-    transition-delay: calc(80ms + var(--i) * 70ms), calc(80ms + var(--i) * 70ms), calc(80ms + var(--i) * 70ms), 0ms;
+      filter 520ms var(--home-ease);
+    transition-delay: calc(80ms + var(--i) * 70ms);
   }
 
-  /* pointed at or reached with the keyboard: a faint round patch behind it, like the hamburger's */
-  .home-icon:hover,
-  .home-icon:focus-visible {
+  .home-mark {
+    display: grid;
+    place-items: center;
+    width: 4.3rem;
+    height: 4.3rem;
+    border-radius: 50%;
+    transition: background-color 200ms ease;
+  }
+
+  /* pointed at or reached with the keyboard: a faint round patch behind the icon, like the hamburger's */
+  .home-icon:hover .home-mark,
+  .home-icon:focus-visible .home-mark {
     background: color-mix(in srgb, var(--text) 7%, transparent);
   }
 
-  .home-icon svg {
-    width: 2.15rem;
-    height: 2.15rem;
+  /* the shimmer, as the menu's words had it (React Bits GradientText, animationSpeed 6, in MenuWord's palettes): the
+     theme's warm browns in a band three times as wide as the thing, sliding across it in 6s and back, easing at
+     each end. painted as a background: icons show it through their stencil, names through their letters */
+  .home {
+    --home-shine: linear-gradient(90deg, #1f1f1f, #73624c, #b3a48d, #4a4036, #1f1f1f);
   }
 
-  /* light: a full circle. dark: a crescent moon, drawn as a see-through circle whose lit part is an inset shadow,
-     so the moon grows out of the full circle and back */
+  body.theme-dark .home {
+    --home-shine: linear-gradient(90deg, #e8e3db, #9c9284, #5d574f, #cfc6b8, #e8e3db);
+  }
+
+  .home-shine {
+    background-image: var(--home-shine);
+    background-size: 300% 100%;
+    animation: home-shine 6s cubic-bezier(0.37, 0, 0.63, 1) infinite alternate;
+  }
+
+  @keyframes home-shine {
+    from {
+      background-position: 0% 50%;
+    }
+    to {
+      background-position: 100% 50%;
+    }
+  }
+
+  /* an icon: the shimmer cut out by its drawing (--glyph, set on each in the markup) */
+  .home-glyph {
+    display: block;
+    width: 2.45rem;
+    height: 2.45rem;
+    -webkit-mask: var(--glyph) center / contain no-repeat;
+    mask: var(--glyph) center / contain no-repeat;
+  }
+
+  .home-label {
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.02em;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* light: a full circle. dark: a crescent moon. the moon's dark side is a round hole the orb's size, in a mask far
+     bigger than the orb (so the orb never runs past its edge): in light mode the hole waits off the orb's top right,
+     in dark mode it slides in over it, leaving the lit crescent at the bottom left, so the moon grows out of the full
+     circle and back */
   .home-orb {
     display: block;
-    width: 1.95rem;
-    height: 1.95rem;
+    width: 2.2rem;
+    height: 2.2rem;
     border-radius: 50%;
-    background: var(--text);
-    box-shadow: inset 0 0 0 0 var(--text);
+    -webkit-mask: radial-gradient(circle at center, transparent 1.1rem, #000 calc(1.1rem + 1px)) no-repeat;
+    mask: radial-gradient(circle at center, transparent 1.1rem, #000 calc(1.1rem + 1px)) no-repeat;
+    -webkit-mask-size: 11rem 11rem;
+    mask-size: 11rem 11rem;
+    /* the hole's middle is the mask's (5.5rem in), so this puts it 2.4rem right of and 1.12rem above the orb's */
+    -webkit-mask-position: -2rem -5.52rem;
+    mask-position: -2rem -5.52rem;
     transform: rotate(0deg);
     transition:
-      background-color 260ms ease,
-      box-shadow 360ms var(--home-ease),
+      -webkit-mask-position 420ms var(--home-ease),
+      mask-position 420ms var(--home-ease),
       transform 520ms var(--home-ease);
   }
 
+  /* the hole 0.62rem right of and 0.29rem above the orb's middle */
   body.theme-dark .home-orb {
-    background: transparent;
-    box-shadow: inset 0.55rem -0.26rem 0 0 var(--text);
+    -webkit-mask-position: -3.78rem -4.69rem;
+    mask-position: -3.78rem -4.69rem;
     transform: rotate(-20deg);
   }
 
@@ -325,6 +394,11 @@ import { url } from "../../lib/url";
     .home-orb {
       transition-duration: 1ms;
       transition-delay: 0ms;
+    }
+
+    /* the shimmer holds still, as GradientText did */
+    .home-shine {
+      animation: none;
     }
   }
 </style>

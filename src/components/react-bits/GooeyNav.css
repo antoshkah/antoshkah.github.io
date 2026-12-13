@@ -95,8 +95,18 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.2s ease;
+  transition: color 0.2s ease, opacity 0.3s ease;
   -webkit-tap-highlight-color: transparent;
+}
+
+/* (site change) a disabled item: greyed out, and no hover or taps (GooeyNav.jsx, item.disabled) */
+.gooey-nav__item[data-disabled] {
+  pointer-events: none;
+}
+
+.gooey-nav__item[data-disabled] .gooey-nav__link {
+  opacity: 0.3;
+  cursor: default;
 }
 
 .gooey-nav__list--active .gooey-nav__link {

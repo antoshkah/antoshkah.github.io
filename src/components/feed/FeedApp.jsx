@@ -6,24 +6,31 @@
 // monologue folder #monologue/<folder> and an entry #monologue/<folder>/<entry>), so links and the browser's back
 // button work.
 //
+// inside a moment, or a monologue folder or entry, the nav stays: only its own section stays lit, the others grey
+// out, and the exit button turns into a back button, one level up (the moment to the moments, an entry to its
+// folder, a folder to the folders).
+//
 // data comes from the feed api (public/feed/config.js); without one, or if it can't be reached, demo data is
-// shown. moments open in feed.js's moment page, with one like button (React Bits PulseHeart) for the whole moment.
+// shown. moments open in feed.js's moment page, inside the feed under its nav, with one like button (React Bits
+// PulseHeart) for the whole moment.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "./Moments.jsx";
 import Archive from "./Archive.jsx";
 import Stereo from "./Stereo.jsx";
-import Monologue, { foldersFrom } from "./Monologue.jsx";
-import { ArchiveIcon, MomentsIcon, MonologueIcon, StereoIcon } from "./icons.jsx";
+import Monologue, { foldersFrom, wayUp } from "./Monologue.jsx";
+import { ArchiveIcon, BackIcon, MomentsIcon, MonologueIcon, StereoIcon } from "./icons.jsx";
 import { mountLike, seedCounts, setLikesApi } from "./likes.js";
 import { genresFrom } from "./stereo-tracks.js";
 import { useMedia, useSiteTheme } from "./hooks.js";
 import "./feed-app.css";
 
 const SECTIONS = ["moments", "archive", "stereo", "monologue"];
-// the bar shows an icon for each section (icons.jsx); its name is the link's label, read out and shown on hover
+// the bar shows an icon for each section (icons.jsx); its name is the link's label, read out and shown on hover.
+// inside something (a moment, a folder), every section but the open one is greyed out (disabled)
 const ICONS = { moments: <MomentsIcon />, archive: <ArchiveIcon />, stereo: <StereoIcon />, monologue: <MonologueIcon /> };
 const NAV_ITEMS = SECTIONS.map((s) => ({ icon: ICONS[s], ariaLabel: s, href: "#" + s }));
+const NAV_ITEMS_INSIDE = NAV_ITEMS.map((item) => ({ ...item, disabled: true }));
 // "#moments/abc" -> { section: "moments", id: "abc" }; anything else -> no section (null)
 function parseHash(hash) {
   const legacy = /^#m\/(.+)$/.exec(hash); // the old feed's moment links
@@ -116,7 +123,8 @@ export default function FeedApp({ backHref }) {
     };
   }, []);
 
-  // ---------- an open moment (feed.js draws it as a full page dialog) ----------
+  // ---------- an open moment (feed.js draws it as a full page dialog, inside the feed so the nav stays over it) ----------
+  const root = useRef(null);
   const openDlg = useRef(null);
   const pushed = useRef(false); // opened from the carousel, so closing it goes back
 
@@ -125,11 +133,14 @@ export default function FeedApp({ backHref }) {
     location.hash = "moments/" + encodeURIComponent(id);
   }, []);
 
+  const moment = data && route.section === "moments" && route.id ? data.byId[route.id] || null : null;
+
   useEffect(() => {
     if (!data) return;
-    const wanted = route.section === "moments" && route.id ? data.byId[route.id] : null;
+    const wanted = moment;
     if (wanted && !openDlg.current) {
       openDlg.current = window.Feed.openMoment(wanted, data.moments, {
+        host: root.current,
         like,
         onClose: () => {
           openDlg.current = null;
@@ -147,7 +158,16 @@ export default function FeedApp({ backHref }) {
       pushed.current = false;
       openDlg.current.close();
     }
-  }, [route, data]);
+  }, [moment, data]);
+
+  // ---------- inside something: the way back up, in place of the exit ----------
+  // { label, href, go } inside a moment or a monologue folder or entry, else null
+  let up = null;
+  if (moment) {
+    up = { label: "back to moments", href: "#moments", go: () => openDlg.current && openDlg.current.close() };
+  } else if (data && route.section === "monologue" && route.id) {
+    up = wayUp(data.folders, route.id);
+  }
 
   // ---------- layout ----------
   const activeIndex = SECTIONS.indexOf(route.section);
@@ -176,16 +196,19 @@ export default function FeedApp({ backHref }) {
     }
   }, [data, route.section, monologuePath, theme, narrow, openMoment]);
 
+  const exitLabel = up ? up.label : "leave the feed";
+
   return (
-    <div className="fa" data-docked="" data-section={route.section}>
-      <div className="fa-section" key={route.section}>
+    <div className="fa" data-docked="" data-section={route.section} ref={root}>
+      {/* under an open moment, the section is out of reach (keyboard, screen readers) */}
+      <div className="fa-section" key={route.section} inert={!!moment}>
         {note && <p className="fd-note fa-note">{note}</p>}
         {section}
       </div>
 
       <div className="fa-nav">
         <GooeyNav
-          items={NAV_ITEMS}
+          items={up ? NAV_ITEMS_INSIDE : NAV_ITEMS}
           activeIndex={activeIndex}
           theme={theme}
           color={pill}
@@ -193,9 +216,24 @@ export default function FeedApp({ backHref }) {
           particleCount={14}
           animationTime={650}
         />
-        {/* the way out: a small round button at the bar's end, back to the site's menu */}
-        <a className="fa-exit" data-theme={theme} href={backHref} aria-label="leave the feed" title="leave the feed">
-          <ExitIcon />
+        {/* the way out: a small round button at the bar's end, back to the site's menu. inside something it's the
+            way back up instead: a link to the level above, which steps back through the history when that's where
+            it came from */}
+        <a
+          className="fa-exit"
+          data-theme={theme}
+          href={up ? up.href : backHref}
+          aria-label={exitLabel}
+          title={exitLabel}
+          onClick={(e) => {
+            if (!up) return;
+            e.preventDefault();
+            up.go();
+          }}
+        >
+          <span className="fa-exit-icon" key={up ? "back" : "exit"}>
+            {up ? <BackIcon /> : <ExitIcon />}
+          </span>
         </a>
       </div>
     </div>

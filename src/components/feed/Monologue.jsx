@@ -1,7 +1,8 @@
 // monologue: writing, kept in folders, everything centred. the section opens on the folders' names; tapping one lists
-// its entries, newest first, each with its one sentence description; tapping an entry opens it as a page to read. a
-// folder and an entry end with the moment page's back button (the circle that unwinds), one level up. the writing
-// (entries' titles, descriptions and text) is in the site's serif (--font-serif), everything else in its usual font.
+// its entries, newest first, each with its one sentence description; tapping an entry opens it as a page to read.
+// inside a folder or an entry, the way back up is the feed's exit button, which turns into a back button there
+// (wayUp, used by FeedApp and PostApp). the writing (entries' titles, descriptions and text) is in the site's serif
+// (--font-serif), everything else in its usual font.
 // every view has its own address (#monologue, #monologue/<folder>, #monologue/<folder>/<entry>), so links and the
 // browser's back button work. an entry's text isn't in /feed: it's fetched when the entry is opened (loadEntry) and
 // kept for the visit.
@@ -33,33 +34,24 @@ export function resolve(folders, path) {
 // "#monologue", "#monologue/<folder>" or "#monologue/<folder>/<entry>", from a path like resolve() takes
 const href = (path) => "#monologue" + (path ? "/" + path.split("/").map(encodeURIComponent).join("/") : "");
 
-// the site's back button, as at the bottom of a moment's page (feed.js; components/BackButton.astro): a straight arrow
-// in a thin circle. tapped, the circle unwinds while the rest of the view fades out (script.js backArrowGo), then
-// onBack runs, unless the address changed meanwhile (the nav was tapped)
-function BackButton({ label, onBack }) {
-  const go = (e) => {
-    const button = e.currentTarget;
-    if (button.dataset.going) return;
-    button.dataset.going = "";
-    const at = location.hash;
-    const done = () => location.hash === at && onBack();
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return done();
-    let wait = 720;
-    if (window.backArrowGo) wait = window.backArrowGo(button, button.closest(".fa-mono-page"));
-    else button.classList.add("back-going");
-    setTimeout(done, wait);
+// where each view was opened from by a tap here: going up to it steps back through the browser's history instead of
+// adding to it. a view opened straight from its address goes up by replacing that address. kept for the page's
+// visit, outside the component, because the way up is the feed's exit button, which lives outside it
+const openedFrom = new Map();
+
+// the way up from what an address shows: an entry to its folder, a folder to the list. for the exit button, which
+// turns into a back button inside a folder or an entry: { label, href, go }, or null on the list. `reads` is false
+// on /post, where an entry opens in its editor, so the address never shows one
+export function wayUp(folders, path, reads = true) {
+  const { folder, entry } = resolve(folders, path);
+  if (!folder) return null;
+  const here = entry && reads ? folder.id + "/" + entry.id : folder.id;
+  const to = here === folder.id ? "" : folder.id;
+  return {
+    label: to ? "back to " + folder.name : "back to monologue",
+    href: href(to),
+    go: () => (openedFrom.get(here) === to ? history.back() : location.replace(href(to))),
   };
-  return (
-    <button type="button" className="icon-button back-button fa-mono-back" aria-label={label} title={label} onClick={go}>
-      <svg className="back-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <circle className="back-ring" cx="24" cy="24" r="22.5" pathLength="100" />
-        <g className="back-arrow">
-          <path d="M31.5 24H17.5" />
-          <polyline points="22.5 17.5 16 24 22.5 30.5" />
-        </g>
-      </svg>
-    </button>
-  );
 }
 
 // the text with its web addresses as links, the way a moment's description has them (feed.js linked()): trailing
@@ -95,8 +87,8 @@ function withLinks(text) {
 const texts = new Map();
 const textKey = (entry) => entry.id + ":" + (entry.updated_at || "");
 
-// one entry, as a page to read: the title, the description, the text, then back to its folder
-function Reading({ folder, entry, loadEntry, headingRef, onBack }) {
+// one entry, as a page to read: the title, the description, the text
+function Reading({ entry, loadEntry, headingRef }) {
   const inline = typeof entry.body === "string" ? entry.body : texts.get(textKey(entry)); // demo entries carry theirs
   const [body, setBody] = useState(inline);
   const [failed, setFailed] = useState(false);
@@ -134,7 +126,6 @@ function Reading({ folder, entry, loadEntry, headingRef, onBack }) {
           paragraphs.map((p, i) => <p key={i}>{withLinks(p)}</p>)
         )}
       </div>
-      <BackButton label={"back to " + folder.name} onBack={onBack} />
     </article>
   );
 }
@@ -161,22 +152,14 @@ export default function Monologue({ folders, path, loadEntry, onEntry, folderToo
     moved.current = true;
   }, [here]);
 
-  // where each view was opened from by a tap here: going back to it steps back through the browser's history instead
-  // of adding to it. a view opened straight from its address goes up by replacing that address
-  const openedFrom = useRef(new Map());
-  const open = (to) => openedFrom.current.set(to, here);
-  const back = (to) => {
-    if (openedFrom.current.get(here) === to) history.back();
-    else location.replace(href(to));
-  };
+  // a tap that opens a view remembers where from (openedFrom, for wayUp)
+  const open = (to) => openedFrom.set(to, here);
 
   if (!folders.length) return <Placeholder title="monologue" />;
 
   let page;
   if (view === "entry") {
-    page = (
-      <Reading folder={folder} entry={entry} loadEntry={loadEntry} headingRef={heading} onBack={() => back(folder.id)} />
-    );
+    page = <Reading entry={entry} loadEntry={loadEntry} headingRef={heading} />;
   } else if (view === "folder") {
     page = (
       <>
@@ -213,7 +196,6 @@ export default function Monologue({ folders, path, loadEntry, onEntry, folderToo
         ) : (
           <p className="fa-mono-note">nothing in here yet.</p>
         )}
-        <BackButton label="back to monologue" onBack={() => back("")} />
       </>
     );
   } else {

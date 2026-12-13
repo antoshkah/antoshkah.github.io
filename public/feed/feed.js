@@ -15,6 +15,10 @@
 // likes: a moment is liked as a whole, not photo by photo. openMoment takes an optional like(moment, host) hook:
 // feed.js only makes the empty spot (host), at the end of the date line; the hook fills it (the /feed page puts a
 // React Bits PulseHeart there) and returns a cleanup function. without the hook there's no heart.
+//
+// a moment page opens over everything (a modal dialog), or with ctx.host inside that element, under its other layers:
+// /feed opens it in the feed, so its nav stays on top (the nav's exit button is then the way back). either way it has
+// no back button of its own: escape, the browser's back button, or the page around it closes it.
 (function () {
   const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -269,7 +273,7 @@
     let cleanups = []; // the like button, to take down when the page is redrawn or closed
     const dlg = el("dialog", "mo-view");
     dlg.autofocus = true;
-    document.body.appendChild(dlg);
+    (ctx.host || document.body).appendChild(dlg);
     // optional background: the cover, blurred, fixed behind the whole page
     const backdrop = el("div", "mo-backdrop", { "aria-hidden": "true" });
     const backdropImg = el("img", "", { alt: "" });
@@ -335,28 +339,20 @@
         });
         body.appendChild(gallery);
       }
-
-      // back to the feed: the site's back button (components/BackButton.astro: the same svg), at the bottom
-      const back = el("button", "icon-button back-button mo-back", { type: "button", "aria-label": "back to feed", title: "back to feed" });
-      back.innerHTML =
-        '<svg class="back-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" ' +
-        'aria-hidden="true"><circle class="back-ring" cx="24" cy="24" r="22.5" pathLength="100"></circle>' +
-        '<g class="back-arrow"><path d="M31.5 24H17.5"></path><polyline points="22.5 17.5 16 24 22.5 30.5"></polyline></g></svg>';
-      // like the site's other back buttons: the circle unwinds while the rest of the moment fades out, then it closes
-      back.addEventListener("click", () => {
-        if (reducedMotion) return dlg.close();
-        let wait = 720;
-        if (window.backArrowGo) wait = window.backArrowGo(back, dlg); // from script.js (the /post preview doesn't load it)
-        else back.classList.add("back-going");
-        setTimeout(() => dlg.close(), wait);
-      });
-      body.appendChild(back);
       page.appendChild(body);
     }
+
+    // escape closes it. a modal dialog does that by itself; one opened in a page needs telling (but not while the
+    // photo viewer is open over it: escape closes that first)
+    const onKey = (e) => {
+      if (e.key !== "Escape" || e.defaultPrevented || document.querySelector("dialog.lb[open]")) return;
+      dlg.close();
+    };
 
     dlg.addEventListener("close", () => {
       dlg.querySelectorAll("video").forEach((v) => v.pause());
       cleanups.forEach((fn) => fn());
+      document.removeEventListener("keydown", onKey);
       dlg.remove();
       unlockScroll();
       if (ctx.onClose) ctx.onClose();
@@ -364,7 +360,13 @@
 
     show(moment);
     lockScroll();
-    dlg.showModal();
+    if (ctx.host) {
+      dlg.classList.add("mo-in-page");
+      document.addEventListener("keydown", onKey);
+      dlg.show();
+    } else {
+      dlg.showModal();
+    }
     // start focus on the page itself, not its first link (which would show the location underlined)
     page.tabIndex = -1;
     page.focus({ preventScroll: true });

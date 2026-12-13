@@ -757,15 +757,20 @@ const GooeyNav = ({
           </li>
         );
       }
+      // (site change) a disabled item (never the picked one) is greyed out and does nothing: the feed, inside a
+      // moment or a folder, leaves only its own section lit
+      const off = !!item.disabled && index !== current;
       const shared = {
         className: 'gooey-nav__link',
         'aria-current': index === current ? 'page' : undefined,
         // (site change) an icon-only item still has a name: for screen readers, and as a tooltip
         'aria-label': item.ariaLabel,
         title: item.ariaLabel,
+        'aria-disabled': off ? 'true' : undefined,
+        tabIndex: off ? -1 : undefined,
         onClick: event => {
-          if (!item.href || item.href === '#') event.preventDefault();
-          select(index);
+          if (off || !item.href || item.href === '#') event.preventDefault();
+          if (!off) select(index);
         }
       };
       return (
@@ -774,6 +779,7 @@ const GooeyNav = ({
           className="gooey-nav__item"
           data-gooey-index={index}
           data-active={index === current ? '' : undefined}
+          data-disabled={off ? '' : undefined}
         >
           {item.href ? (
             <a href={item.href} {...shared}>

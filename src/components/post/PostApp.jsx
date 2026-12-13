@@ -6,13 +6,14 @@
 // button in the corner starts a new one. archive: the same sphere; the photo in front can be deleted, and the corner
 // button adds photos. stereo: the same list; the genre's name and its song's Spotify and Apple Music links are
 // edited above its players (the colour comes from Spotify). monologue: the same folders (MonologueAdmin.jsx); the
-// corner button adds a folder, or inside one an entry, and tapping an entry opens it to edit.
+// corner button adds a folder, or inside one an entry, and tapping an entry opens it to edit. inside a folder, as on
+// the feed, the other sections grey out and the coin turns into the way back to the folders.
 import { useCallback, useEffect, useRef, useState } from "react";
 import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "../feed/Moments.jsx";
 import Placeholder from "../feed/Placeholder.jsx";
-import { foldersFrom } from "../feed/Monologue.jsx";
-import { ArchiveIcon, MomentsIcon, MonologueIcon, StereoIcon } from "../feed/icons.jsx";
+import { foldersFrom, wayUp } from "../feed/Monologue.jsx";
+import { ArchiveIcon, BackIcon, MomentsIcon, MonologueIcon, StereoIcon } from "../feed/icons.jsx";
 import { useMedia, useSiteTheme } from "../feed/hooks.js";
 import { genresFrom } from "../feed/stereo-tracks.js";
 import { url } from "../../lib/url";
@@ -30,6 +31,7 @@ import "./post-app.css";
 const SECTIONS = ["moments", "archive", "stereo", "monologue"];
 const ICONS = { moments: <MomentsIcon />, archive: <ArchiveIcon />, stereo: <StereoIcon />, monologue: <MonologueIcon /> };
 const NAV_ITEMS = SECTIONS.map((s) => ({ icon: ICONS[s], ariaLabel: s, href: "#" + s }));
+const NAV_ITEMS_INSIDE = NAV_ITEMS.map((item) => ({ ...item, disabled: true })); // inside a folder: only its own lit
 const COIN = url("images/Coin_MK8_artwork.webp");
 
 // the address's section (and what follows it: a monologue folder, #monologue/<folder>), or else moments
@@ -171,6 +173,9 @@ export default function PostApp() {
 
   const common = { conn, reload: load };
 
+  // inside a monologue folder: the way back up, in place of the coin ({ label, href, go }), else null
+  const up = data && section === "monologue" && route.id ? wayUp(data.folders, route.id, false) : null;
+
   let body = <p className="fa-loading">loading…</p>;
   if (data) {
     if (section === "moments") {
@@ -210,7 +215,7 @@ export default function PostApp() {
 
       <div className="fa-nav">
         <GooeyNav
-          items={NAV_ITEMS}
+          items={up ? NAV_ITEMS_INSIDE : NAV_ITEMS}
           activeIndex={SECTIONS.indexOf(section)}
           theme={theme}
           color={theme === "dark" ? "#e8e3db" : "#1f1f1f"}
@@ -219,9 +224,18 @@ export default function PostApp() {
           animationTime={650}
         />
 
-        {/* the token: tap to be asked whether to remove it */}
-        <button type="button" className="fa-exit pa-round pa-token" data-theme={theme} aria-label="remove the token" title="token" onClick={() => setAsking(true)}>
-          <img src={COIN} alt="" draggable={false} />
+        {/* the token: tap to be asked whether to remove it. inside a folder, the way back to the folders instead */}
+        <button
+          type="button"
+          className="fa-exit pa-round pa-token"
+          data-theme={theme}
+          aria-label={up ? up.label : "remove the token"}
+          title={up ? up.label : "token"}
+          onClick={() => (up ? up.go() : setAsking(true))}
+        >
+          <span className="fa-exit-icon" key={up ? "back" : "coin"}>
+            {up ? <BackIcon /> : <img src={COIN} alt="" draggable={false} />}
+          </span>
         </button>
       </div>
 
