@@ -3,29 +3,11 @@
   --text: #1f1f1f;
   --hover: #3b3b3b;
   /* Inter, the same on every device (served with the site: @fontsource-variable/inter, imported in Page.astro) */
-  /* code (the about page's headings): IA Writer Mono, in public/fonts */
-  --font-code: "IA Writer Mono", ui-monospace, "SF Mono", Menlo, Consolas, "Courier New", monospace;
   --font: "Inter Variable", Inter, -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, Helvetica,
     Arial, sans-serif;
   /* monologue's writing: a reading serif the device already has (Iowan Old Style or Charter on iPhones and Macs,
      Sitka or Cambria on Windows, Georgia elsewhere) */
   --font-serif: "Iowan Old Style", Charter, "Bitstream Charter", "Sitka Text", Cambria, Georgia, serif;
-}
-
-@font-face {
-  font-family: "IA Writer Mono";
-  src: url("fonts/ia-writer-mono-latin-400-normal.ttf") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IA Writer Mono";
-  src: url("fonts/ia-writer-mono-latin-400-italic.ttf") format("truetype");
-  font-weight: 400;
-  font-style: italic;
-  font-display: swap;
 }
 
 * {
@@ -132,40 +114,6 @@ body.theme-dark {
   outline: none;
 }
 
-/* the about page's headings are code: a monospace font, each part coloured like an editor would colour python
-   (keywords, the function's name, self), in colours that sit on both themes */
-.code-links {
-  --tok-kw: #8b3a8f;
-  --tok-fn: #2f5f8f;
-  --tok-self: #a3502a;
-  font-family: var(--font-code);
-  font-size: 1.4rem;
-  letter-spacing: 0;
-}
-
-body.theme-dark .code-links {
-  --tok-kw: #c792ea;
-  --tok-fn: #82aaff;
-  --tok-self: #f0a070;
-}
-
-.tok-kw {
-  color: var(--tok-kw);
-}
-
-.tok-fn {
-  color: var(--tok-fn);
-}
-
-.tok-self {
-  color: var(--tok-self);
-  font-style: italic;
-}
-
-.tok-p {
-  opacity: 0.6;
-}
-
 .link-disabled,
 .link-disabled:hover {
   opacity: 0.45;
@@ -180,12 +128,6 @@ body.theme-dark .code-links {
   justify-items: center;
   font-size: 1.2rem;
   text-align: center;
-}
-
-/* the headings of about's two parts, the website and me (code, .code-links) */
-.about-heading {
-  margin: 0 0 0.3rem;
-  font-weight: 400;
 }
 
 .about-title {
@@ -232,237 +174,6 @@ body.theme-dark .code-links {
 
 .contact-reveal:not(:empty):hover {
   color: var(--hover);
-}
-
-/* --clock-scale comes from the clock settings (clock.js); capped so it never runs off a phone screen */
-.clock {
-  font-size: min(calc(clamp(2.5rem, 8vw, 6rem) * var(--clock-scale, 1)), 13vw);
-  letter-spacing: 0.08em;
-  white-space: nowrap;
-  transition: font-size 200ms ease;
-}
-
-.clock-ampm {
-  margin-left: 0.25em;
-  font-size: 0.35em;
-  letter-spacing: 0.04em;
-}
-
-.clock-wrap {
-  display: grid;
-  gap: 1rem;
-  justify-items: center;
-  cursor: pointer;
-  outline: none;
-}
-
-.clock-wrap:focus-visible {
-  outline: 1px solid currentColor;
-  outline-offset: 1rem;
-}
-
-.clock-date {
-  margin: 0;
-  font-size: 0.95rem;
-  letter-spacing: 0.04em;
-}
-
-.clock-date[hidden] {
-  display: none;
-}
-
-.clock-date-utc {
-  font-size: 0.85rem;
-  opacity: 0.78;
-}
-
-/* clock settings: a full page popup over the clock, fades in and out (clock.js) */
-.clock-settings {
-  width: 100%;
-  height: 100%;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 2rem 1rem;
-  border: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: inherit;
-  opacity: 0;
-  transition: opacity 280ms ease;
-}
-
-.clock-settings[open] {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2.5rem;
-}
-
-.clock-settings.is-open {
-  opacity: 1;
-}
-
-.clock-settings::backdrop {
-  background: transparent;
-}
-
-.cs-list {
-  width: min(100%, 20rem);
-  display: grid;
-  gap: 1.1rem;
-}
-
-.cs-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 1rem;
-  min-height: 2rem;
-}
-
-.cs-tz-row {
-  justify-content: flex-end;
-  margin-top: -0.6rem;
-  font-size: 0.85rem;
-}
-
-.cs-tz-auto {
-  opacity: 0.6;
-}
-
-.cs-tz-auto[hidden],
-.cs-tz-select[hidden] {
-  display: none;
-}
-
-.cs-choices,
-.cs-stepper {
-  display: flex;
-  align-items: center;
-  gap: 0.6rem;
-}
-
-.cs-btn {
-  padding: 0.2rem 0.3rem;
-  background: transparent;
-  border: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-  opacity: 0.4;
-  transition: opacity 120ms ease;
-}
-
-.cs-btn:hover,
-.cs-btn:focus-visible {
-  opacity: 0.8;
-  outline: none;
-}
-
-.cs-btn.is-on {
-  opacity: 1;
-}
-
-/* on / off switch: outlined and faint when off, filled when on, the knob slides across */
-.cs-toggle {
-  position: relative;
-  width: 2.6rem;
-  height: 1.4rem;
-  padding: 0;
-  background: transparent;
-  border: 1px solid currentColor;
-  border-radius: 999px;
-  color: inherit;
-  cursor: pointer;
-  opacity: 0.5;
-  transition: background-color 200ms ease, opacity 200ms ease;
-}
-
-.cs-toggle.is-on {
-  background: var(--text);
-  opacity: 1;
-}
-
-.cs-toggle:focus-visible {
-  outline: 1px solid currentColor;
-  outline-offset: 0.2rem;
-}
-
-.cs-knob {
-  position: absolute;
-  top: 50%;
-  left: 0.2rem;
-  width: 0.95rem;
-  height: 0.95rem;
-  display: grid;
-  place-items: center;
-  border-radius: 999px;
-  background: var(--text);
-  color: var(--bg);
-  font-size: 0.6rem;
-  font-weight: 700;
-  line-height: 1;
-  transform: translateY(-50%);
-  transition: left 200ms ease, background-color 200ms ease;
-}
-
-.cs-toggle.is-on .cs-knob {
-  left: calc(100% - 0.95rem - 0.2rem);
-  background: var(--bg);
-}
-
-/* timezone switch: the A (automatic) only shows while it's off */
-.cs-toggle-tz.is-on .cs-knob {
-  color: transparent;
-}
-
-/* the timezone toggle stays fully visible when off: auto is a real choice, not "nothing" */
-.cs-toggle-tz {
-  opacity: 1;
-}
-
-/* − and + are actions, not choices: always fully visible */
-.cs-stepper .cs-btn {
-  opacity: 1;
-  font-size: 1.15rem;
-}
-
-.cs-stepper .cs-btn:hover,
-.cs-stepper .cs-btn:focus-visible {
-  color: var(--hover);
-}
-
-.cs-size {
-  min-width: 4ch;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.cs-tz-select {
-  max-width: 100%;
-  padding: 0.2rem 0;
-  background: transparent;
-  border: none;
-  color: inherit;
-  font: inherit;
-  text-align: right;
-  cursor: pointer;
-}
-
-.cs-tz-select option {
-  background: var(--bg);
-  color: var(--text);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .clock-settings,
-  .clock,
-  .cs-toggle,
-  .cs-knob {
-    transition: none;
-  }
 }
 
 .icon-button {
@@ -526,19 +237,6 @@ body.theme-dark .site-theme-toggle-icon {
   display: flex;
   align-items: center;
   gap: 1.25rem;
-}
-
-.clock-footer {
-  transition: opacity 1200ms ease;
-}
-
-.clock-footer.is-faded {
-  opacity: 0;
-}
-
-.clock-footer.is-faded:hover,
-.clock-footer.is-faded:focus-within {
-  opacity: 1;
 }
 
 .link-button {

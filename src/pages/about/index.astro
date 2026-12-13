@@ -1,6 +1,6 @@
 ---
-// about: one page in two parts, the website first (its repo and its background colour), then me (a line about me
-// and the round contact buttons), then back to /main/
+// about: one page in two parts, as plain text: the website first (its repo and its background colour), then me (a
+// line about me and the round contact buttons), then back to /main/
 import Page from "../../layouts/Page.astro";
 import BackButton from "../../components/BackButton.astro";
 import ContactIcons from "../../components/ContactIcons.jsx";
@@ -9,36 +9,30 @@ import { url } from "../../lib/url";
 
 <Page title="about">
   <main class="center about-page">
-    <!-- each part's heading is code, as the two links to them used to be (style.css .code-links). the items drop in
-         one after another down the whole page, so each carries its place in that order (--d, style.css drop-in) -->
-    <section class="about-card" aria-labelledby="about-website">
-      <h2 class="about-heading code-links" id="about-website" style="--d: 0">
-        <span class="tok-self">self</span><span class="tok-p">.</span><span class="tok-fn">info</span><span class="tok-p">()</span>
-      </h2>
-      <p class="about-item" style="--d: 1">
+    <!-- just text, no headings. the items drop in one after another down the whole page, so each carries its place
+         in that order (--d, style.css drop-in) -->
+    <section class="about-card" aria-label="the website">
+      <p class="about-item" style="--d: 0">
         <strong>repo</strong>:
         <a class="link" href="https://github.com/antoshkah/antoshkah.github.io" target="_blank" rel="noreferrer">
           github.com
         </a>
       </p>
-      <p class="about-item" style="--d: 2"><strong>background</strong>: <span id="bg-hex-value">#e8e3db</span></p>
+      <p class="about-item" style="--d: 1"><strong>background</strong>: <span id="bg-hex-value">#e8e3db</span></p>
     </section>
 
-    <section class="about-card" aria-labelledby="about-me">
-      <h2 class="about-heading code-links" id="about-me" style="--d: 3">
-        <span class="tok-fn">aboutme</span><span class="tok-p">()</span>
-      </h2>
-      <p class="about-copy contact-intro" style="--d: 4">
+    <section class="about-card" aria-label="me">
+      <p class="about-copy contact-intro" style="--d: 2">
         <em>software engineer</em>, currently working @ Accenture.
       </p>
       <!-- React Bits GlassIcons (components/ContactIcons.jsx) -->
-      <nav class="contact-icons" aria-label="Contact links" style="--d: 5">
+      <nav class="contact-icons" aria-label="Contact links" style="--d: 3">
         <ContactIcons client:only="react" cv={url("misc/cv2026_Antonio_Palmeirim.pdf")} />
       </nav>
-      <p class="contact-reveal" id="contact-reveal" aria-live="polite" style="--d: 6"></p>
+      <p class="contact-reveal" id="contact-reveal" aria-live="polite" style="--d: 4"></p>
     </section>
 
-    <div class="page-footer" style="--d: 7">
+    <div class="page-footer" style="--d: 5">
       <BackButton href={url("main/")} />
     </div>
   </main>
