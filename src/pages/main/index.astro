@@ -1,15 +1,13 @@
 ---
 // the main page: the name in the middle (components/MainTitle.jsx: "antoshkah" is written, backspaced to "kah!",
 // which then becomes React Bits TechText, letters you can drag around), and a hamburger at the top. its menu opens in
-// the middle of the screen (feed and apps, then the light/dark button with an info icon for about beside it), and
-// the page fades back while it's open. the
-// words are React Bits GradientText in the theme's colours (components/MenuWord.jsx); on phones the hamburger and
-// the words are a little bigger, for thumbs. behind it all, React Bits Heatwave in the theme's colours, coming
-// down from the top (components/MainBackground.jsx).
+// the middle of the screen, one row of round icon buttons: feed (moments' circle in a square), apps (the same square
+// with an A), the light/dark button and about (an info icon), and the page fades back while it's open. on phones the
+// hamburger is a little bigger, for thumbs. behind it all, React Bits Heatwave in the theme's colours, coming down
+// from the top (components/MainBackground.jsx).
 import Page from "../../layouts/Page.astro";
 import MainTitle from "../../components/MainTitle.jsx";
 import MainBackground from "../../components/MainBackground.jsx";
-import MenuWord from "../../components/MenuWord.jsx";
 import { url } from "../../lib/url";
 ---
 
@@ -27,23 +25,32 @@ import { url } from "../../lib/url";
     </button>
 
     <nav class="home-menu" id="home-menu" aria-label="Primary" inert>
-      <!-- aria-label: the word is drawn by GradientText once React is up, so the link has its name before that -->
-      <a class="home-link" href={url("feed/")} aria-label="feed" data-shortcut-key="f" style="--i: 0"><MenuWord client:only="react" label="feed" /></a>
-      <a class="home-link" href={url("app/")} aria-label="apps" data-shortcut-key="a" style="--i: 1"><MenuWord client:only="react" label="apps" /></a>
-      <div class="home-tools">
-        <!-- light / dark: a full circle in light mode, a crescent moon in dark mode; a click switches -->
-        <button class="home-theme" id="theme-button" type="button" aria-label="switch to light mode" style="--i: 2">
-          <span class="home-orb" aria-hidden="true"></span>
-        </button>
-        <!-- about: an info icon beside the theme button (same round button) -->
-        <a class="home-theme home-info" href={url("about/")} aria-label="about" title="about" data-shortcut-key="b" style="--i: 3">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
-            <circle cx="12" cy="12" r="9.5"></circle>
-            <path d="M12 11v5.5"></path>
-            <circle cx="12" cy="7.6" r="0.6" fill="currentColor"></circle>
-          </svg>
-        </a>
-      </div>
+      <!-- feed: the moments icon from the feed's nav (components/feed/icons.jsx MomentsIcon), a circle in a square -->
+      <a class="home-icon" href={url("feed/")} aria-label="feed" title="feed" data-shortcut-key="f" style="--i: 0">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="17" height="17" stroke-linejoin="miter"></rect>
+          <circle cx="12" cy="12" r="4.6"></circle>
+        </svg>
+      </a>
+      <!-- apps: the same square, with an A in it -->
+      <a class="home-icon" href={url("app/")} aria-label="apps" title="apps" data-shortcut-key="a" style="--i: 1">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="3.5" width="17" height="17" stroke-linejoin="miter"></rect>
+          <path d="M8.6 16.3 12 7.7l3.4 8.6M9.75 13.4h4.5"></path>
+        </svg>
+      </a>
+      <!-- light / dark: a full circle in light mode, a crescent moon in dark mode; a click switches -->
+      <button class="home-icon home-theme" id="theme-button" type="button" aria-label="switch to light mode" style="--i: 2">
+        <span class="home-orb" aria-hidden="true"></span>
+      </button>
+      <!-- about: an info icon -->
+      <a class="home-icon" href={url("about/")} aria-label="about" title="about" data-shortcut-key="b" style="--i: 3">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5"></circle>
+          <path d="M12 11v5.5"></path>
+          <circle cx="12" cy="7.6" r="0.6" fill="currentColor"></circle>
+        </svg>
+      </a>
     </nav>
   </main>
 
@@ -134,7 +141,7 @@ import { url } from "../../lib/url";
     pointer-events: none;
   }
 
-  /* the heatwave dims too while the menu is open, so the menu words read clearly */
+  /* the heatwave dims too while the menu is open, so the menu icons stand out clearly */
   .home-bg {
     transition: opacity 600ms var(--home-ease);
   }
@@ -195,7 +202,8 @@ import { url } from "../../lib/url";
     transform: translateY(-8px) rotate(-45deg);
   }
 
-  /* ---------- the menu: in the middle of the screen, one word after another ---------- */
+  /* ---------- the menu: in the middle of the screen, a row of round icon buttons, dropping in one after another
+     (feed, apps, light/dark, about) ---------- */
   .home-menu {
     position: fixed;
     z-index: 2;
@@ -204,61 +212,12 @@ import { url } from "../../lib/url";
     right: 0;
     transform: translateY(-50%);
     display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 1.9rem;
+    justify-content: center;
+    gap: 0.9rem;
     pointer-events: none;
   }
 
-  .home-link {
-    color: var(--text);
-    font-size: clamp(2.2rem, 8.5vw, 3.2rem);
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.15;
-    text-decoration: none;
-  }
-
-  .home-link,
-  .home-menu .home-theme {
-    opacity: 0;
-    transform: translateY(-18px);
-    filter: blur(6px);
-    transition:
-      opacity 220ms ease,
-      transform 300ms ease,
-      filter 220ms ease;
-    outline: none;
-  }
-
-  .home.menu-open .home-link,
-  .home.menu-open .home-menu .home-theme {
-    opacity: 1;
-    transform: none;
-    filter: none;
-    pointer-events: auto;
-    transition:
-      opacity 520ms var(--home-ease),
-      transform 700ms var(--home-ease),
-      filter 520ms var(--home-ease);
-    transition-delay: calc(80ms + var(--i) * 70ms);
-  }
-
-  /* reached with the keyboard: a faint round patch behind it, like the hamburger's (no underline) */
-  .home-link:focus-visible {
-    border-radius: 0.5rem;
-    background: color-mix(in srgb, var(--text) 7%, transparent);
-  }
-
-  /* ---------- under the words, side by side: the theme button (a full circle in light, a moon in dark) and the
-     about link (an info icon), both round buttons ---------- */
-  .home-tools {
-    display: flex;
-    gap: 0.9rem;
-    margin-top: 0.6rem;
-  }
-
-  .home-menu .home-theme {
+  .home-icon {
     display: grid;
     place-items: center;
     width: 3.9rem;
@@ -270,14 +229,37 @@ import { url } from "../../lib/url";
     color: var(--text);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+    opacity: 0;
+    transform: translateY(-18px);
+    filter: blur(6px);
+    transition:
+      opacity 220ms ease,
+      transform 300ms ease,
+      filter 220ms ease,
+      background-color 200ms ease;
+    outline: none;
   }
 
-  .home-menu .home-theme:hover,
-  .home-menu .home-theme:focus-visible {
+  .home.menu-open .home-icon {
+    opacity: 1;
+    transform: none;
+    filter: none;
+    pointer-events: auto;
+    transition:
+      opacity 520ms var(--home-ease),
+      transform 700ms var(--home-ease),
+      filter 520ms var(--home-ease),
+      background-color 200ms ease;
+    transition-delay: calc(80ms + var(--i) * 70ms), calc(80ms + var(--i) * 70ms), calc(80ms + var(--i) * 70ms), 0ms;
+  }
+
+  /* pointed at or reached with the keyboard: a faint round patch behind it, like the hamburger's */
+  .home-icon:hover,
+  .home-icon:focus-visible {
     background: color-mix(in srgb, var(--text) 7%, transparent);
   }
 
-  .home-info svg {
+  .home-icon svg {
     width: 2.15rem;
     height: 2.15rem;
   }
@@ -312,7 +294,7 @@ import { url } from "../../lib/url";
     transform: rotate(-20deg) scale(0.88);
   }
 
-  /* ---------- phones: a bigger hamburger and bigger menu words, with more room around them to tap ---------- */
+  /* ---------- phones: a bigger hamburger, easier to tap ---------- */
   @media (max-width: 520px) {
     .home-burger {
       gap: 6px;
@@ -333,25 +315,13 @@ import { url } from "../../lib/url";
     .home.menu-open .home-burger span:nth-child(3) {
       transform: translateY(-9px) rotate(-45deg);
     }
-
-    .home-menu {
-      gap: 0.9rem;
-    }
-
-    /* the padding only widens what a tap can hit */
-    .home-link {
-      padding: 0.4rem 1.5rem;
-      font-size: clamp(2.4rem, 10vw, 3.1rem);
-    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .home-stage,
     .home-burger span,
-    .home-link,
-    .home.menu-open .home-link,
-    .home-menu .home-theme,
-    .home.menu-open .home-menu .home-theme,
+    .home-icon,
+    .home.menu-open .home-icon,
     .home-orb {
       transition-duration: 1ms;
       transition-delay: 0ms;

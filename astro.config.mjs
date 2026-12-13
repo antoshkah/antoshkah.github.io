@@ -12,6 +12,6 @@ export default defineConfig({
   build: { format: "directory" }, // each page is <name>/index.html
   compressHTML: false, // keep the html as written
   devToolbar: { enabled: false },
-  // about's two parts used to be pages of their own: their old addresses forward to it
-  redirects: { "/about/website/": "/about/", "/about/contacts/": "/about/" },
+  // pages that are gone forward to where their content is now (about's two parts) or was listed (#stats, on apps)
+  redirects: { "/about/website/": "/about/", "/about/contacts/": "/about/", "/app/stats/": "/app/" },
 });

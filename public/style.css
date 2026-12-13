@@ -272,12 +272,11 @@ body.theme-dark .site-theme-toggle-icon {
   }
 }
 
-/* opening about, apps and their pages: the items drop in one after another, the main page's menu animation
+/* opening about and apps: the items drop in one after another, the main page's menu animation
    (src/pages/main) on a smaller scale: a short drop with a little blur, not from the top. the back button comes last.
    a page with more than one group of items (about) numbers them itself with --d, so the order runs down the page */
 .center > .links > *,
 .center > .about-card > *,
-.center > .app-intro > *,
 .center > .page-footer {
   animation: drop-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: calc(150ms + var(--d, 0) * 70ms);
@@ -301,7 +300,6 @@ body.theme-dark .site-theme-toggle-icon {
 @media (prefers-reduced-motion: reduce) {
   .center > .links > *,
   .center > .about-card > *,
-  .center > .app-intro > *,
   .center > .page-footer {
     animation: none;
   }
@@ -402,12 +400,19 @@ html.page-enter main {
   }
 }
 
-/* "wip" placeholders: cut-out newspaper letters, ransom-note style */
+/* "wip": cut-out newspaper letters, ransom-note style. sized in em, so the letters grow with the font size they're
+   given: 1rem as it was, or the apps page's big one (.wip-big) */
 .wip {
   display: inline-flex;
   align-items: center;
-  gap: 0.18rem;
-  padding: 0.15rem 0;
+  gap: 0.18em;
+  margin: 0;
+  padding: 0.15em 0;
+  font-size: 1rem;
+}
+
+.wip-big {
+  font-size: clamp(2.2rem, 11vw, 3.4rem);
 }
 
 .wip-cut {
@@ -418,56 +423,31 @@ html.page-enter main {
   text-align: center;
   color: #1f1f1f;
   background: #f4efe4;
-  box-shadow: 1px 2px 0 rgba(0, 0, 0, 0.18);
+  box-shadow: 0.04em 0.08em 0 rgba(0, 0, 0, 0.18);
   clip-path: polygon(3% 6%, 96% 0, 100% 92%, 7% 100%, 0 48%);
 }
 
 .wip-cut:nth-child(1) {
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 700;
-  font-size: 1.45rem;
-  transform: rotate(-7deg) translateY(1px);
+  font-size: 1.45em;
+  transform: rotate(-7deg) translateY(0.05em);
 }
 
 .wip-cut:nth-child(2) {
   font-family: Impact, "Arial Black", sans-serif;
-  font-size: 1.25rem;
+  font-size: 1.25em;
   color: #f4efe4;
   background: #1f1f1f;
-  transform: rotate(5deg) translateY(-3px);
+  transform: rotate(5deg) translateY(-0.14em);
 }
 
 .wip-cut:nth-child(3) {
   font-family: "Times New Roman", Times, serif;
   font-style: italic;
-  font-size: 1.35rem;
+  font-size: 1.35em;
   background: #e9dfc6;
-  transform: rotate(-3deg) translateY(2px);
-}
-
-/* the second placeholder gets a different paste-up so they don't match */
-.wip + .wip .wip-cut:nth-child(1) {
-  font-family: "Courier New", monospace;
-  font-weight: 700;
-  font-style: normal;
-  background: #e9dfc6;
-  transform: rotate(4deg) translateY(-2px);
-}
-
-.wip + .wip .wip-cut:nth-child(2) {
-  font-family: Georgia, serif;
-  font-weight: 700;
-  color: #1f1f1f;
-  background: #f4efe4;
-  transform: rotate(-6deg) translateY(2px);
-}
-
-.wip + .wip .wip-cut:nth-child(3) {
-  font-family: Impact, "Arial Black", sans-serif;
-  font-style: normal;
-  color: #f4efe4;
-  background: #1f1f1f;
-  transform: rotate(7deg) translateY(-1px);
+  transform: rotate(-3deg) translateY(0.1em);
 }
 
 /* ---------- front page intro: spinning cat -> kirby -> "this site is work in progress" ---------- */

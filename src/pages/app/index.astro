@@ -1,6 +1,6 @@
 ---
-// #stats opens app/stats/ first (what it is, the repo, a way in); the app itself is /stats/, a separate repo
-// (antoshkah/stats) with its own GitHub Pages deploy, served under this domain
+// apps: nothing here yet, so it says so: one big "wip" in pasted-up newspaper letters (style.css .wip), then back to
+// /main/
 import Page from "../../layouts/Page.astro";
 import BackButton from "../../components/BackButton.astro";
 import { url } from "../../lib/url";
@@ -8,11 +8,11 @@ import { url } from "../../lib/url";
 
 <Page title="app">
   <main class="center">
-    <nav class="links" aria-label="Apps">
-      <a class="link" href={url("app/stats/")} data-shortcut-key="s">#stats</a>
-      <span class="link link-disabled wip" aria-disabled="true"><span class="wip-cut">w</span><span class="wip-cut">i</span><span class="wip-cut">p</span></span>
-      <span class="link link-disabled wip" aria-disabled="true"><span class="wip-cut">w</span><span class="wip-cut">i</span><span class="wip-cut">p</span></span>
-    </nav>
+    <div class="links">
+      <p class="wip wip-big" role="img" aria-label="work in progress">
+        <span class="wip-cut" aria-hidden="true">w</span><span class="wip-cut" aria-hidden="true">i</span><span class="wip-cut" aria-hidden="true">p</span>
+      </p>
+    </div>
     <div class="page-footer">
       <BackButton href={url("main/")} />
     </div>
