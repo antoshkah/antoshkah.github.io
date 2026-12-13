@@ -95,18 +95,58 @@
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
-  transition: color 0.2s ease, opacity 0.3s ease;
+  transition: color 0.2s ease;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* (site change) a disabled item: greyed out, and no hover or taps (GooeyNav.jsx, item.disabled) */
-.gooey-nav__item[data-disabled] {
+/* (site change) solo (GooeyNav.jsx): the picked item stretches across the whole bar while the others fold away to
+   nothing, and back. the bar keeps its width: the hidden full row (.gooey-nav__ghost) holds it, and the list fills
+   it. the pill follows the stretching item (each item is watched for size changes) */
+.gooey-nav__list {
+  transition: gap 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.gooey-nav__item {
+  min-width: 0;
+  max-width: 100%;
+  transition:
+    max-width 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    flex-grow 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s ease;
+}
+
+.gooey-nav--solo .gooey-nav__list:not(.gooey-nav__ghost) {
+  gap: 0;
+}
+
+.gooey-nav__item[data-solo='off'] {
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
   pointer-events: none;
 }
 
-.gooey-nav__item[data-disabled] .gooey-nav__link {
-  opacity: 0.3;
-  cursor: default;
+.gooey-nav__item[data-solo='on'] {
+  flex-grow: 1;
+}
+
+.gooey-nav__item[data-solo='on'] .gooey-nav__link {
+  flex: 1;
+  justify-content: center;
+}
+
+.gooey-nav__ghost {
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gooey-nav__list,
+  .gooey-nav__item {
+    transition: none;
+  }
 }
 
 .gooey-nav__list--active .gooey-nav__link {

@@ -6,9 +6,9 @@
 // monologue folder #monologue/<folder> and an entry #monologue/<folder>/<entry>), so links and the browser's back
 // button work.
 //
-// inside a moment, or a monologue folder or entry, the nav stays: only its own section stays lit, the others grey
-// out, and the exit button turns into a back button, one level up (the moment to the moments, an entry to its
-// folder, a folder to the folders).
+// inside a moment, or a monologue folder or entry, the nav stays: its own section stretches across the whole bar, the
+// others folded away, and the exit button turns into a back button, one level up (the moment to the moments, an
+// entry to its folder, a folder to the folders).
 //
 // data comes from the feed api (public/feed/config.js); without one, or if it can't be reached, demo data is
 // shown. moments open in feed.js's moment page, inside the feed under its nav, with one like button (React Bits
@@ -27,10 +27,9 @@ import "./feed-app.css";
 
 const SECTIONS = ["moments", "archive", "stereo", "monologue"];
 // the bar shows an icon for each section (icons.jsx); its name is the link's label, read out and shown on hover.
-// inside something (a moment, a folder), every section but the open one is greyed out (disabled)
+// inside something (a moment, a folder), the open section stretches across the whole bar (GooeyNav solo)
 const ICONS = { moments: <MomentsIcon />, archive: <ArchiveIcon />, stereo: <StereoIcon />, monologue: <MonologueIcon /> };
 const NAV_ITEMS = SECTIONS.map((s) => ({ icon: ICONS[s], ariaLabel: s, href: "#" + s }));
-const NAV_ITEMS_INSIDE = NAV_ITEMS.map((item) => ({ ...item, disabled: true }));
 // "#moments/abc" -> { section: "moments", id: "abc" }; anything else -> no section (null)
 function parseHash(hash) {
   const legacy = /^#m\/(.+)$/.exec(hash); // the old feed's moment links
@@ -208,7 +207,8 @@ export default function FeedApp({ backHref }) {
 
       <div className="fa-nav">
         <GooeyNav
-          items={up ? NAV_ITEMS_INSIDE : NAV_ITEMS}
+          items={NAV_ITEMS}
+          solo={!!up}
           activeIndex={activeIndex}
           theme={theme}
           color={pill}

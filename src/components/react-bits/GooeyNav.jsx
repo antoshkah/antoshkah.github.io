@@ -219,6 +219,9 @@ const GooeyNav = ({
   gooeyness = 0.5,
   wobble = 0.5,
   hoverEffect = true,
+  // (site change) solo: only the picked item, stretched across the whole bar, the others folded away (the feed,
+  // inside a moment or a folder). the bar keeps its width: a hidden copy of the full row holds it
+  solo = false,
   className = '',
   style
 }) => {
@@ -698,6 +701,8 @@ const GooeyNav = ({
     });
     resizeObserver.observe(stage);
     resizeObserver.observe(list);
+    // (site change) and each item: going solo, the items fold and stretch while the bar stays the same size
+    for (const item of list.children) resizeObserver.observe(item);
 
     list.addEventListener('pointerover', onOver);
     list.addEventListener('pointerleave', onLeave);
@@ -742,7 +747,8 @@ const GooeyNav = ({
 
   const textColor = activeTextColor || contrastInk(pillRgb);
 
-  const labels = interactive =>
+  // (site change) ghost: the hidden copy of the full row that holds the bar's width while solo
+  const labels = (interactive, ghost = false) =>
     items.map((item, index) => {
       const content = (
         <>
@@ -750,23 +756,22 @@ const GooeyNav = ({
           {item.label && <span className="gooey-nav__label">{item.label}</span>}
         </>
       );
+      // (site change) solo: the picked item is "on", stretched across the bar; the rest are "off", folded away
+      const soloState = solo && !ghost ? (index === current ? 'on' : 'off') : undefined;
+      const off = soloState === 'off';
       if (!interactive) {
         return (
-          <li key={index} className="gooey-nav__item">
+          <li key={index} className="gooey-nav__item" data-solo={soloState}>
             <span className="gooey-nav__link">{content}</span>
           </li>
         );
       }
-      // (site change) a disabled item (never the picked one) is greyed out and does nothing: the feed, inside a
-      // moment or a folder, leaves only its own section lit
-      const off = !!item.disabled && index !== current;
       const shared = {
         className: 'gooey-nav__link',
         'aria-current': index === current ? 'page' : undefined,
         // (site change) an icon-only item still has a name: for screen readers, and as a tooltip
         'aria-label': item.ariaLabel,
         title: item.ariaLabel,
-        'aria-disabled': off ? 'true' : undefined,
         tabIndex: off ? -1 : undefined,
         onClick: event => {
           if (off || !item.href || item.href === '#') event.preventDefault();
@@ -779,7 +784,8 @@ const GooeyNav = ({
           className="gooey-nav__item"
           data-gooey-index={index}
           data-active={index === current ? '' : undefined}
-          data-disabled={off ? '' : undefined}
+          data-solo={soloState}
+          aria-hidden={off ? 'true' : undefined}
         >
           {item.href ? (
             <a href={item.href} {...shared}>
@@ -796,7 +802,7 @@ const GooeyNav = ({
 
   return (
     <nav
-      className={`gooey-nav ${SIZES[size] ?? SIZES.md}${frame ? ' gooey-nav--framed' : ''} ${className}`.trim()}
+      className={`gooey-nav ${SIZES[size] ?? SIZES.md}${frame ? ' gooey-nav--framed' : ''}${solo ? ' gooey-nav--solo' : ''} ${className}`.trim()}
       style={{ ...THEMES[palette], '--gn-pill': pillColor, '--gn-active-ink': textColor, ...style }}
     >
       {frame && <span className="gooey-nav__rim" />}
@@ -808,6 +814,10 @@ const GooeyNav = ({
         </ul>
         <ul ref={overlayRef} className="gooey-nav__list gooey-nav__list--active" aria-hidden="true">
           {labels(false)}
+        </ul>
+        {/* (site change) the full row, hidden and flat: keeps the bar as wide as all its items, even while solo */}
+        <ul className="gooey-nav__list gooey-nav__ghost" aria-hidden="true">
+          {labels(false, true)}
         </ul>
       </div>
     </nav>

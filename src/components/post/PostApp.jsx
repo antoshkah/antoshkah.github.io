@@ -7,7 +7,7 @@
 // button adds photos. stereo: the same list; the genre's name and its song's Spotify and Apple Music links are
 // edited above its players (the colour comes from Spotify). monologue: the same folders (MonologueAdmin.jsx); the
 // corner button adds a folder, or inside one an entry, and tapping an entry opens it to edit. inside a folder, as on
-// the feed, the other sections grey out and the coin turns into the way back to the folders.
+// the feed, the monologue section fills the bar and the coin turns into the way back to the folders.
 import { useCallback, useEffect, useRef, useState } from "react";
 import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "../feed/Moments.jsx";
@@ -31,7 +31,6 @@ import "./post-app.css";
 const SECTIONS = ["moments", "archive", "stereo", "monologue"];
 const ICONS = { moments: <MomentsIcon />, archive: <ArchiveIcon />, stereo: <StereoIcon />, monologue: <MonologueIcon /> };
 const NAV_ITEMS = SECTIONS.map((s) => ({ icon: ICONS[s], ariaLabel: s, href: "#" + s }));
-const NAV_ITEMS_INSIDE = NAV_ITEMS.map((item) => ({ ...item, disabled: true })); // inside a folder: only its own lit
 const COIN = url("images/Coin_MK8_artwork.webp");
 
 // the address's section (and what follows it: a monologue folder, #monologue/<folder>), or else moments
@@ -215,7 +214,8 @@ export default function PostApp() {
 
       <div className="fa-nav">
         <GooeyNav
-          items={up ? NAV_ITEMS_INSIDE : NAV_ITEMS}
+          items={NAV_ITEMS}
+          solo={!!up}
           activeIndex={SECTIONS.indexOf(section)}
           theme={theme}
           color={theme === "dark" ? "#e8e3db" : "#1f1f1f"}
