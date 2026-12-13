@@ -60,6 +60,9 @@ Monologue (folders of writing) keeps its folders and entries in two more tables.
 [`schema.sql`](schema.sql) into the D1 console again and **Execute**, then redeploy `worker.js`. Until then the feed's
 monologue is empty, and adding a folder on `/post` says the tables are missing.
 
+Folders can sit inside other folders. A database made before that gets the column it needs (`parent`, on
+`monologue_folders`) from the Worker itself the first time the feed is loaded, so redeploying `worker.js` is enough.
+
 ## Video tips
 - The /post page compresses videos before uploading them: anything bigger than 1080p, or over 25 MB, is
   re-encoded to 1080p H.264 mp4 at about 6 Mbps (roughly 45 MB a minute). 4K clips from a phone shrink

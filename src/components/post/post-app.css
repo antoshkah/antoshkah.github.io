@@ -1132,3 +1132,8 @@ body.theme-dark .pe-delete {
     animation: none;
   }
 }
+
+/* changing a folder: where it is (the entry editor's folder dropdown, .pe-mono-folder), under its name */
+.pa-folder-form .pa-folder-place {
+  margin: 0 auto;
+}

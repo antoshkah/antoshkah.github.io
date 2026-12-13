@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { getEntry, request } from "./admin-api.js";
 import { AutoText } from "./MomentEditor.jsx";
+import { allFolders } from "../feed/Monologue.jsx";
 
 const MAX_BODY = 100000; // the api keeps this much of an entry's text
 
@@ -116,12 +117,13 @@ export default function EntryEditor({ conn, entry, folder, folders, onClose, onS
       aria-label={isNew ? "new entry" : "edit " + entry.title}
     >
       <article className="fa-mono-read pe-mono-page">
-        {/* the folder it's in: a dropdown, to move it to another */}
+        {/* the folder it's in, to move it: a dropdown of every folder, subfolders named by their trail
+            ("ideas / small ones") */}
         <label className="pe-mono-folder">
           <select value={fields.folder} onChange={(e) => set("folder")(e.target.value)} aria-label="folder" disabled={busy}>
-            {folders.map((f) => (
+            {allFolders(folders).map(({ folder: f, name }) => (
               <option key={f.id} value={f.id}>
-                {f.name}
+                {name}
               </option>
             ))}
           </select>

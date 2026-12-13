@@ -453,7 +453,8 @@
       const p = P(String(i + 1), `hsl(${hue} 45% 70%)`, `hsl(${(hue + 40) % 360} 40% 28%)`, 800, 800);
       return Object.assign(p, { id: "a" + i, created_at: t - i * 86400000 });
     });
-    // monologue: a few folders, one left empty. demo entries carry their text (the api's are fetched when opened)
+    // monologue: a few folders, one left empty and one inside another (parent). demo entries carry their text (the
+    // api's are fetched when opened)
     const ago = (n) => t - n * 86400000;
     const monologue = {
       folders: [
@@ -471,6 +472,10 @@
               "it what the sky is doing, without a key." },
         ] },
         { id: "f3", name: "drafts", entries: [] },
+        { id: "f4", name: "small ones", parent: "f2", entries: [
+          { id: "e4", title: "a clock that only shows the season", description: "for when the hour doesn't matter.",
+            created_at: ago(40), body: "four faces: the light, the leaves, the coat on the hook, the length of the evening." },
+        ] },
       ],
     };
     // likes on demo moments are only remembered by this browser

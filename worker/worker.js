@@ -10,8 +10,9 @@
 //                                   stereo is { genres: [ { name, bg, song, artist, spotify, apple } ] } or null
 //                                   (not set yet); bg is the colour Spotify's player paints behind the song ("" without
 //                                   a Spotify link), song and artist what the stereo list shows beside the name;
-//                                   monologue is { folders: [ { id, name, entries: [ { id, title, description,
-//                                   created_at, updated_at } ] } ] }, without the entries' text (see below)
+//                                   monologue is { folders: [ { id, name, parent, entries: [ { id, title,
+//                                   description, created_at, updated_at } ] } ] }, without the entries' text (see
+//                                   below). the folders are a flat list: parent is the folder it's in, or null
 //           GET    /m/<key>         a media file (supports Range, so videos can seek)
 //           POST   /like/<id>       { liked: true | false } adds or takes back one like on a moment → { likes }
 //           GET    /monologue/entries/<id>   one monologue entry with its text: { id, folder, title, description,
@@ -30,9 +31,10 @@
 //                                   genres and their songs, as Spotify and Apple Music links. a missing bg is read
 //                                   from Spotify here, a missing song and artist from Apple (else Spotify)
 //           GET    /stereo/bg?link= { bg }   the colour Spotify's player has for a link, for /post's preview
-//           POST   /monologue/folders        { name }   a new folder
-//           PATCH  /monologue/folders/<id>   { name }   renames it
-//           DELETE /monologue/folders/<id>   removes the folder and every entry in it
+//           POST   /monologue/folders        { name, parent? }   a new folder, at the top or inside another
+//           PATCH  /monologue/folders/<id>   any of { name, parent } (parent moves it: a folder id, or null for the
+//                                   top; never into itself or one of its own subfolders)
+//           DELETE /monologue/folders/<id>   removes the folder, its subfolders, and every entry in them
 //           POST   /monologue/entries        { folder, title, description, body }   a new entry in a folder
 //           PATCH  /monologue/entries/<id>   any of { folder, title, description, body } (folder moves it)
 //           DELETE /monologue/entries/<id>   removes one entry
@@ -104,7 +106,7 @@ async function route(request, env) {
   }
   if (method === "PUT" && path === "/stereo") return putStereo(request, env);
   if (method === "GET" && path === "/stereo/bg") return json({ bg: await spotifyBg(url.searchParams.get("link")) });
-  if (section === "monologue") return needsTables(() => monologueAdmin(request, env, method, id, sub));
+  if (section === "monologue") return needsTables(env, () => monologueAdmin(request, env, method, id, sub));
   throw new HttpError(404, "not found");
 }
 
@@ -169,12 +171,15 @@ async function allOrNothing(stmt) {
 
 // ---------- moments ----------
 async function getFeed(env, base) {
+  await withParentColumn(env).catch((e) => console.warn("couldn't add monologue's parent column", e.message));
   const [{ results }, likeRows, archiveRows, stereoRows, folderRows, entryRows] = await Promise.all([
     env.DB.prepare("SELECT * FROM moments ORDER BY date DESC, created_at DESC LIMIT 2000").all(),
     allOrNothing(env.DB.prepare("SELECT key, count FROM likes WHERE count > 0")),
     allOrNothing(env.DB.prepare("SELECT * FROM archive ORDER BY created_at DESC LIMIT ?").bind(MAX_ARCHIVE)),
     allOrNothing(env.DB.prepare("SELECT value FROM settings WHERE key = 'stereo'")),
-    allOrNothing(env.DB.prepare("SELECT id, name FROM monologue_folders ORDER BY created_at ASC LIMIT ?").bind(MAX_FOLDERS)),
+    allOrNothing(
+      env.DB.prepare("SELECT id, name, parent FROM monologue_folders ORDER BY created_at ASC LIMIT ?").bind(MAX_FOLDERS)
+    ),
     allOrNothing(
       env.DB.prepare(
         "SELECT id, folder, title, description, created_at, updated_at FROM monologue_entries ORDER BY created_at DESC LIMIT ?"
@@ -500,12 +505,14 @@ async function putStereo(request, env) {
   return json({ genres });
 }
 
-// ---------- monologue: writing, kept in folders. a folder has a name; an entry has a title, a one sentence
-// description and its text, which /feed leaves out (it's fetched when an entry is opened) ----------
+// ---------- monologue: writing, kept in folders. a folder has a name and can sit inside another folder (parent); an
+// entry has a title, a one sentence description and its text, which /feed leaves out (it's fetched when an entry is
+// opened) ----------
 
 // the monologue tables were added later: until schema.sql has been run again, say so instead of a plain server error
-async function needsTables(run) {
+async function needsTables(env, run) {
   try {
+    await withParentColumn(env);
     return await run();
   } catch (e) {
     if (/no such table/i.test((e && e.message) || "")) {
@@ -515,11 +522,36 @@ async function needsTables(run) {
   }
 }
 
+// subfolders came after the monologue tables: a database made before them gets the folders' parent column the first
+// time it's needed, so nothing has to be run by hand. checked once per Worker instance (a table that isn't there yet
+// is left for schema.sql)
+let parentColumn = null;
+function withParentColumn(env) {
+  if (!parentColumn) {
+    parentColumn = (async () => {
+      const { results } = await env.DB.prepare("PRAGMA table_info(monologue_folders)").all();
+      if (!results.length || results.some((c) => c.name === "parent")) return;
+      try {
+        await env.DB.prepare("ALTER TABLE monologue_folders ADD COLUMN parent TEXT").run();
+      } catch (e) {
+        if (!/duplicate column/i.test((e && e.message) || "")) throw e; // another request added it just now
+      }
+    })().catch((e) => {
+      parentColumn = null; // try again next time
+      throw e;
+    });
+  }
+  return parentColumn;
+}
+
 const oneLine = (value, max) => cleanText(String(value == null ? "" : value).replace(/\s+/g, " "), max); // no line breaks
 
-// /feed's monologue: the folders in the order they were made, each with its entries, newest first
+// /feed's monologue: the folders in the order they were made (each with the folder it's in, or null), each with its
+// entries, newest first
 function foldersWithEntries(folderRows, entryRows) {
-  const byId = new Map(folderRows.map((f) => [f.id, { id: f.id, name: f.name, entries: [] }]));
+  const byId = new Map(
+    folderRows.map((f) => [f.id, { id: f.id, name: f.name, parent: f.parent || null, entries: [] }])
+  );
   entryRows.forEach((e) => {
     const folder = byId.get(e.folder);
     if (folder) {
@@ -537,7 +569,9 @@ function foldersWithEntries(folderRows, entryRows) {
 
 async function getEntry(env, id) {
   if (!ID_RE.test(id)) throw new HttpError(404, "no such entry");
-  const r = await needsTables(() => env.DB.prepare("SELECT * FROM monologue_entries WHERE id = ?").bind(id).first());
+  const r = await needsTables(env, () =>
+    env.DB.prepare("SELECT * FROM monologue_entries WHERE id = ?").bind(id).first()
+  );
   if (!r) throw new HttpError(404, "no such entry");
   return json(
     {
@@ -579,14 +613,29 @@ async function hasRow(env, table, id) {
   return !!(await env.DB.prepare(`SELECT 1 FROM ${table} WHERE id = ?`).bind(id).first());
 }
 
+// the folder a folder goes in: null (or nothing) for the top, else a folder that exists
+async function folderParent(env, value) {
+  if (value == null || value === "") return null;
+  if (!ID_RE.test(value) || !(await hasRow(env, "monologue_folders", value))) {
+    throw new HttpError(400, "no such folder");
+  }
+  return value;
+}
+
+// a folder and everything inside it, all the way down: a recursive query that starts at the folder (UNION, not UNION
+// ALL, so it can't go round forever even if folders ever pointed at each other)
+const SUBTREE =
+  "WITH RECURSIVE tree(id) AS (SELECT ? UNION SELECT f.id FROM monologue_folders f JOIN tree ON f.parent = tree.id)";
+
 async function createFolder(request, env) {
   const body = await readJson(request);
   const name = folderName(body.name);
+  const parent = await folderParent(env, body.parent);
   const { n } = await env.DB.prepare("SELECT count(*) AS n FROM monologue_folders").first();
   if (n >= MAX_FOLDERS) throw new HttpError(400, `that's ${MAX_FOLDERS} folders already: delete some first`);
   const id = crypto.randomUUID();
-  await env.DB.prepare("INSERT INTO monologue_folders (id, name, created_at) VALUES (?, ?, ?)")
-    .bind(id, name, Date.now())
+  await env.DB.prepare("INSERT INTO monologue_folders (id, name, parent, created_at) VALUES (?, ?, ?, ?)")
+    .bind(id, name, parent, Date.now())
     .run();
   return json({ id }, 201);
 }
@@ -594,17 +643,34 @@ async function createFolder(request, env) {
 async function updateFolder(request, env, id) {
   const body = await readJson(request);
   if (!(await hasRow(env, "monologue_folders", id))) throw new HttpError(404, "no such folder");
+  const sets = [];
+  const values = [];
   if ("name" in body) {
-    await env.DB.prepare("UPDATE monologue_folders SET name = ? WHERE id = ?").bind(folderName(body.name), id).run();
+    sets.push("name = ?");
+    values.push(folderName(body.name));
+  }
+  if ("parent" in body) {
+    const parent = await folderParent(env, body.parent);
+    // not into itself, nor into anything inside it: that would cut the folder off in a loop
+    if (parent) {
+      const inside = await env.DB.prepare(SUBTREE + " SELECT 1 FROM tree WHERE id = ?").bind(id, parent).first();
+      if (inside) throw new HttpError(400, "a folder can't go inside itself");
+    }
+    sets.push("parent = ?");
+    values.push(parent);
+  }
+  if (sets.length) {
+    await env.DB.prepare(`UPDATE monologue_folders SET ${sets.join(", ")} WHERE id = ?`).bind(...values, id).run();
   }
   return json({ ok: true });
 }
 
 async function deleteFolder(env, id) {
   if (!(await hasRow(env, "monologue_folders", id))) throw new HttpError(404, "no such folder");
+  // the folder, its subfolders, and every entry in any of them, together
   await env.DB.batch([
-    env.DB.prepare("DELETE FROM monologue_entries WHERE folder = ?").bind(id),
-    env.DB.prepare("DELETE FROM monologue_folders WHERE id = ?").bind(id),
+    env.DB.prepare(SUBTREE + " DELETE FROM monologue_entries WHERE folder IN (SELECT id FROM tree)").bind(id),
+    env.DB.prepare(SUBTREE + " DELETE FROM monologue_folders WHERE id IN (SELECT id FROM tree)").bind(id),
   ]);
   return json({ ok: true });
 }

@@ -723,6 +723,15 @@ body.theme-dark .fa-year-menu {
   width: min(100%, 30rem); /* room for a description on a line or two */
 }
 
+/* inside a folder: its subfolders first, as wide as the entries under them */
+.fa-mono-folders.fa-mono-subfolders {
+  width: min(100%, 30rem);
+}
+
+.fa-mono-subfolders + .fa-mono-entries {
+  margin-top: 0.75rem;
+}
+
 .fa-mono-folder,
 .fa-mono-entry {
   display: grid;
