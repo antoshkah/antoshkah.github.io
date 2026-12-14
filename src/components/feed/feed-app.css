@@ -705,41 +705,44 @@ body.theme-dark .fa-year-menu {
   gap: 0.6rem;
 }
 
-/* the folders and the entries: outlined boxes, one under another, all as wide; the outline darkens and the box takes
-   a soft wash under the finger or the pointer */
+/* the folders and the entries, like a desktop's: icons in rows, centred, each with its name under it (an entry's
+   description under its title). under the finger or the pointer, the icon takes a soft wash */
 .fa-mono-list {
-  display: grid;
-  gap: 0.75rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.4rem 0.6rem;
+  width: min(100%, 36rem);
   margin: 0 auto;
   padding: 0;
   list-style: none;
 }
 
-.fa-mono-folders {
-  width: min(100%, 22rem);
+.fa-mono-folders > li {
+  width: 7.5rem;
 }
 
-.fa-mono-entries {
-  width: min(100%, 30rem); /* room for a description on a line or two */
+/* entries are a little wider, for a description on a few lines */
+.fa-mono-entries > li {
+  width: 9.5rem;
 }
 
-/* inside a folder: its subfolders first, as wide as the entries under them */
-.fa-mono-folders.fa-mono-subfolders {
-  width: min(100%, 30rem);
-}
-
+/* inside a folder: its subfolders first, then its entries under them */
 .fa-mono-subfolders + .fa-mono-entries {
-  margin-top: 0.75rem;
+  margin-top: 1.6rem;
 }
 
 .fa-mono-folder,
 .fa-mono-entry {
   display: grid;
   justify-items: center;
+  align-content: start;
+  gap: 0.35rem;
   width: 100%;
   margin: 0;
-  padding: 1.1rem 1rem;
-  border: 1.5px solid color-mix(in srgb, var(--text) 45%, transparent);
+  padding: 0.7rem 0.5rem 0.8rem;
+  border: 0;
   border-radius: 14px;
   background: transparent;
   color: inherit;
@@ -750,7 +753,7 @@ body.theme-dark .fa-year-menu {
   cursor: pointer;
   transition:
     background-color 150ms ease,
-    border-color 150ms ease;
+    transform 150ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -758,44 +761,84 @@ body.theme-dark .fa-year-menu {
 .fa-mono-entry:hover,
 .fa-mono-folder:focus-visible,
 .fa-mono-entry:focus-visible {
-  border-color: var(--text);
-  background: color-mix(in srgb, var(--text) 5%, transparent);
+  background: color-mix(in srgb, var(--text) 7%, transparent);
 }
 
 .fa-mono-folder:focus-visible,
 .fa-mono-entry:focus-visible {
   outline: 1px solid currentColor;
-  outline-offset: 3px;
+  outline-offset: 2px;
 }
 
 .fa-mono-folder:active,
 .fa-mono-entry:active {
-  background: color-mix(in srgb, var(--text) 9%, transparent);
+  background: color-mix(in srgb, var(--text) 11%, transparent);
+  transform: scale(0.97);
 }
 
-.fa-mono-folder {
-  font-size: 1.15rem;
+/* the icons, in the text colour: a folder's back darker than its front; a file's page faint, with its fold and its
+   lines of text stronger */
+.fa-mono-icon {
+  display: block;
+  width: 4.4rem;
+  height: auto;
+  margin-bottom: 0.15rem;
+}
+
+.fa-mono-icon-file {
+  width: 3.4rem;
+}
+
+.fa-mono-icon-back {
+  fill: color-mix(in srgb, var(--text) 55%, transparent);
+}
+
+.fa-mono-icon-front {
+  fill: color-mix(in srgb, var(--text) 80%, transparent);
+}
+
+.fa-mono-icon-page {
+  fill: color-mix(in srgb, var(--text) 14%, transparent);
+  stroke: color-mix(in srgb, var(--text) 75%, transparent);
+  stroke-width: 2.5;
+  stroke-linejoin: round;
+}
+
+.fa-mono-icon-fold {
+  fill: color-mix(in srgb, var(--text) 75%, transparent);
+}
+
+.fa-mono-icon-lines {
+  fill: none;
+  stroke: color-mix(in srgb, var(--text) 60%, transparent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.fa-mono-name {
+  font-size: 1rem;
   font-weight: 600;
   letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 
-/* an entry in its folder: the title, the description under it, both in the serif */
-.fa-mono-entry {
-  gap: 0.3rem;
-}
-
+/* an entry under its icon: the title, the description under it, both in the serif */
 .fa-mono-entry-title {
   font-family: var(--font-serif);
-  font-size: 1.25rem;
+  font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.25;
 }
 
 .fa-mono-entry-desc {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   font-family: var(--font-serif);
-  font-size: 1rem;
-  line-height: 1.45;
-  opacity: 0.72;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  opacity: 0.68;
 }
 
 .fa-mono-note {

@@ -1,6 +1,7 @@
-// monologue: writing, kept in folders, everything centred. the section opens on the top folders' names; tapping one
-// shows what's in it: its subfolders first (folders can sit inside folders, as deep as wanted), then its entries,
-// newest first, each with its one sentence description; tapping an entry opens it as a page to read.
+// monologue: writing, kept in folders, everything centred. the section opens on the top folders, drawn like a
+// desktop's: a folder icon with its name under it. tapping one shows what's in it: its subfolders first (folders can
+// sit inside folders, as deep as wanted), then its entries, newest first, each a text file icon with its title and
+// one sentence description under it; tapping an entry opens it as a page to read.
 // inside a folder or an entry, the way back up is the feed's exit button, which turns into a back button there
 // (wayUp, used by FeedApp and PostApp): an entry goes up to its folder, a folder to the one it's in, or to the top.
 // the writing (entries' titles, descriptions and text) is in the site's serif (--font-serif), everything else in its
@@ -126,6 +127,27 @@ function withLinks(text) {
   return out;
 }
 
+// a folder: its back with the tab, and the front a shade lighter, in the text colour (feed-app.css .fa-mono-icon)
+function FolderIcon() {
+  return (
+    <svg className="fa-mono-icon" viewBox="0 0 64 52" aria-hidden="true">
+      <path className="fa-mono-icon-back" d="M4 9a4 4 0 0 1 4-4h15.5a4 4 0 0 1 2.9 1.2l3.7 3.8H56a4 4 0 0 1 4 4v29a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" />
+      <path className="fa-mono-icon-front" d="M4 19a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" />
+    </svg>
+  );
+}
+
+// a text file: a page with its corner folded over, and lines of text on it
+function FileIcon() {
+  return (
+    <svg className="fa-mono-icon fa-mono-icon-file" viewBox="0 0 48 60" aria-hidden="true">
+      <path className="fa-mono-icon-page" d="M8 3h22l14 14v36a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Z" />
+      <path className="fa-mono-icon-fold" d="M30 3v10a4 4 0 0 0 4 4h10Z" />
+      <path className="fa-mono-icon-lines" d="M12 26h24M12 33h24M12 40h24M12 47h15" />
+    </svg>
+  );
+}
+
 // entries' text, once fetched, for the rest of the visit (keyed with when it last changed, so an edit shows)
 const texts = new Map();
 const textKey = (entry) => entry.id + ":" + (entry.updated_at || "");
@@ -200,13 +222,14 @@ export default function Monologue({ folders, path, loadEntry, onEntry, folderToo
 
   if (!folders.length) return <Placeholder title="monologue" />;
 
-  // folders as outlined boxes with their names: the top ones, or a folder's subfolders (as wide as its entries)
+  // folders as icons with their names under them: the top ones, or a folder's subfolders
   const folderList = (list, inside) => (
     <ul className={"fa-mono-list fa-mono-folders" + (inside ? " fa-mono-subfolders" : "")}>
       {list.map((f) => (
         <li key={f.id}>
           <a className="fa-mono-folder" href={href(f.id)} onClick={() => open(f.id)}>
-            {f.name}
+            <FolderIcon />
+            <span className="fa-mono-name">{f.name}</span>
           </a>
         </li>
       ))}
@@ -231,6 +254,7 @@ export default function Monologue({ folders, path, loadEntry, onEntry, folderToo
             {folder.entries.map((e) => {
               const inner = (
                 <>
+                  <FileIcon />
                   <span className="fa-mono-entry-title">{e.title}</span>
                   {e.description && <span className="fa-mono-entry-desc">{e.description}</span>}
                 </>
