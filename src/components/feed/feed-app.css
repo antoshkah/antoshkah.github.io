@@ -671,9 +671,14 @@ body.theme-dark .fa-year-menu {
   animation: fa-in 450ms var(--fa-ease) both;
 }
 
-/* an entry's page: a narrower column */
+/* an entry: a narrower column, as tall as the screen, so each of its pages sits in the middle and the arrows stay
+   at the bottom */
 .fa-mono-page[data-view="entry"] {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
   width: min(100%, 38rem);
+  margin: 0 auto;
 }
 
 .fa-mono-head {
@@ -867,6 +872,7 @@ body.theme-dark .fa-year-menu {
   opacity: 0.75;
 }
 
+/* the entry's text in /post's editor (EntryEditor.jsx), one field under the description */
 .fa-mono-body {
   margin-top: 2rem;
   font-family: var(--font-serif);
@@ -875,31 +881,121 @@ body.theme-dark .fa-year-menu {
   overflow-wrap: break-word;
 }
 
-.fa-mono-body p {
-  margin: 0 0 1.1em;
-  white-space: pre-wrap; /* a single line break stays one */
-}
-
-.fa-mono-body p:last-child {
-  margin-bottom: 0;
-}
-
 .fa-mono-body .fa-mono-note {
   font-family: var(--font);
   font-size: 0.9rem;
 }
 
+/* one entry, a page at a time (Monologue.jsx Reading): the page in the middle, the arrows and the counter under it */
+.fa-mono-reader {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  touch-action: pan-y; /* sideways swipes turn the page, up and down still scrolls */
+}
+
+.fa-mono-sheet {
+  flex: 1 0 auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* the text wraps to the column, never wider */
+  align-content: center;
+  padding: 1rem 0 2rem;
+  animation: fa-page-in 420ms var(--fa-ease) both;
+}
+
+/* a page comes in from the side it's turned from (--dir: 1 on, -1 back, 0 just opened) */
+@keyframes fa-page-in {
+  from {
+    opacity: 0;
+    transform: translateX(calc(var(--dir, 0) * 28px));
+  }
+}
+
+/* a paragraph on its own page: the serif, a touch bigger than running text */
+.fa-mono-para {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(1.2rem, 4vw, 1.4rem);
+  line-height: 1.7;
+  white-space: pre-wrap; /* a single line break stays one */
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
+
+.fa-mono-sheet .fa-mono-note {
+  margin-top: 1.5rem;
+}
+
 /* a web address in the text: underlined in the text's own colour, opens in a new tab */
-.fa-mono-body a {
+.fa-mono-para a {
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
 }
 
-.fa-mono-body a:hover,
-.fa-mono-body a:focus-visible {
+.fa-mono-para a:hover,
+.fa-mono-para a:focus-visible {
   text-decoration-thickness: 2px;
+}
+
+.fa-mono-pager {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.fa-mono-turn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 150ms ease,
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.fa-mono-turn svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.fa-mono-turn:not(:disabled):hover,
+.fa-mono-turn:focus-visible {
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  outline: none;
+}
+
+.fa-mono-turn:not(:disabled):active {
+  transform: scale(0.9);
+}
+
+.fa-mono-turn:disabled {
+  opacity: 0.2;
+  cursor: default;
+}
+
+.fa-mono-count {
+  min-width: 3.5rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  opacity: 0.65;
 }
 
 /* ---------- an empty section (Placeholder.jsx): the scanner, and the section's name over it ---------- */
@@ -939,7 +1035,8 @@ body.theme-dark .fa-year-menu {
   .fa-carousel,
   .fa-exit,
   .fa-exit-icon,
-  .fa-mono-page {
+  .fa-mono-page,
+  .fa-mono-sheet {
     animation: none;
   }
 

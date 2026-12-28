@@ -163,7 +163,7 @@ export default function EntryEditor({ conn, entry, folder, folders, onClose, onS
               className="pe-mono-text"
               value={fields.body}
               onChange={set("body")}
-              placeholder="write…"
+              placeholder="write… (an empty line starts a new page)"
               maxLength={MAX_BODY}
               aria-label="text"
             />

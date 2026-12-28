@@ -152,11 +152,17 @@ function FileIcon() {
 const texts = new Map();
 const textKey = (entry) => entry.id + ":" + (entry.updated_at || "");
 
-// one entry, as a page to read: the title, the description, the text
+// one entry, to read like a little book: a first page with its title and its one sentence description, then a page
+// for each paragraph (paragraphs are split by an empty line). turned with the arrows under it, a swipe sideways, or
+// the left and right keys; the counter between the arrows says where you are. each page slides in from the side it
+// comes from, and a long paragraph scrolls on its page
 function Reading({ entry, loadEntry, headingRef }) {
   const inline = typeof entry.body === "string" ? entry.body : texts.get(textKey(entry)); // demo entries carry theirs
   const [body, setBody] = useState(inline);
   const [failed, setFailed] = useState(false);
+  const [page, setPage] = useState(0); // 0: the title page, then one per paragraph
+  const [dir, setDir] = useState(0); // which way the last turn went: -1 back, 1 on (0: just opened)
+  const article = useRef(null);
 
   useEffect(() => {
     if (body != null || !loadEntry) return;
@@ -174,23 +180,99 @@ function Reading({ entry, loadEntry, headingRef }) {
     };
   }, [entry.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const paragraphs = body ? body.split(/\n[ \t]*\n+/) : [];
+  const paragraphs = body ? body.split(/\n[ \t]*\n+/).map((p) => p.trim()).filter(Boolean) : [];
+  const last = paragraphs.length; // the last page's number (the title page is 0)
 
-  return (
-    <article className="fa-mono-read">
-      <h1 className="fa-mono-title" tabIndex={-1} ref={headingRef}>
-        {entry.title}
-      </h1>
-      {entry.description && <p className="fa-mono-desc">{entry.description}</p>}
-      <div className="fa-mono-body" aria-busy={body == null && !failed}>
+  const turn = (step) => {
+    const to = page + step;
+    if (to < 0 || to > last) return;
+    setDir(step);
+    setPage(to);
+  };
+  const turnRef = useRef(turn);
+  turnRef.current = turn;
+
+  // a new page starts at its top
+  useLayoutEffect(() => {
+    const scroller = article.current && article.current.closest(".fa-mono");
+    if (scroller && dir) scroller.scrollTop = 0;
+  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // the left and right keys turn the pages
+  useEffect(() => {
+    const onKey = (e) => {
+      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
+      if (e.key === "ArrowRight") turnRef.current(1);
+      else if (e.key === "ArrowLeft") turnRef.current(-1);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
+  // a swipe sideways turns them too (a mostly-vertical drag is left to scroll the page)
+  const swipe = useRef(null);
+  const onPointerDown = (e) => {
+    if (e.pointerType === "mouse") return;
+    swipe.current = { x: e.clientX, y: e.clientY };
+  };
+  const onPointerUp = (e) => {
+    const from = swipe.current;
+    swipe.current = null;
+    if (!from) return;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx < 0 ? 1 : -1);
+  };
+
+  let sheet;
+  if (page === 0) {
+    sheet = (
+      <>
+        <h1 className="fa-mono-title" tabIndex={-1} ref={headingRef}>
+          {entry.title}
+        </h1>
+        {entry.description && <p className="fa-mono-desc">{entry.description}</p>}
         {failed ? (
           <p className="fa-mono-note">couldn't load this one. try again in a moment.</p>
         ) : body == null ? (
           <p className="fa-mono-note">loading…</p>
-        ) : (
-          paragraphs.map((p, i) => <p key={i}>{withLinks(p)}</p>)
-        )}
+        ) : null}
+      </>
+    );
+  } else {
+    sheet = <p className="fa-mono-para">{withLinks(paragraphs[page - 1])}</p>;
+  }
+
+  return (
+    <article
+      className="fa-mono-reader"
+      ref={article}
+      aria-busy={body == null && !failed}
+      onPointerDown={onPointerDown}
+      onPointerUp={onPointerUp}
+      onPointerCancel={() => (swipe.current = null)}
+    >
+      <div className={"fa-mono-sheet" + (page === 0 ? " fa-mono-cover" : "")} key={page} style={{ "--dir": dir }}>
+        {sheet}
       </div>
+      {last > 0 && (
+        <nav className="fa-mono-pager" aria-label="pages">
+          <button type="button" className="fa-mono-turn" aria-label="previous page" onClick={() => turn(-1)} disabled={page === 0}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="14.5 5.5 8 12 14.5 18.5" />
+            </svg>
+          </button>
+          <span className="fa-mono-count" aria-live="polite">
+            {page + 1} / {last + 1}
+          </span>
+          <button type="button" className="fa-mono-turn" aria-label="next page" onClick={() => turn(1)} disabled={page === last}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <polyline points="9.5 5.5 16 12 9.5 18.5" />
+            </svg>
+          </button>
+        </nav>
+      )}
     </article>
   );
 }
