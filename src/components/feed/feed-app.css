@@ -460,9 +460,9 @@ body.theme-dark .fa-year-menu {
   opacity: 0.55;
 }
 
-/* ---------- stereo (Stereo.jsx): albums reviewed. a grid of their covers, each with its score in a corner; an
-   album's page, in the colour of Spotify's player (Stereo.jsx sets --bg and --text on it), with its score, its
-   review, its songs and their scores, and both players. it scrolls inside the section, clear of the nav ---------- */
+/* ---------- stereo (Stereo.jsx): albums reviewed. a grid of just their covers; an album's page, in the colour of
+   Spotify's player (Stereo.jsx sets --bg and --text on it), with its score, a link to each service by its logo, and
+   its songs with their scores. it scrolls inside the section, clear of the nav ---------- */
 .fa-stereo {
   position: absolute;
   inset: 0;
@@ -600,25 +600,6 @@ body.theme-dark .fa-year-menu {
   --band: #2c9f4e;
 }
 
-/* the score, in a pill in the cover's corner in its colours (dark while there's none), so it reads on any cover */
-.fa-cover-score {
-  position: absolute;
-  right: 0.4rem;
-  bottom: 0.4rem;
-  min-width: 2.1rem;
-  padding: 0.2rem 0.45rem;
-  border-radius: 999px;
-  background: var(--band, rgb(0 0 0 / 0.62));
-  color: var(--band-ink, #fff);
-  font-size: 0.82rem;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-  text-align: center;
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
-}
-
 /* an album's page: the cover and what it is, centred, with its links, then the songs */
 .fa-album-head {
   display: grid;
@@ -691,12 +672,6 @@ body.theme-dark .fa-year-menu {
   font-size: 1.1rem;
   font-weight: 600;
   opacity: 0.55;
-}
-
-.fa-album-date {
-  margin: 0.2rem 0 0;
-  font-size: 0.85rem;
-  opacity: 0.6;
 }
 
 /* the songs, a row each: its number, its name, its length and its score. every other row takes a faint wash, so a

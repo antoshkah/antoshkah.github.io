@@ -1,8 +1,8 @@
 // one reviewed album, on its own page over everything (like a monologue entry's editor), laid out like the album's
 // page on the feed (feed-app.css fa-album-*, in its colour) but editable: first its two links (Apple Music's field
 // also searches: type an album's name and tap it in the list), then what the api read from them (the cover, name,
-// artist, year and every song), a score out of 10 for the album and for each song (in halves, or none yet), and the
-// day it was reviewed.
+// artist, year and every song), and a score out of 10 for the album and for each song (in halves, or none yet).
+// a new album is dated the day it's posted, which keeps the newest first; editing one keeps its date.
 // a new or changed link is looked up straight away, so the album shows before it's saved: Apple gives its details and
 // songs, asked from this browser (apple-search.js: Apple can turn the api's Cloudflare servers away), and Spotify the
 // page's colour, read by the api (GET /stereo/lookup), along with the details and songs when there's no Apple link or
@@ -336,16 +336,6 @@ export default function AlbumEditor({ conn, album, country, onClose, onSaved }) 
                 <span>/10</span>
               </div>
               {avg != null && <p className="pe-album-hint">the songs average {avg}</p>}
-              <label className="fa-album-date pe-album-date">
-                reviewed{" "}
-                <input
-                  type="date"
-                  value={f.date}
-                  onChange={(e) => set({ date: e.target.value })}
-                  aria-label="the day it was reviewed"
-                  disabled={busy}
-                />
-              </label>
             </header>
 
             {f.tracks.length > 0 && (

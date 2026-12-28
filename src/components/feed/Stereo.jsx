@@ -1,8 +1,8 @@
-// stereo: albums reviewed. the section opens on a grid of their covers, the last reviewed first, each with its score
-// out of 10 on it; tapping one opens its page: the cover, its name, artist and year, its score, the day it was
-// reviewed, a button for each service it's on (Spotify's and Apple Music's own marks, opening the album there: the
-// app, on a phone that has it), and every song with its own score. every score is in colours that say how high it
-// is: red under 4, orange under 6, yellow under 8, green from 8, with white text (scoreBand).
+// stereo: albums reviewed. the section opens on a grid of just their covers, the last reviewed first; tapping one
+// opens its page: the cover, its name, artist and year, its score out of 10, a button for each service it's on
+// (Spotify's and Apple Music's own marks, opening the album there: the app, on a phone that has it), and every song
+// with its own score. every score is in colours that say how high it is: red under 4, orange under 6, yellow under
+// 8, green from 8, with white text (scoreBand).
 // an album's page takes the colour Spotify's player has behind it, and its text turns black or white to read on it.
 // an album has its own address (#stereo/<album>), and the browser's back button works. inside one, the way back to
 // the grid is the feed's exit button, which turns into a back button there (stereoWayUp, used by FeedApp).
@@ -10,7 +10,7 @@
 import { useEffect, useLayoutEffect, useRef } from "react";
 import Placeholder from "./Placeholder.jsx";
 import { AppleMusicLogo, SpotifyLogo } from "./icons.jsx";
-import { colorsFor, duration, longDate, scoreBand, showScore } from "./stereo-albums.js";
+import { colorsFor, duration, scoreBand, showScore } from "./stereo-albums.js";
 
 // whether the open album was opened by a tap on the grid: going back then steps back through the browser's history
 // instead of adding to it. kept outside the component, because the way back is the feed's exit button
@@ -76,22 +76,13 @@ export function Cover({ album, className }) {
   );
 }
 
-// the grid: every album's cover, its score in a corner
+// the grid: every album's cover, nothing on it (its score is on its page)
 function Covers({ albums, onAlbum }) {
   return (
     <ul className="fa-covers">
       {albums.map((a) => {
-        const label = a.title + (a.artist ? " by " + a.artist : "") + ", " + scoreLabel(a.score);
-        const inner = (
-          <>
-            <Cover album={a} className="fa-cover-art" />
-            {a.score != null && (
-              <span className="fa-cover-score" data-band={scoreBand(a.score)} aria-hidden="true">
-                {showScore(a.score)}
-              </span>
-            )}
-          </>
-        );
+        const label = a.title + (a.artist ? " by " + a.artist : "");
+        const inner = <Cover album={a} className="fa-cover-art" />;
         return (
           <li key={a.id}>
             {onAlbum ? (
@@ -133,11 +124,6 @@ function AlbumPage({ album, headingRef }) {
           <b>{showScore(album.score)}</b>
           <span>/10</span>
         </p>
-        {album.date && (
-          <p className="fa-album-date">
-            reviewed <time dateTime={album.date}>{longDate(album.date)}</time>
-          </p>
-        )}
         <Listen album={album} />
       </header>
 

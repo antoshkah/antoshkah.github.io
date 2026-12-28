@@ -477,18 +477,6 @@
   opacity: 0.6;
 }
 
-.pe-album-date input {
-  min-height: 2.25rem;
-  padding: 0.15rem 0.5rem;
-  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
-  border-radius: 8px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 16px; /* 16px stops iOS zooming in */
-  color-scheme: light dark;
-}
-
 /* songs with a score picker in place of their score */
 .pe-album .fa-track {
   grid-template-columns: 2rem minmax(0, 1fr) auto auto;

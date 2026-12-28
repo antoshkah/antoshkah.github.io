@@ -1,6 +1,6 @@
 // stereo: albums reviewed. each has its Spotify and Apple Music links, what the api read from them (name, artist,
 // year, cover, every song, and the colour Spotify's player paints behind it), a score out of 10 in halves for each
-// song and one for the whole album, and the day it was reviewed.
+// song and one for the whole album, and the day it was reviewed (not shown: it puts the newest first).
 // the albums come with the feed (/feed's stereo.albums) and are set on /post (AlbumEditor.jsx). helpers for both:
 // checking what came, scores, the page's colours and the two services' links.
 const HEX_RE = /^#[0-9a-f]{6}$/i;
@@ -77,14 +77,6 @@ export function duration(ms) {
   if (!ms) return "";
   const s = Math.round(ms / 1000);
   return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
-}
-
-// "2026-12-14" -> "14 december 2026"
-export function longDate(iso) {
-  const [y, m, d] = (iso || "").split("-").map(Number);
-  if (!y || !m || !d) return "";
-  const date = new Date(y, m - 1, d);
-  return date.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" }).toLowerCase();
 }
 
 // an album's Spotify link, the same however it was shared (open.spotify.com/album/<id>, also with intl-xx/ or
