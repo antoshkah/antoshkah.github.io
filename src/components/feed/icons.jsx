@@ -51,3 +51,39 @@ export const BackIcon = () => (
     <polyline points="12 19 5 12 12 5" />
   </svg>
 );
+
+// the two music services' marks, for stereo's album page (its links) and /post's album editor (its link fields):
+// simplified, in one colour (the text colour): a solid shape with the mark cut out of it, so the page shows through
+
+// Spotify: a solid circle with its three sound waves cut out
+export const SpotifyLogo = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <defs>
+      <mask id="fa-spotify-cut">
+        <rect width="24" height="24" fill="#fff" />
+        <g fill="none" stroke="#000" strokeLinecap="round">
+          <path d="M5.6 9.3c4-1.2 8.8-.8 12.4 1.3" strokeWidth="2.1" />
+          <path d="M6.4 12.6c3.2-.9 7-.6 9.9 1.1" strokeWidth="1.8" />
+          <path d="M7.1 15.7c2.6-.7 5.4-.5 7.6.8" strokeWidth="1.5" />
+        </g>
+      </mask>
+    </defs>
+    <circle cx="12" cy="12" r="12" fill="currentColor" mask="url(#fa-spotify-cut)" />
+  </svg>
+);
+
+// Apple Music: a solid rounded tile with its note cut out
+export const AppleMusicLogo = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <defs>
+      <mask id="fa-apple-cut">
+        <rect width="24" height="24" fill="#fff" />
+        <path
+          fill="#000"
+          d="M16.6 5.3v9.6a2.4 2.4 0 1 1-1.5-2.23V8.6l-5.6 1.2v6.9a2.4 2.4 0 1 1-1.5-2.23V7.8a.8.8 0 0 1 .63-.78l7.1-1.5a.75.75 0 0 1 .87.78z"
+        />
+      </mask>
+    </defs>
+    <rect width="24" height="24" rx="5.5" fill="currentColor" mask="url(#fa-apple-cut)" />
+  </svg>
+);

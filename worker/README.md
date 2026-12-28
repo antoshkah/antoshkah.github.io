@@ -43,18 +43,16 @@ When `worker.js` changes, paste it into **Edit code** again and **Deploy**.
 If your database was created before the "blurred cover background" option, run this once in the D1 console:
 `ALTER TABLE moments ADD COLUMN backdrop INTEGER NOT NULL DEFAULT 0;`
 
-For likes, the archive and the stereo links: paste the whole of [`schema.sql`](schema.sql) into the D1 console
-again and **Execute** (it only adds what's missing, nothing is lost), then redeploy `worker.js`. Until then the
-feed still works, but likes aren't saved, the archive stays empty and stereo shows its built-in genres.
+For likes and the archive: paste the whole of [`schema.sql`](schema.sql) into the D1 console again and
+**Execute** (it only adds what's missing, nothing is lost), then redeploy `worker.js`. Until then the feed still
+works, but likes aren't saved and the archive stays empty.
 
-Stereo's background is the colour of each song's Spotify player, which the Worker reads from Spotify when the
-genres are saved. After redeploying a `worker.js` from before that, open `/post` → stereo and **save** once (the
-button lights up by itself once the colour of the genre on the dial has been fetched). Until then stereo is white.
-
-Stereo's list shows each genre's song and artist beside its name, which the Worker also reads when the genres are
-saved (from Apple Music, else Spotify), and it takes up to 1000 genres (it was 8). After redeploying a `worker.js` from
-before that, open `/post` → stereo and save once (change a name and back if the save button is off): the songs
-fill in, up to 20 genres a save. Until then the list shows just the names.
+Stereo is album reviews: each album has its Spotify and Apple Music links, a score out of 10 (in halves) for every
+song and one for the album, and the day it was reviewed. They're kept in the `stereo_albums`
+table, which the Worker makes by itself the first time it's needed, so redeploying `worker.js` is enough. The
+Worker reads each album's name, artist, year, cover and songs from Apple's public lookup (else from Spotify's player
+page), and the page's colour from Spotify's player. Stereo used to be a list of genres, kept in the `settings` table:
+that list is left there, unused.
 
 Monologue (folders of writing) keeps its folders and entries in two more tables. To turn it on: paste the whole of
 [`schema.sql`](schema.sql) into the D1 console again and **Execute**, then redeploy `worker.js`. Until then the feed's

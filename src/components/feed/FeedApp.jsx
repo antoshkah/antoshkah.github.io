@@ -1,14 +1,15 @@
-// the feed page: a React Bits GooeyNav with four sections — moments, archive, stereo, monologue — each an icon.
+// the feed page: a React Bits GooeyNav with its sections, each an icon. for now that's stereo and monologue: moments
+// and archive are a work in progress, out of the bar (their code stays here, see SECTIONS).
 //
-// the feed opens straight into moments, with the nav docked at the bottom like an app's tab bar. a small
+// the feed opens straight into the first section, with the nav docked at the bottom like an app's tab bar. a small
 // round exit button at the end of the bar leaves the feed for the site's menu (/main).
-// each section has its own address (#moments, #archive, #stereo, #monologue; an open moment is #moments/<id>, a
-// monologue folder #monologue/<folder> and an entry #monologue/<folder>/<entry>), so links and the browser's back
-// button work.
+// each section has its own address (#moments, #archive, #stereo, #monologue; an open moment is #moments/<id>, an
+// album #stereo/<album>, a monologue folder #monologue/<folder> and an entry #monologue/<folder>/<entry>), so links
+// and the browser's back button work.
 //
-// inside a moment, or a monologue folder or entry, the nav stays: its own section stretches across the whole bar, the
-// others folded away, and the exit button turns into a back button, one level up (the moment to the moments, an
-// entry to its folder, a folder to the folders).
+// inside a moment, an album, or a monologue folder or entry, the nav stays: its own section stretches across the
+// whole bar, the others folded away, and the exit button turns into a back button, one level up (the moment to the
+// moments, an album to the grid, an entry to its folder, a folder to the folders).
 //
 // data comes from the feed api (public/feed/config.js); without one, or if it can't be reached, demo data is
 // shown. moments open in feed.js's moment page, inside the feed under its nav, with one like button (React Bits
@@ -17,15 +18,18 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "./Moments.jsx";
 import Archive from "./Archive.jsx";
-import Stereo from "./Stereo.jsx";
+import Stereo, { stereoWayUp } from "./Stereo.jsx";
 import Monologue, { foldersFrom, wayUp } from "./Monologue.jsx";
 import { ArchiveIcon, BackIcon, MomentsIcon, MonologueIcon, StereoIcon } from "./icons.jsx";
 import { mountLike, seedCounts, setLikesApi } from "./likes.js";
-import { genresFrom } from "./stereo-tracks.js";
+import { albumsFrom } from "./stereo-albums.js";
 import { useMedia, useSiteTheme } from "./hooks.js";
 import "./feed-app.css";
 
-const SECTIONS = ["moments", "archive", "stereo", "monologue"];
+// the sections in the bar, the first one where the feed opens. moments and archive are a work in progress, so they're
+// out of it for now, and their addresses open the first section instead: to bring them back, put "moments",
+// "archive" back at the front (and in PostApp.jsx)
+const SECTIONS = ["stereo", "monologue"];
 // the bar shows an icon for each section (icons.jsx); its name is the link's label, read out and shown on hover.
 // inside something (a moment, a folder), the open section stretches across the whole bar (GooeyNav solo)
 const ICONS = { moments: <MomentsIcon />, archive: <ArchiveIcon />, stereo: <StereoIcon />, monologue: <MonologueIcon /> };
@@ -39,12 +43,12 @@ function parseHash(hash) {
   return { section: m[1], id: m[2] ? decodeURIComponent(m[2]) : null };
 }
 
-// where to be: the address's section, or else moments
+// where to be: the address's section, or else the first one
 function currentRoute() {
   const route = parseHash(location.hash);
-  if (route.section) return route;
-  history.replaceState(null, "", "#moments");
-  return { section: "moments", id: null };
+  if (SECTIONS.includes(route.section)) return route;
+  history.replaceState(null, "", "#" + SECTIONS[0]);
+  return { section: SECTIONS[0], id: null };
 }
 
 // feed.js calls this when it shows a moment: the moment's PulseHeart
@@ -75,7 +79,7 @@ export default function FeedApp({ backHref }) {
   const theme = useSiteTheme();
   const narrow = useMedia("(max-width: 520px)");
   const [route, setRoute] = useState(currentRoute);
-  const [data, setData] = useState(null); // { moments, byId, archive, genres, folders }
+  const [data, setData] = useState(null); // { moments, byId, archive, albums, folders }
   const [note, setNote] = useState("");
 
   // ---------- data ----------
@@ -89,14 +93,14 @@ export default function FeedApp({ backHref }) {
         moments: prepared.moments,
         byId: prepared.byId,
         archive,
-        genres: genresFrom(raw.stereo),
+        albums: albumsFrom(raw.stereo),
         folders: foldersFrom(raw.monologue),
       });
       if (why) setNote(why);
     };
     const demo = (why) => {
       setLikesApi(""); // likes on demo moments stay in this browser
-      use(window.Feed.demoData(), why + " · showing demo moments");
+      use(window.Feed.demoData(), why + " · showing demo data");
     };
     if (!api) return demo("no feed api set in config.js");
     // /feed/?demo shows the demo data even with an api, e.g. to see a full archive before uploading one
@@ -160,10 +164,12 @@ export default function FeedApp({ backHref }) {
   }, [moment, data]);
 
   // ---------- inside something: the way back up, in place of the exit ----------
-  // { label, href, go } inside a moment or a monologue folder or entry, else null
+  // { label, href, go } inside a moment, an album, or a monologue folder or entry, else null
   let up = null;
   if (moment) {
     up = { label: "back to moments", href: "#moments", go: () => openDlg.current && openDlg.current.close() };
+  } else if (data && route.section === "stereo" && route.id) {
+    up = stereoWayUp(data.albums, route.id);
   } else if (data && route.section === "monologue" && route.id) {
     up = wayUp(data.folders, route.id);
   }
@@ -178,6 +184,7 @@ export default function FeedApp({ backHref }) {
     document.documentElement.classList.add("fa-no-scroll");
   }, []);
 
+  const stereoPath = route.section === "stereo" ? route.id : null;
   const monologuePath = route.section === "monologue" ? route.id : null;
   const section = useMemo(() => {
     if (!data) return <p className="fa-loading">loading…</p>;
@@ -187,13 +194,13 @@ export default function FeedApp({ backHref }) {
       case "archive":
         return <Archive photos={data.archive} theme={theme} narrow={narrow} />;
       case "stereo":
-        return <Stereo genres={data.genres} />;
+        return <Stereo albums={data.albums} path={stereoPath} />;
       case "monologue":
         return <Monologue folders={data.folders} path={monologuePath} loadEntry={loadEntry} />;
       default:
         return null;
     }
-  }, [data, route.section, monologuePath, theme, narrow, openMoment]);
+  }, [data, route.section, stereoPath, monologuePath, theme, narrow, openMoment]);
 
   const exitLabel = up ? up.label : "leave the feed";
 

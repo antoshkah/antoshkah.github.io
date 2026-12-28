@@ -7,9 +7,11 @@
 //   ALLOWED_ORIGINS  variable: comma separated sites allowed to call the api, e.g. "https://apalmeirim.github.io"
 //
 // public:   GET    /feed            { moments, archive, stereo, monologue }   every moment carries its like count;
-//                                   stereo is { genres: [ { name, bg, song, artist, spotify, apple } ] } or null
-//                                   (not set yet); bg is the colour Spotify's player paints behind the song ("" without
-//                                   a Spotify link), song and artist what the stereo list shows beside the name;
+//                                   stereo is { albums: [ { id, title, artist, year, cover, bg, spotify, apple, score,
+//                                   tracks: [ { n, disc, name, ms, score } ], date } ] }, the last reviewed
+//                                   first: scores are 0 to 10 in halves, or null (not scored yet); bg is the colour
+//                                   Spotify's player paints behind the album ("" without a Spotify link), cover the
+//                                   address of its artwork (Apple's, else Spotify's);
 //                                   monologue is { folders: [ { id, name, parent, entries: [ { id, title,
 //                                   description, created_at, updated_at } ] } ] }, without the entries' text (see
 //                                   below). the folders are a flat list: parent is the folder it's in, or null
@@ -27,10 +29,12 @@
 //           DELETE /moments/<id>    removes the moment and its files
 //           POST   /archive         { key, thumb, w, h }   one square photo for the archive (w must equal h)
 //           DELETE /archive/<id>    removes an archive photo and its files
-//           PUT    /stereo          { genres: [ { name, bg, song, artist, spotify, apple } ] }   the stereo page's
-//                                   genres and their songs, as Spotify and Apple Music links. a missing bg is read
-//                                   from Spotify here, a missing song and artist from Apple (else Spotify)
-//           GET    /stereo/bg?link= { bg }   the colour Spotify's player has for a link, for /post's preview
+//           GET    /stereo/lookup?apple=&spotify=   { title, artist, year, cover, bg, tracks, apple, spotify }   what
+//                                   an album's links say about it (Apple first, then Spotify), before it's saved
+//           POST   /stereo/albums   { apple, spotify, title, artist, year, cover, bg, tracks, score, date }
+//                                   a reviewed album (one link at least; what's missing is read from the links)
+//           PATCH  /stereo/albums/<id>   any of those fields
+//           DELETE /stereo/albums/<id>   removes one album
 //           POST   /monologue/folders        { name, parent? }   a new folder, at the top or inside another
 //           PATCH  /monologue/folders/<id>   any of { name, parent } (parent moves it: a folder id, or null for the
 //                                   top; never into itself or one of its own subfolders)
@@ -41,8 +45,8 @@
 
 const MAX_MEDIA = 9; // the cover + 8 more
 const MAX_ARCHIVE = 100;
-const MAX_GENRES = 1000; // stereo's list: a song a day for a few years
-const MAX_LOOKUPS = 20; // links read from Spotify and Apple in one save (each can take 2 of a Worker's 50 requests)
+const MAX_ALBUMS = 1000; // stereo's reviewed albums
+const MAX_TRACKS = 200; // songs on one album
 const MAX_FOLDERS = 200; // monologue's folders
 const MAX_ENTRIES = 5000; // monologue's entries, all folders together (/feed lists them all, without their text)
 const MAX_BODY = 100000; // an entry's text, in characters: a long essay
@@ -83,7 +87,7 @@ async function route(request, env) {
   const method = request.method;
   const [, section, rawId, rawSub] = path.split("/");
   const id = rawId ? decodeURIComponent(rawId) : "";
-  const sub = rawSub ? decodeURIComponent(rawSub) : ""; // monologue's /monologue/<kind>/<id>
+  const sub = rawSub ? decodeURIComponent(rawSub) : ""; // /monologue/<kind>/<id>, /stereo/albums/<id>
 
   if (method === "GET" && path === "/feed") return getFeed(env, url.origin);
   if ((method === "GET" || method === "HEAD") && section === "m" && id) return getMedia(request, env, id);
@@ -104,8 +108,7 @@ async function route(request, env) {
     if (method === "POST" && !id) return addArchive(request, env);
     if (method === "DELETE" && id) return deleteArchive(env, id);
   }
-  if (method === "PUT" && path === "/stereo") return putStereo(request, env);
-  if (method === "GET" && path === "/stereo/bg") return json({ bg: await spotifyBg(url.searchParams.get("link")) });
+  if (section === "stereo") return stereoAdmin(request, env, url, method, id, sub);
   if (section === "monologue") return needsTables(env, () => monologueAdmin(request, env, method, id, sub));
   throw new HttpError(404, "not found");
 }
@@ -172,11 +175,14 @@ async function allOrNothing(stmt) {
 // ---------- moments ----------
 async function getFeed(env, base) {
   await withParentColumn(env).catch((e) => console.warn("couldn't add monologue's parent column", e.message));
-  const [{ results }, likeRows, archiveRows, stereoRows, folderRows, entryRows] = await Promise.all([
+  await withAlbumsTable(env).catch((e) => console.warn("couldn't make stereo's albums table", e.message));
+  const [{ results }, likeRows, archiveRows, albumRows, folderRows, entryRows] = await Promise.all([
     env.DB.prepare("SELECT * FROM moments ORDER BY date DESC, created_at DESC LIMIT 2000").all(),
     allOrNothing(env.DB.prepare("SELECT key, count FROM likes WHERE count > 0")),
     allOrNothing(env.DB.prepare("SELECT * FROM archive ORDER BY created_at DESC LIMIT ?").bind(MAX_ARCHIVE)),
-    allOrNothing(env.DB.prepare("SELECT value FROM settings WHERE key = 'stereo'")),
+    allOrNothing(
+      env.DB.prepare("SELECT * FROM stereo_albums ORDER BY date DESC, created_at DESC LIMIT ?").bind(MAX_ALBUMS)
+    ),
     allOrNothing(
       env.DB.prepare("SELECT id, name, parent FROM monologue_folders ORDER BY created_at ASC LIMIT ?").bind(MAX_FOLDERS)
     ),
@@ -186,10 +192,6 @@ async function getFeed(env, base) {
       ).bind(MAX_ENTRIES)
     ),
   ]);
-  let stereo = null;
-  try {
-    if (stereoRows.length) stereo = JSON.parse(stereoRows[0].value);
-  } catch {}
   const likes = {};
   likeRows.forEach((r) => (likes[r.key] = r.count));
   const file = (key) => (key ? base + "/m/" + key : undefined);
@@ -224,7 +226,7 @@ async function getFeed(env, base) {
         h: r.h,
         created_at: r.created_at,
       })),
-      stereo,
+      stereo: { albums: albumsOut(albumRows) },
       monologue: { folders: foldersWithEntries(folderRows, entryRows) },
     },
     200,
@@ -390,119 +392,288 @@ async function deleteArchive(env, id) {
   return json({ ok: true });
 }
 
-// ---------- stereo: the genres in its list, each with one song as a Spotify and an Apple Music link ----------
-const SPOTIFY_RE = /^https:\/\/open\.spotify\.com\/(intl-[a-z-]+\/)?(track|album|playlist|episode|show|artist)\/[A-Za-z0-9]{10,40}([?#].*)?$/;
-const APPLE_RE = /^https:\/\/(embed\.)?music\.apple\.com\/[a-z]{2}\/(album|song|playlist|music-video|artist)\/[^\s]+$/;
+// ---------- stereo: albums reviewed. each has its Spotify and Apple Music links, what's read from them (name,
+// artist, year, cover, every song, and the colour Spotify's player paints behind it), a score out of 10 in halves
+// for each song and one for the whole album, and the day it was reviewed ----------
+const SPOTIFY_ALBUM_RE = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?album\/([A-Za-z0-9]{10,40})(?:[/?#]|$)/;
+const APPLE_ALBUM_RE = /^https:\/\/(?:embed\.)?music\.apple\.com\/([a-z]{2})\/album\/(?:([^/?#\s]+)\/)?(\d+)(?:[/?#]|$)/;
 const COLOR_RE = /^#[0-9a-f]{6}$/i;
+const COVER_RE = /^https:\/\/[^\s"'<>]+$/;
 
-function cleanLink(value, re, name) {
+// an album's link, the same however it was shared (no tracking tags, no song picked inside it), or "" for none
+function spotifyAlbum(value) {
   const link = cleanText(value, 400);
-  if (link && !re.test(link)) throw new HttpError(400, "that isn't a " + name + " link: " + link);
-  return link;
+  if (!link) return "";
+  const m = SPOTIFY_ALBUM_RE.exec(link);
+  if (!m) throw new HttpError(400, "that isn't a Spotify album link: " + link);
+  return "https://open.spotify.com/album/" + m[1];
+}
+
+function appleAlbum(value) {
+  const link = cleanText(value, 400);
+  if (!link) return "";
+  const m = APPLE_ALBUM_RE.exec(link);
+  if (!m) throw new HttpError(400, "that isn't an Apple Music album link: " + link);
+  return `https://music.apple.com/${m[1]}/album/${m[2] ? m[2] + "/" : ""}${m[3]}`;
+}
+
+// a score: null (not scored yet), or 0 to 10 in steps of a half
+function cleanScore(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 0 || n > 10 || !Number.isInteger(n * 2)) {
+    throw new HttpError(400, "scores go from 0 to 10, in halves");
+  }
+  return n;
+}
+
+// the songs, in order: { n (its number on the disc), disc, name, ms (its length), score }
+function cleanTracks(value) {
+  if (!Array.isArray(value)) return [];
+  if (value.length > MAX_TRACKS) throw new HttpError(400, `at most ${MAX_TRACKS} songs an album`);
+  const whole = (v, min, max) => Math.min(max, Math.max(min, Math.round(Number(v)) || min));
+  return value
+    .filter((t) => t && oneLine(t.name, 200))
+    .map((t) => ({
+      n: whole(t.n, 0, 999),
+      disc: whole(t.disc, 1, 99),
+      name: oneLine(t.name, 200),
+      ms: whole(t.ms, 0, 36000000),
+      score: cleanScore(t.score),
+    }));
+}
+
+// an album as it's stored, from what /post sent (every field checked; what's missing is left empty)
+function cleanAlbum(body) {
+  const album = {
+    title: oneLine(body.title, 200),
+    artist: oneLine(body.artist, 200),
+    year: /^\d{4}$/.test(String(body.year || "")) ? String(body.year) : "",
+    cover: COVER_RE.test(cleanText(body.cover, 500)) ? cleanText(body.cover, 500) : "",
+    bg: COLOR_RE.test(cleanText(body.bg, 7)) ? cleanText(body.bg, 7).toLowerCase() : "",
+    spotify: spotifyAlbum(body.spotify),
+    apple: appleAlbum(body.apple),
+    score: cleanScore(body.score),
+    tracks: cleanTracks(body.tracks),
+    date: body.date ? cleanDate(body.date) : new Date().toISOString().slice(0, 10),
+  };
+  if (!album.spotify && !album.apple) throw new HttpError(400, "an album needs its Spotify or Apple Music link");
+  if (!album.spotify) album.bg = "";
+  return album;
 }
 
 // Spotify's embed page for a link (the player people see), or "" if the link isn't Spotify's or it can't be read.
-// the colour and the song are both read from it
+// the colour, and (when Apple doesn't know the album) its details and songs, are read from it
 async function spotifyPage(link) {
-  const m = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?(track|album|playlist|episode|show|artist)\/([A-Za-z0-9]{10,40})/.exec(link || "");
+  const m = SPOTIFY_ALBUM_RE.exec(link || "");
   if (!m) return "";
   try {
-    const res = await fetch(`https://open.spotify.com/embed/${m[1]}/${m[2]}`, { cf: { cacheTtl: 3600 } });
+    const res = await fetch(`https://open.spotify.com/embed/album/${m[1]}`, { cf: { cacheTtl: 3600 } });
     return res.ok ? await res.text() : "";
   } catch {
     return "";
   }
 }
 
-// the colour Spotify's player paints behind a song (picked from its cover): its embed page sets it as a css
+// the colour Spotify's player paints behind an album (picked from its cover): its embed page sets it as a css
 // variable on the player, --dynamic-background-base: rgba(r, g, b, a). "" if it can't be found
 function bgIn(page) {
   const c = /--dynamic-background-base:\s*rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(page);
   return c ? "#" + c.slice(1, 4).map((n) => Math.min(255, +n).toString(16).padStart(2, "0")).join("") : "";
 }
 
-async function spotifyBg(link) {
-  return bgIn(await spotifyPage(link));
-}
-
-// the song and artist on Spotify's player: the embed page's data (__NEXT_DATA__) names what the link is, with its
-// artists (or, for an album or playlist, who it's by). null if it can't be found
-function songIn(page) {
-  const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(page);
+// the album on Spotify's player: its embed page's data (__NEXT_DATA__) names it, who it's by, its cover and its songs.
+// not an api Spotify offers (that needs a developer app), so it's only the fallback for Apple. null if it can't be read
+function spotifyAlbumIn(page) {
+  const m = /<script id="__NEXT_DATA__" type="application\/json">([\s\S]*?)<\/script>/.exec(page || "");
   if (!m) return null;
   try {
     const e = JSON.parse(m[1]).props.pageProps.state.data.entity;
-    const artist = Array.isArray(e.artists) && e.artists.length ? e.artists.map((a) => a.name).join(", ") : e.subtitle;
-    return e.name || e.title ? { song: e.name || e.title, artist: artist || "" } : null;
-  } catch {
-    return null;
-  }
-}
-
-// the song and artist of an Apple Music link, from Apple's public lookup by the song's id (?i= on an album link, or
-// a song link's last part; an album link alone gives the album). null if there's no id or Apple doesn't answer
-async function appleSong(link) {
-  let u;
-  try {
-    u = new URL(link);
-  } catch {
-    return null;
-  }
-  const parts = u.pathname.split("/").filter(Boolean); // [country, type, name?, id]
-  const id = u.searchParams.get("i") || (/^(song|album)$/.test(parts[1]) ? parts[parts.length - 1] : "");
-  if (!/^\d+$/.test(id)) return null;
-  try {
-    const res = await fetch(`https://itunes.apple.com/lookup?id=${id}&country=${parts[0]}`, { cf: { cacheTtl: 86400 } });
-    if (!res.ok) return null;
-    const r = ((await res.json()).results || [])[0];
-    return r ? { song: r.trackName || r.collectionName || "", artist: r.artistName || "" } : null;
-  } catch {
-    return null;
-  }
-}
-
-async function putStereo(request, env) {
-  const body = await readJson(request);
-  if (!Array.isArray(body.genres) || !body.genres.length || body.genres.length > MAX_GENRES) {
-    throw new HttpError(400, `between 1 and ${MAX_GENRES} genres`);
-  }
-  const genres = body.genres.map((g) => {
-    const name = cleanText(g && g.name, 24);
-    if (!name) throw new HttpError(400, "every genre needs a name");
+    const artists = Array.isArray(e.artists) ? e.artists.map((a) => a && a.name).filter(Boolean) : [];
+    const images = (e.coverArt && e.coverArt.sources) || (e.visualIdentity && e.visualIdentity.image) || [];
+    const size = (i) => Number(i.width || i.maxWidth || i.maxHeight) || 0;
+    const cover = images.filter((i) => i && i.url).sort((a, b) => size(b) - size(a))[0];
+    const date = (e.releaseDate && (e.releaseDate.isoString || e.releaseDate.date)) || e.release_date || "";
     return {
-      name,
-      bg: COLOR_RE.test((g.bg || "").trim()) ? g.bg.trim().toLowerCase() : "",
-      song: cleanText(g && g.song, 120),
-      artist: cleanText(g && g.artist, 120),
-      spotify: cleanLink(g.spotify, SPOTIFY_RE, "Spotify"),
-      apple: cleanLink(g.apple, APPLE_RE, "Apple Music"),
+      title: e.name || e.title || "",
+      artist: artists.join(", ") || e.subtitle || "",
+      year: (/^\d{4}/.exec(String(date)) || [""])[0],
+      cover: cover ? cover.url : "",
+      tracks: (Array.isArray(e.trackList) ? e.trackList : [])
+        .map((t, i) => ({ n: i + 1, disc: 1, name: (t && (t.title || t.name)) || "", ms: Number(t && t.duration) || 0 }))
+        .filter((t) => t.name),
     };
-  });
-  // what's sent is kept (/post sends back what it loaded, and clears it when a link changes); only what's missing is
-  // read from Spotify and Apple, for at most MAX_LOOKUPS genres a save: the rest get theirs on a later save
-  let lookups = MAX_LOOKUPS;
-  await Promise.all(
-    genres.map(async (g) => {
-      if (!g.spotify) g.bg = "";
-      if (!g.spotify && !g.apple) g.song = g.artist = "";
-      const needBg = g.spotify && !g.bg;
-      const needSong = (g.spotify || g.apple) && !g.song;
-      if ((!needBg && !needSong) || lookups-- <= 0) return;
-      const page = g.spotify ? await spotifyPage(g.spotify) : "";
-      if (needBg) g.bg = bgIn(page);
-      if (needSong) {
-        const found = (g.apple && (await appleSong(g.apple))) || songIn(page);
-        if (found) {
-          g.song = cleanText(found.song, 120);
-          g.artist = cleanText(found.artist, 120);
-        }
-      }
-    })
-  );
-  await env.DB.prepare("INSERT INTO settings (key, value) VALUES ('stereo', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value")
-    .bind(JSON.stringify({ genres }))
+  } catch {
+    return null;
+  }
+}
+
+// the album on Apple Music, from Apple's public lookup (no key): its details and every song, in order. the cover
+// comes at 1000 × 1000 (Apple's artwork addresses name their size). null if Apple doesn't answer
+async function appleAlbumInfo(link) {
+  const m = APPLE_ALBUM_RE.exec(link || "");
+  if (!m) return null;
+  try {
+    const query = `id=${m[3]}&entity=song&limit=200&country=${m[1]}`;
+    const res = await fetch("https://itunes.apple.com/lookup?" + query, { cf: { cacheTtl: 86400 } });
+    if (!res.ok) {
+      console.warn("Apple's lookup answered " + res.status + " for album " + m[3]);
+      return null;
+    }
+    const results = (await res.json()).results || [];
+    const album = results.find((r) => r.wrapperType === "collection");
+    if (!album) return null;
+    return {
+      title: album.collectionName || "",
+      artist: album.artistName || "",
+      year: (album.releaseDate || "").slice(0, 4),
+      cover: (album.artworkUrl100 || "").replace(/\/\d+x\d+bb\.(jpg|png|webp)$/, "/1000x1000bb.jpg"),
+      tracks: results
+        .filter((r) => r.wrapperType === "track" && r.trackName)
+        .sort((a, b) => (a.discNumber || 1) - (b.discNumber || 1) || (a.trackNumber || 0) - (b.trackNumber || 0))
+        .map((r) => ({ n: r.trackNumber || 0, disc: r.discNumber || 1, name: r.trackName, ms: r.trackTimeMillis || 0 })),
+    };
+  } catch {
+    return null;
+  }
+}
+
+// what the links say about an album: { title, artist, year, cover, bg, tracks } (Apple first, then Spotify for what
+// Apple didn't give; the colour is always Spotify's), or null if neither could be read
+async function readAlbum(apple, spotify) {
+  const [fromApple, page] = await Promise.all([
+    apple ? appleAlbumInfo(apple) : null,
+    spotify ? spotifyPage(spotify) : "",
+  ]);
+  const fromSpotify = spotifyAlbumIn(page);
+  const a = fromApple && fromApple.title ? fromApple : fromSpotify;
+  if (!a || !a.title) return null;
+  const b = (a === fromApple ? fromSpotify : null) || {};
+  return {
+    title: a.title,
+    artist: a.artist || b.artist || "",
+    year: a.year || b.year || "",
+    cover: a.cover || b.cover || "",
+    bg: bgIn(page),
+    tracks: a.tracks.length ? a.tracks : b.tracks || [],
+  };
+}
+
+// GET /stereo/lookup?apple=&spotify=: for /post, to show an album as soon as its link is in, before it's scored.
+// /post sends just the Spotify link (it asks Apple itself); Apple is asked here only when its link is sent
+async function lookupAlbum(url) {
+  const apple = appleAlbum(url.searchParams.get("apple"));
+  const spotify = spotifyAlbum(url.searchParams.get("spotify"));
+  if (!apple && !spotify) throw new HttpError(400, "an Apple Music or a Spotify album link, please");
+  const found = await readAlbum(apple, spotify);
+  if (!found) throw new HttpError(404, "couldn't read that album from " + (apple ? "Apple Music" : "Spotify"));
+  return json({ ...found, apple, spotify });
+}
+
+// what /post didn't send is read from the links: the colour, and everything else if there's no name yet. Apple is
+// only asked then (/post asks Apple itself, from the browser: Apple can turn Cloudflare's servers away)
+async function filledIn(album) {
+  if (album.title && (album.bg || !album.spotify)) return album;
+  const found = await readAlbum(album.title ? "" : album.apple, album.spotify);
+  if (!found) {
+    if (!album.title) throw new HttpError(400, "couldn't read that album: check its links");
+    return album;
+  }
+  if (!album.title) {
+    Object.assign(album, { title: found.title, artist: found.artist, year: found.year, cover: found.cover });
+    if (!album.tracks.length) album.tracks = cleanTracks(found.tracks);
+  }
+  album.bg = album.spotify ? found.bg : "";
+  return album;
+}
+
+// stereo was a list of genres (in the settings table) before it was albums: the albums' table is made the first
+// time it's needed, so nothing has to be run by hand. once per Worker instance
+let albumsTable = null;
+function withAlbumsTable(env) {
+  if (!albumsTable) {
+    albumsTable = env.DB.prepare(
+      "CREATE TABLE IF NOT EXISTS stereo_albums (id TEXT PRIMARY KEY, title TEXT NOT NULL, artist TEXT NOT NULL DEFAULT '', " +
+        "year TEXT NOT NULL DEFAULT '', cover TEXT NOT NULL DEFAULT '', bg TEXT NOT NULL DEFAULT '', " +
+        "spotify TEXT NOT NULL DEFAULT '', apple TEXT NOT NULL DEFAULT '', score REAL, tracks TEXT NOT NULL DEFAULT '[]', " +
+        "date TEXT NOT NULL, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL)"
+    )
+      .run()
+      .catch((e) => {
+        albumsTable = null; // try again next time
+        throw e;
+      });
+  }
+  return albumsTable;
+}
+
+// /feed's stereo: every album, the last reviewed first
+function albumsOut(rows) {
+  return rows.map((r) => ({
+    id: r.id,
+    title: r.title,
+    artist: r.artist,
+    year: r.year,
+    cover: r.cover,
+    bg: r.bg,
+    spotify: r.spotify,
+    apple: r.apple,
+    score: r.score,
+    tracks: JSON.parse(r.tracks || "[]"),
+    date: r.date,
+  }));
+}
+
+async function stereoAdmin(request, env, url, method, id, sub) {
+  await withAlbumsTable(env);
+  if (method === "GET" && id === "lookup") return lookupAlbum(url);
+  if (id !== "albums") throw new HttpError(404, "not found");
+  if (method === "POST" && !sub) return createAlbum(request, env);
+  if (!ID_RE.test(sub)) throw new HttpError(404, "no such album");
+  if (method === "PATCH") return updateAlbum(request, env, sub);
+  if (method === "DELETE") return deleteAlbum(env, sub);
+  throw new HttpError(404, "not found");
+}
+
+const ALBUM_COLUMNS = ["title", "artist", "year", "cover", "bg", "spotify", "apple", "score", "tracks", "date"];
+const albumValues = (a) => ALBUM_COLUMNS.map((c) => (c === "tracks" ? JSON.stringify(a.tracks) : a[c]));
+
+async function createAlbum(request, env) {
+  const album = await filledIn(cleanAlbum(await readJson(request)));
+  const { n } = await env.DB.prepare("SELECT count(*) AS n FROM stereo_albums").first();
+  if (n >= MAX_ALBUMS) throw new HttpError(400, `stereo is full (${MAX_ALBUMS} albums): delete some first`);
+  const id = crypto.randomUUID();
+  const now = Date.now();
+  await env.DB.prepare(
+    `INSERT INTO stereo_albums (id, ${ALBUM_COLUMNS.join(", ")}, created_at, updated_at) ` +
+      `VALUES (?, ${ALBUM_COLUMNS.map(() => "?").join(", ")}, ?, ?)`
+  )
+    .bind(id, ...albumValues(album), now, now)
     .run();
-  return json({ genres });
+  return json({ id }, 201);
+}
+
+// any of the fields; the rest stay as they were. a new Spotify link reads its colour again
+async function updateAlbum(request, env, id) {
+  const row = await env.DB.prepare("SELECT * FROM stereo_albums WHERE id = ?").bind(id).first();
+  if (!row) throw new HttpError(404, "no such album");
+  const body = await readJson(request);
+  const was = { ...row, tracks: JSON.parse(row.tracks || "[]") };
+  const next = { ...was };
+  for (const c of ALBUM_COLUMNS) if (c in body) next[c] = body[c];
+  if ("spotify" in body && !("bg" in body)) next.bg = "";
+  const album = await filledIn(cleanAlbum(next));
+  const sets = ALBUM_COLUMNS.map((c) => c + " = ?").join(", ");
+  await env.DB.prepare(`UPDATE stereo_albums SET ${sets}, updated_at = ? WHERE id = ?`)
+    .bind(...albumValues(album), Date.now(), id)
+    .run();
+  return json({ ok: true });
+}
+
+async function deleteAlbum(env, id) {
+  const { meta } = await env.DB.prepare("DELETE FROM stereo_albums WHERE id = ?").bind(id).run();
+  if (!meta.changes) throw new HttpError(404, "no such album");
+  return json({ ok: true });
 }
 
 // ---------- monologue: writing, kept in folders. a folder has a name and can sit inside another folder (parent); an

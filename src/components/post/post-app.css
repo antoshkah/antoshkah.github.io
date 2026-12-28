@@ -427,208 +427,134 @@
   overflow-y: auto;
 }
 
-/* ---------- stereo: the edit fields above the genre's players ---------- */
-.pa-stereo-edit {
-  display: grid;
-  justify-items: center;
-  gap: 0.8rem;
+/* ---------- stereo (StereoAdmin.jsx): the feed's grid of covers, starting under the corner button. the feed's
+   styles (feed-app.css) load after these, so what changes one of its fa-* rules names more classes ---------- */
+.pa-app .fa-stereo[data-view] {
+  padding-top: calc(4.75rem + env(safe-area-inset-top, 0px));
 }
 
 .pa-field input[data-bad] {
   border-color: #b3261e;
 }
 
-/* the genre's name between its two arrows (move it one row up / down the list) */
-.pa-stereo-row {
+/* ---------- an album, editable (AlbumEditor.jsx): its page as on the feed (feed-app.css fa-album-*), in its colour,
+   with its two links above it and a score to pick for the album and for every song ---------- */
+.pe-album-page {
+  flex: 1 0 auto;
+  width: min(100%, 40rem);
+  margin: 0 auto;
+  padding: calc(1.5rem + env(safe-area-inset-top, 0px)) clamp(1.25rem, 5vw, 2.5rem) 3rem;
+}
+
+.pe-album-links {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 2.25rem;
+}
+
+/* a link field's name, with its service's mark */
+.pe-album-service {
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 0.4rem;
-  width: 100%;
 }
 
-.pa-move {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
+.pe-album-service svg {
+  width: 1rem;
+  height: 1rem;
+}
+
+.pe-album-note {
+  margin: 3rem 0;
+  font-size: 0.9rem;
+  text-align: center;
+  opacity: 0.6;
+}
+
+.pe-album-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+.pe-album-date input {
+  min-height: 2.25rem;
+  padding: 0.15rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: 8px;
   background: transparent;
   color: inherit;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in */
+  color-scheme: light dark;
+}
+
+/* songs with a score picker in place of their score */
+.pe-album .fa-track {
+  grid-template-columns: 2rem minmax(0, 1fr) auto auto;
+}
+
+/* a score to pick: a dropdown in a pill, its number in bold ("–" faint while there's none). the album's is big, like
+   its score on the feed */
+.pa-score select {
+  min-width: 3.4rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 1px solid color-mix(in srgb, var(--text) 30%, transparent);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in */
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  text-align-last: center;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background-color 150ms ease,
-    opacity 150ms ease,
-    transform 150ms ease;
+  -webkit-appearance: none;
+  appearance: none;
 }
 
-.pa-move svg {
-  width: 22px;
-  height: 22px;
+/* a score picked: the pill fills with its colours (feed-app.css [data-band]) */
+.pa-score[data-band] select {
+  border-color: transparent;
+  background: var(--band);
+  color: var(--band-ink);
 }
 
-.pa-move:not(:disabled):hover,
-.pa-move:focus-visible {
-  background: color-mix(in srgb, currentColor 10%, transparent);
+.pe-track-score {
+  justify-self: end;
+}
+
+.pa-score[data-empty] select {
+  font-weight: 400;
+  opacity: 0.6;
+}
+
+.pa-score select:hover,
+.pa-score select:focus-visible {
+  border-color: var(--text);
   outline: none;
 }
 
-.pa-move:not(:disabled):active {
-  transform: scale(0.9);
+.pa-score option {
+  background: var(--bg);
+  color: var(--text);
 }
 
-.pa-move:disabled {
-  opacity: 0.2;
-  cursor: default;
+.pa-score-big select {
+  min-width: 5.5rem;
+  height: 3.75rem;
+  padding: 0 0.8rem;
+  border-radius: 18px;
+  font-size: 2.5rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
 }
 
-/* the genre's name: centred, as wide as a name needs */
-.pa-stereo-name {
-  width: min(100%, 18rem);
-}
-
-.pa-stereo-name input {
-  text-align: center;
-}
-
-/* the two services' marks (one colour, the text's): faint while there's no link, full once there is */
-.pa-stereo-links {
-  display: flex;
-  gap: 0.9rem;
-}
-
-.pa-service {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-  color: inherit; /* the marks are drawn in the text colour */
-  opacity: 0.38;
-  transition:
-    opacity 200ms ease,
-    transform 200ms ease;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.pa-service svg {
-  width: 40px;
-  height: 40px;
-}
-
-.pa-service[data-set] {
-  opacity: 1;
-}
-
-.pa-service:hover,
-.pa-service:focus-visible {
-  opacity: 1;
-  transform: scale(1.06);
-  outline: none;
-}
-
-.pa-service:active {
-  transform: scale(0.94);
-}
-
-/* add a genre, remove it, save: round icon buttons */
-.pa-stereo-actions {
-  display: flex;
-  justify-content: center;
-  gap: 0.6rem;
-}
-
-.pa-icon-btn {
-  display: grid;
-  place-items: center;
-  width: 42px;
-  height: 42px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: var(--text);
-  color: var(--bg);
-  cursor: pointer;
-  transition:
-    background-color 150ms ease,
-    opacity 150ms ease,
-    transform 150ms ease;
-}
-
-.pa-icon-btn svg {
-  width: 20px;
-  height: 20px;
-}
-
-.pa-icon-btn:not(:disabled):hover,
-.pa-icon-btn:focus-visible {
-  background: color-mix(in srgb, var(--text) 85%, var(--bg));
-  outline: none;
-}
-
-.pa-icon-btn:not(:disabled):active {
-  transform: scale(0.93);
-}
-
-.pa-icon-btn:disabled {
-  opacity: 0.3;
-  cursor: default;
-}
-
-.pa-stereo-status {
-  min-height: 1.2em;
-  margin: 0;
-  font-size: 0.75rem;
-  text-align: center;
-  opacity: 0.7;
-}
-
-/* a service's link popup: its mark, the field, then the bin and the tick */
-.pa-link-dialog {
-  width: min(calc(100% - 2rem), 24rem);
-  border-radius: 20px;
-}
-
-.pa-link-dialog[open] {
-  animation: fa-in 350ms var(--fa-ease, ease) both;
-}
-
-.pa-link-form {
-  display: grid;
-  justify-items: center;
-  gap: 1rem;
-}
-
-.pa-link-logo svg {
-  display: block;
-  width: 52px;
-  height: 52px;
-}
-
-.pa-link-form .pa-field {
-  width: 100%;
-}
-
-.pa-link-form input {
-  text-align: center;
-}
-
-.pa-link-actions {
-  display: flex;
-  gap: 0.75rem;
-}
-
-/* Apple Music's search, under the field: the songs found, each a row big enough for a thumb. it scrolls on its
-   own so the bin and the tick stay in view. lines and washes are in the text's colour, so they read on whatever
-   colour the page has taken from Spotify */
+/* Apple Music's search, under its field in the album editor: the albums found, each a row big enough for a thumb.
+   it scrolls on its own. lines and washes are in the text's colour, so they read on whatever colour the page has
+   taken from Spotify */
 .pa-search-list {
   display: grid;
   width: 100%;
@@ -967,10 +893,10 @@ body.theme-dark .pe-delete {
   }
 }
 
-/* ---------- monologue (MonologueAdmin.jsx): the feed's lists (centred), the heading kept clear of the corner button.
-   the feed's styles (feed-app.css) load after these, so what changes one of its fa-mono-* rules names two classes ---------- */
-.pa-app .fa-mono-head {
-  padding-inline: 3.75rem;
+/* ---------- monologue (MonologueAdmin.jsx): the feed's lists, the heading kept clear of the corner button. the
+   feed's styles (feed-app.css) load after these, so what changes one of its fa-mono-* rules names more classes ---------- */
+.pa-app .fa-mono-page[data-view] .fa-mono-head {
+  padding-inline: 0.75rem 3.75rem;
 }
 
 /* a folder's popup: its name, centred */

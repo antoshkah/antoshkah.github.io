@@ -1,7 +1,8 @@
-// monologue: writing, kept in folders, everything centred. the section opens on the top folders, drawn like a
-// desktop's: a folder icon with its name under it. tapping one shows what's in it: its subfolders first (folders can
-// sit inside folders, as deep as wanted), then its entries, newest first, each a text file icon with its title and
-// one sentence description under it; tapping an entry opens it as a page to read.
+// monologue: writing, kept in folders. the section opens on the top folders, listed like a file manager's: a column
+// in the middle of the screen, each row a folder icon with its name to the right of it. tapping one shows what's in
+// it: its subfolders first (folders can sit inside folders, as deep as wanted), then its entries, newest first, each
+// a text file icon with its title and one sentence description beside it; tapping an entry opens it as a page to
+// read, centred.
 // inside a folder or an entry, the way back up is the feed's exit button, which turns into a back button there
 // (wayUp, used by FeedApp and PostApp): an entry goes up to its folder, a folder to the one it's in, or to the top.
 // the writing (entries' titles, descriptions and text) is in the site's serif (--font-serif), everything else in its
@@ -304,7 +305,7 @@ export default function Monologue({ folders, path, loadEntry, onEntry, folderToo
 
   if (!folders.length) return <Placeholder title="monologue" />;
 
-  // folders as icons with their names under them: the top ones, or a folder's subfolders
+  // folders as rows, an icon with the name beside it: the top ones, or a folder's subfolders
   const folderList = (list, inside) => (
     <ul className={"fa-mono-list fa-mono-folders" + (inside ? " fa-mono-subfolders" : "")}>
       {list.map((f) => (
@@ -337,8 +338,10 @@ export default function Monologue({ folders, path, loadEntry, onEntry, folderToo
               const inner = (
                 <>
                   <FileIcon />
-                  <span className="fa-mono-entry-title">{e.title}</span>
-                  {e.description && <span className="fa-mono-entry-desc">{e.description}</span>}
+                  <span className="fa-mono-label">
+                    <span className="fa-mono-entry-title">{e.title}</span>
+                    {e.description && <span className="fa-mono-entry-desc">{e.description}</span>}
+                  </span>
                 </>
               );
               return (

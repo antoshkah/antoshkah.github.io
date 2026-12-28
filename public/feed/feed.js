@@ -478,10 +478,33 @@
         ] },
       ],
     };
+    // stereo: reviewed albums with drawn covers, the last reviewed first. they're made up, so they have no links, but
+    // the first one's buttons go to the services' searches for its name. one isn't scored yet
+    const song = (name, sec, score) => ({ name, ms: sec * 1000, score });
+    const tracks = (list) => list.map((t, i) => Object.assign({ n: i + 1, disc: 1 }, t));
+    const album = (id, title, artist, year, bg, ink, score, date, list) =>
+      ({ id, title, artist, year, bg, score, date, tracks: tracks(list),
+        cover: P(title, bg, ink, 800, 800).src, spotify: "", apple: "" });
+    const stereo = {
+      albums: [
+        Object.assign(album("s1", "quiet hours", "the placeholders", "2024", "#2f4858", "#e7d9c4", 8.5, day(3),
+          [song("first light", 201, 7.5), song("low tide", 254, 9.5), song("paper boats", 188, 8),
+            song("the long way", 312, 8.5), song("static", 176, 6.5), song("night bus", 243, 9)]),
+          { spotify: "https://open.spotify.com/search/quiet%20hours", apple: "https://music.apple.com/us/search?term=quiet%20hours" }),
+        album("s2", "summer in the city", "demo band", "2023", "#e9a15b", "#3b2410", 7, day(12),
+          [song("intro", 62, 5), song("heatwave", 215, 8), song("rooftops", 198, 7.5), song("ice cream van", 184, 6),
+            song("outro", 95, 5.5)]),
+        album("s3", "grey area", "nobody in particular", "2025", "#8c8c8c", "#1c1c1c", 6.5, day(20),
+          [song("fog", 230, 3.5), song("concrete", 205, 7), song("drizzle", 260, 6.5)]),
+        album("s4", "new arrival", "still listening", "2026", "#6b4fa3", "#f0e6ff", null, day(25),
+          [song("one", 180, null), song("two", 200, null), song("three", 220, null)]),
+      ],
+    };
     // likes on demo moments are only remembered by this browser
     return {
       archive,
       monologue,
+      stereo,
       moments: [
         { id: "d1", title: "sunday at the beach", date: day(1), created_at: t, location: "costa da caparica", backdrop: true, likes: 12,
           description: "the dogs found the sea before we did.",

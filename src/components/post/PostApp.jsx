@@ -1,13 +1,15 @@
 // the admin page (/post). signed out, it's just a coin, floating: tap it, put in the admin token (and the api's
 // address), and it opens. signed in, it's the feed as people see it, but editable: the same bottom bar (React Bits
-// GooeyNav, the same icons) with moments, archive, stereo and monologue, and the coin at its end: tapping it asks,
-// full page, whether to remove the token; yes, and the coin drops back in from the top, signed out.
+// GooeyNav, the same icons) with the feed's sections, and the coin at its end: tapping it asks, full page, whether to
+// remove the token; yes, and the coin drops back in from the top, signed out. for now the sections are stereo and
+// monologue: moments and archive are a work in progress, out of the bar like on the feed (their code stays).
 // moments: the same year carousel; tapping a moment opens it as its page, with everything editable in place. a round
 // button in the corner starts a new one. archive: the same sphere; the photo in front can be deleted, and the corner
-// button adds photos. stereo: the same list; the genre's name and its song's Spotify and Apple Music links are
-// edited above its players (the colour comes from Spotify). monologue: the same folders (MonologueAdmin.jsx); the
-// corner button adds a folder, or inside one an entry, and tapping an entry opens it to edit. inside a folder, as on
-// the feed, the monologue section fills the bar and the coin turns into the way back to the folders.
+// button adds photos. stereo: the same grid of album covers (StereoAdmin.jsx); the corner button adds an album, and
+// tapping a cover opens it to edit: its links, a score for every song and the album, and the date.
+// monologue: the same folders (MonologueAdmin.jsx); the corner button adds a folder, or inside one an entry, and
+// tapping an entry opens it to edit. inside a folder, as on the feed, the monologue section fills the bar and the coin
+// turns into the way back to the folders.
 import { useCallback, useEffect, useRef, useState } from "react";
 import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "../feed/Moments.jsx";
@@ -15,7 +17,7 @@ import Placeholder from "../feed/Placeholder.jsx";
 import { foldersFrom, wayUp } from "../feed/Monologue.jsx";
 import { ArchiveIcon, BackIcon, MomentsIcon, MonologueIcon, StereoIcon } from "../feed/icons.jsx";
 import { useMedia, useSiteTheme } from "../feed/hooks.js";
-import { genresFrom } from "../feed/stereo-tracks.js";
+import { albumsFrom } from "../feed/stereo-albums.js";
 import { url } from "../../lib/url";
 import { forgetToken, getFeed, loadConnection, request, saveConnection } from "./admin-api.js";
 import TokenGate from "./TokenGate.jsx";
@@ -28,17 +30,19 @@ import { AddPhotosIcon, NewMomentIcon } from "./icons.jsx";
 import "../feed/feed-app.css";
 import "./post-app.css";
 
-const SECTIONS = ["moments", "archive", "stereo", "monologue"];
+// the sections in the bar, the first one where the page opens. moments and archive are out of it for now, a work in
+// progress (as on the feed, FeedApp.jsx): to bring them back, put "moments", "archive" back at the front
+const SECTIONS = ["stereo", "monologue"];
 const ICONS = { moments: <MomentsIcon />, archive: <ArchiveIcon />, stereo: <StereoIcon />, monologue: <MonologueIcon /> };
 const NAV_ITEMS = SECTIONS.map((s) => ({ icon: ICONS[s], ariaLabel: s, href: "#" + s }));
 const COIN = url("images/Coin_MK8_artwork.webp");
 
-// the address's section (and what follows it: a monologue folder, #monologue/<folder>), or else moments
+// the address's section (and what follows it: a monologue folder, #monologue/<folder>), or else the first one
 function currentRoute() {
   const m = /^#([a-z]+)(?:\/(.+))?$/.exec(location.hash);
   if (m && SECTIONS.includes(m[1])) return { section: m[1], id: m[2] ? decodeURIComponent(m[2]) : null };
-  history.replaceState(null, "", "#moments");
-  return { section: "moments", id: null };
+  history.replaceState(null, "", "#" + SECTIONS[0]);
+  return { section: SECTIONS[0], id: null };
 }
 
 // full page: remove the token? the coin over the question, then keep or remove
@@ -76,7 +80,7 @@ export default function PostApp() {
   const narrow = useMedia("(max-width: 520px)");
   const [conn, setConn] = useState(loadConnection);
   const [gate, setGate] = useState(() => (conn.api && conn.token ? "checking" : "locked")); // "checking" | "locked" | "open"
-  const [data, setData] = useState(null); // { moments, byId, archive, genres, folders }
+  const [data, setData] = useState(null); // { moments, byId, archive, albums, folders }
   const [route, setRoute] = useState(currentRoute);
   const section = route.section;
   const [editing, setEditing] = useState(null); // a moment, or "new"
@@ -135,7 +139,7 @@ export default function PostApp() {
       moments: prepared.moments,
       byId: prepared.byId,
       archive,
-      genres: genresFrom(raw.stereo),
+      albums: albumsFrom(raw.stereo),
       folders: foldersFrom(raw.monologue),
     });
   }, [conn]);
@@ -200,7 +204,7 @@ export default function PostApp() {
         </>
       );
     } else if (section === "stereo") {
-      body = <StereoAdmin {...common} genres={data.genres} />;
+      body = <StereoAdmin {...common} albums={data.albums} theme={theme} />;
     } else {
       body = <MonologueAdmin {...common} folders={data.folders} path={route.id} theme={theme} />;
     }
