@@ -2,7 +2,8 @@
 // year, cover, every song, and the colour Spotify's player paints behind it), a score out of 10 in halves for each
 // song and one for the whole album, and the day it was reviewed (not shown: it puts the newest first).
 // the albums come with the feed (/feed's stereo.albums) and are set on /post (AlbumEditor.jsx). helpers for both:
-// checking what came, scores, the page's colours and the two services' links.
+// checking what came, scores, the page's colours and the two services' links. stereo's song of the day and its set
+// (stereo.days, stereo.set: Today.jsx, post/TodayAdmin.jsx) come with the feed too, and their helpers are at the end.
 const HEX_RE = /^#[0-9a-f]{6}$/i;
 
 // every score there is, for /post's pickers: 0, 0.5, 1 … 10
@@ -94,4 +95,40 @@ export function appleAlbum(link) {
     (link || "").trim()
   );
   return m ? `https://music.apple.com/${m[1]}/album/${m[2] ? m[2] + "/" : ""}${m[3]}` : "";
+}
+
+// ---------- the song of the day and the set ----------
+const TRACK_RE = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([A-Za-z0-9]{10,40})(?:[/?#]|$)/;
+const VIDEO_RE =
+  /^https:\/\/(?:(?:www\.|m\.|music\.)?youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[&?#/]|$)/;
+const trackId = (link) => (TRACK_RE.exec((link || "").trim()) || [])[1] || "";
+const videoId = (link) => (VIDEO_RE.exec((link || "").trim()) || [])[1] || "";
+
+// a Spotify song's link, the same however it was shared (open.spotify.com/track/<id>, with intl-xx/ or ?si=…), or ""
+export const spotifyTrack = (link) => (trackId(link) ? "https://open.spotify.com/track/" + trackId(link) : "");
+
+// a YouTube video's link, the same whichever way it was shared (youtu.be/<id>, watch?v=<id>, live/<id>…), or ""
+export const youtubeVideo = (link) => (videoId(link) ? "https://www.youtube.com/watch?v=" + videoId(link) : "");
+
+// the players' addresses: Spotify's for a song, YouTube's (the one that sets no cookies until it's played) for a video
+export const songPlayer = (link) => "https://open.spotify.com/embed/track/" + trackId(link);
+export const videoPlayer = (link) => "https://www.youtube-nocookie.com/embed/" + videoId(link);
+
+// /feed's songs of the day, checked: a Map from the day (YYYY-MM-DD) to its Spotify song link
+export function daysFrom(stereo) {
+  const list = stereo && Array.isArray(stereo.days) ? stereo.days : [];
+  const good = list.filter((d) => d && /^\d{4}-\d{2}-\d{2}$/.test(d.date) && trackId(d.spotify));
+  return new Map(good.map((d) => [d.date, spotifyTrack(d.spotify)]));
+}
+
+// /feed's set: its YouTube link, or "" when there's none
+export const setFrom = (stereo) => youtubeVideo(stereo && stereo.set && stereo.set.youtube);
+
+// today on this device, YYYY-MM-DD (each visitor's own day, wherever they are)
+export const today = () => new Date().toLocaleDateString("en-CA");
+
+// the day and the month, two digits each with a dot between: "2026-12-29" -> "29.12", "2027-01-01" -> "01.01"
+export function dayName(iso) {
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(iso || "");
+  return m ? m[2] + "." + m[1] : "";
 }

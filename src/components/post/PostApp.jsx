@@ -17,7 +17,7 @@ import Placeholder from "../feed/Placeholder.jsx";
 import { foldersFrom, wayUp } from "../feed/Monologue.jsx";
 import { ArchiveIcon, BackIcon, MomentsIcon, MonologueIcon, StereoIcon } from "../feed/icons.jsx";
 import { useMedia, useSiteTheme } from "../feed/hooks.js";
-import { albumsFrom } from "../feed/stereo-albums.js";
+import { albumsFrom, daysFrom, setFrom } from "../feed/stereo-albums.js";
 import { url } from "../../lib/url";
 import { forgetToken, getFeed, loadConnection, request, saveConnection } from "./admin-api.js";
 import TokenGate from "./TokenGate.jsx";
@@ -140,6 +140,8 @@ export default function PostApp() {
       byId: prepared.byId,
       archive,
       albums: albumsFrom(raw.stereo),
+      days: daysFrom(raw.stereo),
+      set: setFrom(raw.stereo),
       folders: foldersFrom(raw.monologue),
     });
   }, [conn]);
@@ -204,7 +206,7 @@ export default function PostApp() {
         </>
       );
     } else if (section === "stereo") {
-      body = <StereoAdmin {...common} albums={data.albums} theme={theme} />;
+      body = <StereoAdmin {...common} albums={data.albums} days={data.days} set={data.set} theme={theme} />;
     } else {
       body = <MonologueAdmin {...common} folders={data.folders} path={route.id} theme={theme} />;
     }

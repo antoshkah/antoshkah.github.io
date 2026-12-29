@@ -1,8 +1,11 @@
-// monologue: writing, kept in folders. the section opens on the top folders, listed like a file manager's: a column
-// in the middle of the screen, each row a folder icon with its name to the right of it. tapping one shows what's in
-// it: its subfolders first (folders can sit inside folders, as deep as wanted), then its entries, newest first, each
-// a text file icon with its title and one sentence description beside it; tapping an entry opens it as a page to
-// read, centred.
+// monologue: writing, kept in folders, laid out like a file explorer. the section opens on the top folders, with no
+// title over them: a column in the middle of the screen, each row a folder icon with its name to the right of it.
+// tapping one shows what's in it, under an address bar with its path (a folder icon for the top, then an arrow and
+// a name for each folder on the way down: › ideas › small ones; each one above is a link up to it): its subfolders
+// first (folders can sit inside folders, as deep as wanted), then its entries, newest first, each a text file icon
+// with its title and one sentence description beside it; tapping an entry opens it to read, under the same address
+// bar (with its own name at the end): the title, the description, then the text in one go, left-aligned, its
+// markdown read as formatting (markdown.jsx).
 // inside a folder or an entry, the way back up is the feed's exit button, which turns into a back button there
 // (wayUp, used by FeedApp and PostApp): an entry goes up to its folder, a folder to the one it's in, or to the top.
 // the writing (entries' titles, descriptions and text) is in the site's serif (--font-serif), everything else in its
@@ -14,6 +17,7 @@
 // editor instead of the reading page.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Placeholder from "./Placeholder.jsx";
+import Markdown from "./markdown.jsx";
 
 // /feed's monologue, checked and put together as a tree: the top folders, each
 // { id, name, parent, folders, entries: [{ id, title, description, created_at, body? }] } with its subfolders in
@@ -55,6 +59,13 @@ function findFolder(folders, id) {
     if (inside) return inside;
   }
   return null;
+}
+
+// the folders from the top down to this one (the address bar's path)
+function trailOf(folders, folder) {
+  const trail = [];
+  for (let f = folder; f; f = findFolder(folders, f.parent)) trail.unshift(f);
+  return trail;
 }
 
 // every folder, each followed by its subfolders, with its trail of names ("ideas / small ones"): for /post's folder
@@ -99,41 +110,21 @@ export function wayUp(folders, path, reads = true) {
   };
 }
 
-// the text with its web addresses as links, the way a moment's description has them (feed.js linked()): trailing
-// punctuation stays with the sentence, and a closing bracket only joins the address if the address opened it
-const URL_RE = /\b(?:https?:\/\/|www\.)[^\s<>"]+/gi;
-const count = (s, c) => s.split(c).length - 1;
-
-function withLinks(text) {
-  const out = [];
-  let at = 0;
-  for (const found of text.matchAll(URL_RE)) {
-    let url = found[0];
-    for (;;) {
-      const end = url.slice(-1);
-      if (/[.,;:!?'"]/.test(end)) url = url.slice(0, -1);
-      else if (end === ")" && count(url, "(") < count(url, ")")) url = url.slice(0, -1);
-      else if (end === "]" && count(url, "[") < count(url, "]")) url = url.slice(0, -1);
-      else break;
-    }
-    if (found.index > at) out.push(text.slice(at, found.index));
-    out.push(
-      <a key={found.index} href={(/^www\./i.test(url) ? "https://" : "") + url} target="_blank" rel="noopener noreferrer">
-        {url}
-      </a>
-    );
-    at = found.index + url.length;
-  }
-  if (at < text.length) out.push(text.slice(at));
-  return out;
-}
-
 // a folder: its back with the tab, and the front a shade lighter, in the text colour (feed-app.css .fa-mono-icon)
 function FolderIcon() {
   return (
     <svg className="fa-mono-icon" viewBox="0 0 64 52" aria-hidden="true">
       <path className="fa-mono-icon-back" d="M4 9a4 4 0 0 1 4-4h15.5a4 4 0 0 1 2.9 1.2l3.7 3.8H56a4 4 0 0 1 4 4v29a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" />
       <path className="fa-mono-icon-front" d="M4 19a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4Z" />
+    </svg>
+  );
+}
+
+// the arrow between the address bar's folders
+function PathArrow() {
+  return (
+    <svg className="fa-mono-path-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="m9 5 7 7-7 7" />
     </svg>
   );
 }
@@ -153,17 +144,12 @@ function FileIcon() {
 const texts = new Map();
 const textKey = (entry) => entry.id + ":" + (entry.updated_at || "");
 
-// one entry, to read like a little book: a first page with its title and its one sentence description, then a page
-// for each paragraph (paragraphs are split by an empty line). turned with the arrows under it, a swipe sideways, or
-// the left and right keys; the counter between the arrows says where you are. each page slides in from the side it
-// comes from, and a long paragraph scrolls on its page
+// one entry, to read: its title, its one sentence description, then its text as one page, its markdown read as
+// formatting (markdown.jsx: headings, bold, italics, lists, quotes, links)
 function Reading({ entry, loadEntry, headingRef }) {
-  const inline = typeof entry.body === "string" ? entry.body : texts.get(textKey(entry)); // demo entries carry theirs
-  const [body, setBody] = useState(inline);
+  const carried = typeof entry.body === "string" ? entry.body : texts.get(textKey(entry)); // demo entries carry theirs
+  const [body, setBody] = useState(carried);
   const [failed, setFailed] = useState(false);
-  const [page, setPage] = useState(0); // 0: the title page, then one per paragraph
-  const [dir, setDir] = useState(0); // which way the last turn went: -1 back, 1 on (0: just opened)
-  const article = useRef(null);
 
   useEffect(() => {
     if (body != null || !loadEntry) return;
@@ -181,100 +167,61 @@ function Reading({ entry, loadEntry, headingRef }) {
     };
   }, [entry.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const paragraphs = body ? body.split(/\n[ \t]*\n+/).map((p) => p.trim()).filter(Boolean) : [];
-  const last = paragraphs.length; // the last page's number (the title page is 0)
-
-  const turn = (step) => {
-    const to = page + step;
-    if (to < 0 || to > last) return;
-    setDir(step);
-    setPage(to);
-  };
-  const turnRef = useRef(turn);
-  turnRef.current = turn;
-
-  // a new page starts at its top
-  useLayoutEffect(() => {
-    const scroller = article.current && article.current.closest(".fa-mono");
-    if (scroller && dir) scroller.scrollTop = 0;
-  }, [page]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // the left and right keys turn the pages
-  useEffect(() => {
-    const onKey = (e) => {
-      if (e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return;
-      if (e.target.closest && e.target.closest("input, textarea, select, [contenteditable]")) return;
-      if (e.key === "ArrowRight") turnRef.current(1);
-      else if (e.key === "ArrowLeft") turnRef.current(-1);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, []);
-
-  // a swipe sideways turns them too (a mostly-vertical drag is left to scroll the page)
-  const swipe = useRef(null);
-  const onPointerDown = (e) => {
-    if (e.pointerType === "mouse") return;
-    swipe.current = { x: e.clientX, y: e.clientY };
-  };
-  const onPointerUp = (e) => {
-    const from = swipe.current;
-    swipe.current = null;
-    if (!from) return;
-    const dx = e.clientX - from.x;
-    const dy = e.clientY - from.y;
-    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) turn(dx < 0 ? 1 : -1);
-  };
-
-  let sheet;
-  if (page === 0) {
-    sheet = (
-      <>
-        <h1 className="fa-mono-title" tabIndex={-1} ref={headingRef}>
-          {entry.title}
-        </h1>
-        {entry.description && <p className="fa-mono-desc">{entry.description}</p>}
-        {failed ? (
-          <p className="fa-mono-note">couldn't load this one. try again in a moment.</p>
-        ) : body == null ? (
-          <p className="fa-mono-note">loading…</p>
-        ) : null}
-      </>
-    );
-  } else {
-    sheet = <p className="fa-mono-para">{withLinks(paragraphs[page - 1])}</p>;
-  }
-
   return (
-    <article
-      className="fa-mono-reader"
-      ref={article}
-      aria-busy={body == null && !failed}
-      onPointerDown={onPointerDown}
-      onPointerUp={onPointerUp}
-      onPointerCancel={() => (swipe.current = null)}
-    >
-      <div className={"fa-mono-sheet" + (page === 0 ? " fa-mono-cover" : "")} key={page} style={{ "--dir": dir }}>
-        {sheet}
-      </div>
-      {last > 0 && (
-        <nav className="fa-mono-pager" aria-label="pages">
-          <button type="button" className="fa-mono-turn" aria-label="previous page" onClick={() => turn(-1)} disabled={page === 0}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <polyline points="14.5 5.5 8 12 14.5 18.5" />
-            </svg>
-          </button>
-          <span className="fa-mono-count" aria-live="polite">
-            {page + 1} / {last + 1}
-          </span>
-          <button type="button" className="fa-mono-turn" aria-label="next page" onClick={() => turn(1)} disabled={page === last}>
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <polyline points="9.5 5.5 16 12 9.5 18.5" />
-            </svg>
-          </button>
-        </nav>
+    <article className="fa-mono-reader" aria-busy={body == null && !failed}>
+      <h1 className="fa-mono-title" tabIndex={-1} ref={headingRef}>
+        {entry.title}
+      </h1>
+      {entry.description && <p className="fa-mono-desc">{entry.description}</p>}
+      {failed ? (
+        <p className="fa-mono-note">couldn't load this one. try again in a moment.</p>
+      ) : body == null ? (
+        <p className="fa-mono-note">loading…</p>
+      ) : (
+        <Markdown className="fa-mono-text" text={body} />
       )}
     </article>
+  );
+}
+
+// the address bar, like a file explorer's: the top (a folder icon), then each folder down to this one, and the entry
+// when one is open; everything before the last step is a link up to it. inside a folder it's the view's heading;
+// with an entry open, the entry's title is
+function AddressBar({ folders, folder, entry, open, headingRef }) {
+  const steps = [
+    <a key="top" className="fa-mono-path-top" href={href("")} onClick={() => open("")} aria-label="monologue" title="monologue">
+      <FolderIcon />
+    </a>,
+    ...trailOf(folders, folder).map((f) => (
+      <span className="fa-mono-path-step" key={f.id}>
+        <PathArrow />
+        {f === folder && !entry ? (
+          <span className="fa-mono-path-here">{f.name}</span>
+        ) : (
+          <a href={href(f.id)} onClick={() => open(f.id)}>
+            {f.name}
+          </a>
+        )}
+      </span>
+    )),
+  ];
+  if (entry) {
+    steps.push(
+      <span className="fa-mono-path-step" key="entry">
+        <PathArrow />
+        <span className="fa-mono-path-here">{entry.title}</span>
+      </span>
+    );
+    return (
+      <nav className="fa-mono-path" aria-label="where this is">
+        {steps}
+      </nav>
+    );
+  }
+  return (
+    <h1 className="fa-mono-path" tabIndex={-1} ref={headingRef}>
+      {steps}
+    </h1>
   );
 }
 
@@ -321,14 +268,19 @@ export default function Monologue({ folders, path, loadEntry, onEntry, folderToo
 
   let page;
   if (view === "entry") {
-    page = <Reading entry={entry} loadEntry={loadEntry} headingRef={heading} />;
+    page = (
+      <>
+        <header className="fa-mono-head">
+          <AddressBar folders={folders} folder={folder} entry={entry} open={open} />
+        </header>
+        <Reading entry={entry} loadEntry={loadEntry} headingRef={heading} />
+      </>
+    );
   } else if (view === "folder") {
     page = (
       <>
         <header className="fa-mono-head">
-          <h1 className="fa-mono-heading" tabIndex={-1} ref={heading}>
-            {folder.name}
-          </h1>
+          <AddressBar folders={folders} folder={folder} open={open} headingRef={heading} />
           {folderTools && <div className="fa-mono-tools">{folderTools(folder)}</div>}
         </header>
         {folder.folders.length > 0 && folderList(folder.folders, true)}
@@ -368,11 +320,10 @@ export default function Monologue({ folders, path, loadEntry, onEntry, folderToo
   } else {
     page = (
       <>
-        <header className="fa-mono-head">
-          <h1 className="fa-mono-heading" tabIndex={-1} ref={heading}>
-            monologue
-          </h1>
-        </header>
+        {/* no title over the top folders: the heading is there for screen readers only */}
+        <h1 className="sr-only" tabIndex={-1} ref={heading}>
+          monologue
+        </h1>
         {folderList(folders, false)}
       </>
     );

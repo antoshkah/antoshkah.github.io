@@ -770,6 +770,55 @@ body.theme-dark .fa-year-menu {
   transform: scale(0.92);
 }
 
+/* the song of the day (Today.jsx), over the covers: the date, then Spotify's player or a line saying there's none,
+   then the set's video when there is one, in a column in the middle. plain, like the rest of the page */
+.fa-day {
+  display: grid;
+  gap: 0.75rem;
+  width: min(100%, 36rem);
+  margin: 0 auto clamp(2.5rem, 8vw, 4rem);
+}
+
+.fa-day-date {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.fa-day-none {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+  opacity: 0.65;
+}
+
+.fa-day-song {
+  display: block;
+  width: 100%;
+  height: 152px;
+  border: 0;
+  border-radius: 12px;
+}
+
+/* the set: 16:9, its corners rounded like the song's player */
+.fa-day-set {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  margin-top: 0.5rem;
+  border-radius: 12px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+}
+
+.fa-day-set iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
 /* the box under the covers (Recommend.jsx): "recommend an album?", a column in the middle with one field, a faint
    pill of the text colour, and the send button, filled with it, inside the field at its end */
 .fa-recommend {
@@ -907,14 +956,10 @@ body.theme-dark .fa-year-menu {
   animation: fa-in 450ms var(--fa-ease) both;
 }
 
-/* an entry: a narrower column, as tall as the screen, so each of its pages sits in the middle and the arrows stay
-   at the bottom */
+/* an entry: a column a little wider than a folder's, for reading, everything in it to the left */
 .fa-mono-page[data-view="entry"] {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
   width: min(100%, 38rem);
-  margin: 0 auto;
+  text-align: left;
 }
 
 /* a folder, or the top list: a column like a file manager's window, everything in it to the left (the heading over
@@ -950,8 +995,84 @@ body.theme-dark .fa-year-menu {
 
 /* headings take the focus when a view opens (for screen readers), without a ring */
 .fa-mono-heading:focus,
-.fa-mono-title:focus {
+.fa-mono-title:focus,
+.fa-mono-path:focus,
+.fa-mono-page h1.sr-only:focus {
   outline: none;
+}
+
+/* the address bar (a folder's, or an entry's), like a file explorer's: a faint box across the column, the top's
+   folder icon, then an arrow and a name for each folder down to this one, and the entry when one is open (bold, the
+   last); the ones before are links up */
+.fa-mono-page[data-view="folder"] .fa-mono-head,
+.fa-mono-page[data-view="entry"] .fa-mono-head {
+  justify-items: stretch;
+  padding-inline: 0;
+}
+
+.fa-mono-path {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.15rem 0.35rem;
+  min-height: 2.75rem;
+  margin: 0;
+  padding: 0.35rem 0.85rem 0.35rem 0.5rem;
+  border: 1px solid color-mix(in srgb, var(--text) 14%, transparent);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--text) 4%, transparent);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.fa-mono-path a {
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  opacity: 0.7;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.fa-mono-path a:hover,
+.fa-mono-path a:focus-visible {
+  opacity: 1;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.fa-mono-path a:focus-visible {
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+}
+
+.fa-mono-path-top {
+  display: grid;
+  place-items: center;
+  padding: 0.2rem;
+}
+
+.fa-mono-path-top .fa-mono-icon {
+  width: 1.5rem;
+}
+
+.fa-mono-path-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
+}
+
+.fa-mono-path-arrow {
+  flex: none;
+  width: 1rem;
+  height: 1rem;
+  opacity: 0.45;
+}
+
+.fa-mono-path-here {
+  font-weight: 700;
 }
 
 /* /post's controls for a folder, under its name */
@@ -1121,11 +1242,11 @@ body.theme-dark .fa-year-menu {
   opacity: 0.75;
 }
 
-/* the entry's text in /post's editor (EntryEditor.jsx), one field under the description */
+/* the entry's text in /post's editor (EntryEditor.jsx), one field under the description, sized like the feed's */
 .fa-mono-body {
-  margin-top: 2rem;
+  margin-top: 2.25rem;
   font-family: var(--font-serif);
-  font-size: 1.15rem;
+  font-size: clamp(1.1rem, 3.6vw, 1.2rem);
   line-height: 1.75;
   overflow-wrap: break-word;
 }
@@ -1135,116 +1256,100 @@ body.theme-dark .fa-year-menu {
   font-size: 0.9rem;
 }
 
-/* one entry, a page at a time (Monologue.jsx Reading): the page in the middle, the arrows and the counter under it */
-.fa-mono-reader {
-  flex: 1 0 auto;
-  display: flex;
-  flex-direction: column;
-  touch-action: pan-y; /* sideways swipes turn the page, up and down still scrolls */
-}
-
-.fa-mono-sheet {
-  flex: 1 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr); /* the text wraps to the column, never wider */
-  align-content: center;
-  padding: 1rem 0 2rem;
-  animation: fa-page-in 420ms var(--fa-ease) both;
-}
-
-/* a page comes in from the side it's turned from (--dir: 1 on, -1 back, 0 just opened) */
-@keyframes fa-page-in {
-  from {
-    opacity: 0;
-    transform: translateX(calc(var(--dir, 0) * 28px));
-  }
-}
-
-/* a paragraph on its own page: the serif, a touch bigger than running text */
-.fa-mono-para {
-  margin: 0;
+/* one entry's text, in one go (Monologue.jsx Reading), its markdown (markdown.jsx) as plain, quiet formatting: the
+   serif throughout, headings bold and a step bigger, lists indented, a quote with a faint line down its side, a line
+   across short and faint. the same rules show /post's preview (EntryEditor.jsx) */
+.fa-mono-text {
+  margin-top: 2.25rem;
   font-family: var(--font-serif);
-  font-size: clamp(1.2rem, 4vw, 1.4rem);
-  line-height: 1.7;
-  white-space: pre-wrap; /* a single line break stays one */
+  font-size: clamp(1.1rem, 3.6vw, 1.2rem);
+  line-height: 1.75;
   overflow-wrap: break-word;
   text-wrap: pretty;
 }
 
-.fa-mono-sheet .fa-mono-note {
-  margin-top: 1.5rem;
+.fa-mono-text > :first-child {
+  margin-top: 0;
 }
 
-/* a web address in the text: underlined in the text's own colour, opens in a new tab */
-.fa-mono-para a {
+.fa-mono-text > :last-child {
+  margin-bottom: 0;
+}
+
+.fa-mono-text p,
+.fa-mono-text ul,
+.fa-mono-text ol,
+.fa-mono-text blockquote {
+  margin: 0 0 1.1em;
+}
+
+.fa-mono-text h2,
+.fa-mono-text h3,
+.fa-mono-text h4 {
+  margin: 1.8em 0 0.5em;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.fa-mono-text h2 {
+  font-size: 1.55em;
+}
+
+.fa-mono-text h3 {
+  font-size: 1.28em;
+}
+
+.fa-mono-text h4 {
+  font-size: 1.08em;
+}
+
+.fa-mono-text ul,
+.fa-mono-text ol {
+  padding-left: 1.4em;
+}
+
+.fa-mono-text li + li {
+  margin-top: 0.3em;
+}
+
+.fa-mono-text blockquote {
+  padding-left: 1em;
+  border-left: 2px solid color-mix(in srgb, var(--text) 30%, transparent);
+  opacity: 0.85;
+}
+
+.fa-mono-text blockquote > :last-child {
+  margin-bottom: 0;
+}
+
+.fa-mono-text hr {
+  width: 30%;
+  height: 1px;
+  margin: 2.2em auto;
+  border: 0;
+  background: color-mix(in srgb, var(--text) 25%, transparent);
+}
+
+.fa-mono-text strong {
+  font-weight: 700;
+}
+
+/* a link in the text: underlined in the text's own colour, opens in a new tab */
+.fa-mono-text a {
   color: inherit;
   text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
 }
 
-.fa-mono-para a:hover,
-.fa-mono-para a:focus-visible {
+.fa-mono-text a:hover,
+.fa-mono-text a:focus-visible {
   text-decoration-thickness: 2px;
 }
 
-.fa-mono-pager {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 1rem;
-}
-
-.fa-mono-turn {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    background-color 150ms ease,
-    opacity 150ms ease,
-    transform 150ms ease;
-}
-
-.fa-mono-turn svg {
-  width: 24px;
-  height: 24px;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 2;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.fa-mono-turn:not(:disabled):hover,
-.fa-mono-turn:focus-visible {
-  background: color-mix(in srgb, var(--text) 8%, transparent);
-  outline: none;
-}
-
-.fa-mono-turn:not(:disabled):active {
-  transform: scale(0.9);
-}
-
-.fa-mono-turn:disabled {
-  opacity: 0.2;
-  cursor: default;
-}
-
-.fa-mono-count {
-  min-width: 3.5rem;
-  font-size: 0.9rem;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  opacity: 0.65;
+.fa-mono-reader > .fa-mono-note {
+  margin-top: 1.5rem;
 }
 
 /* ---------- an empty section (Placeholder.jsx): the scanner, and the section's name over it ---------- */
@@ -1285,7 +1390,6 @@ body.theme-dark .fa-year-menu {
   .fa-exit,
   .fa-exit-icon,
   .fa-mono-page,
-  .fa-mono-sheet,
   .fa-stereo-page {
     animation: none;
   }

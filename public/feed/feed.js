@@ -454,14 +454,17 @@
       return Object.assign(p, { id: "a" + i, created_at: t - i * 86400000 });
     });
     // monologue: a few folders, one left empty and one inside another (parent). demo entries carry their text (the
-    // api's are fetched when opened)
+    // api's are fetched when opened); the first is written in markdown
     const ago = (n) => t - n * 86400000;
     const monologue = {
       folders: [
         { id: "f1", name: "notes", entries: [
           { id: "e1", title: "on keeping a list", description: "why the small things are worth writing down.", created_at: ago(2),
-            body: "most days nothing happens, which is exactly why it's worth writing down.\n\na list doesn't have to be " +
-              "clever. it only has to be there when you look back.\n\nthis one started on a train, on the back of a ticket." },
+            // written in markdown, like the real ones can be: a heading, bold, italics, a list, a quote
+            body: "most days nothing happens, which is exactly why it's **worth writing down**.\n\n" +
+              "## what goes on it\n\n- the weather, roughly\n- one thing someone said\n- *anything* that made the day " +
+              "different\n\na list doesn't have to be clever. it only has to be there when you look back.\n\n" +
+              "> the small things are the ones you forget first.\n\nthis one started on a train, on the back of a ticket." },
           { id: "e2", title: "the walk home", description: "twenty minutes, the same street, a different light every day.",
             created_at: ago(9), body: "left at the bakery, right at the church, straight on until the river.\n\n" +
               "in winter it's dark by the second corner. in june the light lasts the whole way, and longer." },
@@ -499,6 +502,10 @@
         album("s4", "new arrival", "still listening", "2026", "#6b4fa3", "#f0e6ff", null, day(25),
           [song("one", 180, null), song("two", 200, null), song("three", 220, null)]),
       ],
+      // a real song of the day for today (frank ocean, "nikes") and a real set (fred again.., boiler room london),
+      // so the players can be seen
+      days: [{ date: new Date().toLocaleDateString("en-CA"), spotify: "https://open.spotify.com/track/19YKaevk2bce4odJkP5L22" }],
+      set: { youtube: "https://www.youtube.com/watch?v=c0-hvjV2A5Y" },
     };
     // likes on demo moments are only remembered by this browser
     return {

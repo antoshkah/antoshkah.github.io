@@ -54,6 +54,10 @@ Worker reads each album's name, artist, year, cover and songs from Apple's publi
 page), and the page's colour from Spotify's player. Stereo used to be a list of genres, kept in the `settings` table:
 that list is left there, unused.
 
+Stereo also has a song of the day (a Spotify song for any day, or none) and a full length set (one YouTube video),
+both set on `/post`. The days are kept in the `stereo_days` table, which the Worker makes by itself too; the set is
+a row in `settings`.
+
 Anyone on the feed can recommend an album, anonymously, in the box under stereo's albums; `/post` lists them under
 its covers until they're removed. They're kept in the `stereo_recommendations` table, which the Worker also makes by itself.
 One sender can send 5 an hour (told apart by a hash of their address, wiped after the hour) and at most 500 can be

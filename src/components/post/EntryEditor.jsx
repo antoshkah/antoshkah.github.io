@@ -1,11 +1,14 @@
-// one monologue entry, as its page looks on /feed (feed-app.css fa-mono-*, centred), but editable in place: which
-// folder it's in, the title, the one sentence description and the text, in the serif like on the feed. with no entry
+// one monologue entry, as its page looks on /feed (feed-app.css fa-mono-*, left-aligned), but editable in place:
+// which folder it's in, the title, the one sentence description and the text, in the serif like on the feed. the
+// text is markdown (feed/markdown.jsx): "preview" in the bar shows it formatted, as the feed will, and "edit" goes
+// back to the field. with no entry
 // given it starts empty, for a new one in the folder given. an existing entry's text is fetched first (the feed lists
 // entries without it), and it can't be saved before that has arrived, so a save never wipes it.
 import { useEffect, useRef, useState } from "react";
 import { getEntry, request } from "./admin-api.js";
 import { AutoText } from "./MomentEditor.jsx";
 import { allFolders } from "../feed/Monologue.jsx";
+import Markdown from "../feed/markdown.jsx";
 
 const MAX_BODY = 100000; // the api keeps this much of an entry's text
 
@@ -28,6 +31,7 @@ export default function EntryEditor({ conn, entry, folder, folders, onClose, onS
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(isNew ? "" : "loading the text…");
+  const [preview, setPreview] = useState(false); // the text shown formatted instead of in its field
   const viewRef = useRef(null);
   const descRef = useRef(null);
   const bodyRef = useRef(null);
@@ -158,14 +162,20 @@ export default function EntryEditor({ conn, entry, folder, folders, onClose, onS
         <div className="fa-mono-body" ref={bodyRef}>
           {fields.body == null ? (
             <p className="fa-mono-note">{status}</p>
+          ) : preview ? (
+            fields.body.trim() ? (
+              <Markdown className="fa-mono-text" text={fields.body} />
+            ) : (
+              <p className="fa-mono-note">nothing written yet.</p>
+            )
           ) : (
             <AutoText
               className="pe-mono-text"
               value={fields.body}
               onChange={set("body")}
-              placeholder="write… (an empty line starts a new page)"
+              placeholder={"write… markdown works: # a heading, **bold**, *italic*, - a list, > a quote"}
               maxLength={MAX_BODY}
-              aria-label="text"
+              aria-label="text, in markdown"
             />
           )}
         </div>
@@ -180,6 +190,15 @@ export default function EntryEditor({ conn, entry, folder, folders, onClose, onS
             delete
           </button>
         )}
+        <button
+          type="button"
+          className="pa-btn"
+          onClick={() => setPreview((p) => !p)}
+          disabled={fields.body == null}
+          aria-pressed={preview}
+        >
+          {preview ? "edit" : "preview"}
+        </button>
         <span className="pe-status" role="status">
           {fields.body == null ? "" : status}
         </span>

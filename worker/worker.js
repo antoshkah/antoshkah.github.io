@@ -11,7 +11,9 @@
 //                                   tracks: [ { n, disc, name, ms, score } ], date } ] }, the last reviewed
 //                                   first: scores are 0 to 10 in halves, or null (not scored yet); bg is the colour
 //                                   Spotify's player paints behind the album ("" without a Spotify link), cover the
-//                                   address of its artwork (Apple's, else Spotify's);
+//                                   address of its artwork (Apple's, else Spotify's). stereo also has days: [ { date,
+//                                   spotify } ], the songs of the day (a Spotify song link each) from two days ago on,
+//                                   and set: { youtube }, a full length set ("" when there's none);
 //                                   monologue is { folders: [ { id, name, parent, entries: [ { id, title,
 //                                   description, created_at, updated_at } ] } ] }, without the entries' text (see
 //                                   below). the folders are a flat list: parent is the folder it's in, or null
@@ -38,6 +40,9 @@
 //                                   a reviewed album (one link at least; what's missing is read from the links)
 //           PATCH  /stereo/albums/<id>   any of those fields
 //           DELETE /stereo/albums/<id>   removes one album
+//           PUT    /stereo/days/<YYYY-MM-DD>   { spotify }   that day's song (a Spotify song link)
+//           DELETE /stereo/days/<YYYY-MM-DD>   that day has no song
+//           PUT    /stereo/set      { youtube }   the full length set (a YouTube link), or "" for none
 //           GET    /stereo/recommendations   { recommendations: [ { id, album, created_at } ] }, the newest first
 //           DELETE /stereo/recommendations/<id>   removes one recommendation
 //           POST   /monologue/folders        { name, parent? }   a new folder, at the top or inside another
@@ -52,6 +57,7 @@ const MAX_MEDIA = 9; // the cover + 8 more
 const MAX_ARCHIVE = 100;
 const MAX_ALBUMS = 1000; // stereo's reviewed albums
 const MAX_TRACKS = 200; // songs on one album
+const MAX_DAYS = 400; // songs of the day the feed sends: the last two days' and every one set ahead
 const MAX_RECOMMENDATIONS = 500; // albums recommended to stereo and not yet removed on /post
 const RECOMMEND_PER_HOUR = 5; // recommendations from one sender in an hour
 const MAX_FOLDERS = 200; // monologue's folders
@@ -184,13 +190,22 @@ async function allOrNothing(stmt) {
 async function getFeed(env, base) {
   await withParentColumn(env).catch((e) => console.warn("couldn't add monologue's parent column", e.message));
   await withAlbumsTable(env).catch((e) => console.warn("couldn't make stereo's albums table", e.message));
-  const [{ results }, likeRows, archiveRows, albumRows, folderRows, entryRows] = await Promise.all([
+  await withDaysTable(env).catch((e) => console.warn("couldn't make stereo's days table", e.message));
+  const [{ results }, likeRows, archiveRows, albumRows, dayRows, setRows, folderRows, entryRows] = await Promise.all([
     env.DB.prepare("SELECT * FROM moments ORDER BY date DESC, created_at DESC LIMIT 2000").all(),
     allOrNothing(env.DB.prepare("SELECT key, count FROM likes WHERE count > 0")),
     allOrNothing(env.DB.prepare("SELECT * FROM archive ORDER BY created_at DESC LIMIT ?").bind(MAX_ARCHIVE)),
     allOrNothing(
       env.DB.prepare("SELECT * FROM stereo_albums ORDER BY date DESC, created_at DESC LIMIT ?").bind(MAX_ALBUMS)
     ),
+    // from two days back (UTC), so it's still "today" somewhere behind UTC
+    allOrNothing(
+      env.DB.prepare("SELECT date, spotify FROM stereo_days WHERE date >= ? ORDER BY date LIMIT ?").bind(
+        utcDay(-2),
+        MAX_DAYS
+      )
+    ),
+    allOrNothing(env.DB.prepare("SELECT value FROM settings WHERE key = ?").bind(SET_KEY)),
     allOrNothing(
       env.DB.prepare("SELECT id, name, parent FROM monologue_folders ORDER BY created_at ASC LIMIT ?").bind(MAX_FOLDERS)
     ),
@@ -234,7 +249,7 @@ async function getFeed(env, base) {
         h: r.h,
         created_at: r.created_at,
       })),
-      stereo: { albums: albumsOut(albumRows) },
+      stereo: { albums: albumsOut(albumRows), days: dayRows, set: setOut(setRows) },
       monologue: { folders: foldersWithEntries(folderRows, entryRows) },
     },
     200,
@@ -636,6 +651,8 @@ async function stereoAdmin(request, env, url, method, id, sub) {
   await withAlbumsTable(env);
   if (method === "GET" && id === "lookup") return lookupAlbum(url);
   if (id === "recommendations") return recommendationsAdmin(env, method, sub);
+  if (id === "days") return dayAdmin(request, env, method, sub);
+  if (id === "set" && method === "PUT" && !sub) return putSet(request, env);
   if (id !== "albums") throw new HttpError(404, "not found");
   if (method === "POST" && !sub) return createAlbum(request, env);
   if (!ID_RE.test(sub)) throw new HttpError(404, "no such album");
@@ -757,6 +774,95 @@ async function recommendationsAdmin(env, method, id) {
     return json({ ok: true });
   }
   throw new HttpError(404, "not found");
+}
+
+// ---------- stereo's song of the day and its set: any day can have a song (a Spotify song, shown in Spotify's
+// player), set ahead from /post or left without one; and there's one full length set (a YouTube video) under it, or
+// none. the days are a table of their own, made here the first time it's needed; the set is a row in settings ----------
+const SPOTIFY_TRACK_RE = /^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(?:embed\/)?track\/([A-Za-z0-9]{10,40})(?:[/?#]|$)/;
+const YOUTUBE_RE =
+  /^https:\/\/(?:(?:www\.|m\.|music\.)?youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|live\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})(?:[&?#/]|$)/;
+const SET_KEY = "stereo-set";
+
+// a day, YYYY-MM-DD, in UTC: today, or some days before or after it
+const utcDay = (offset = 0) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+
+// a Spotify song's link, the same however it was shared (with intl-xx/, ?si=…), or a 400
+function spotifyTrack(link) {
+  const m = SPOTIFY_TRACK_RE.exec(String(link || "").trim());
+  if (!m) throw new HttpError(400, "that isn't a link to a song on Spotify");
+  return "https://open.spotify.com/track/" + m[1];
+}
+
+// a YouTube video's link, the same whichever way it was shared (youtu.be/…, watch?v=…, live/…), or a 400
+function youtubeVideo(link) {
+  const m = YOUTUBE_RE.exec(String(link || "").trim());
+  if (!m) throw new HttpError(400, "that isn't a link to a YouTube video");
+  return "https://www.youtube.com/watch?v=" + m[1];
+}
+
+let daysTable = null;
+function withDaysTable(env) {
+  if (!daysTable) {
+    daysTable = (async () => {
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS stereo_days (date TEXT PRIMARY KEY, spotify TEXT NOT NULL)").run();
+      await env.DB.prepare("CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL)").run();
+    })().catch((e) => {
+      daysTable = null; // try again next time
+      throw e;
+    });
+  }
+  return daysTable;
+}
+
+// the set, from its settings row: { youtube }, "" when there's none
+function setOut(rows) {
+  try {
+    const youtube = rows[0] ? JSON.parse(rows[0].value).youtube : "";
+    return { youtube: YOUTUBE_RE.test(youtube || "") ? youtube : "" };
+  } catch {
+    return { youtube: "" };
+  }
+}
+
+// PUT /stereo/days/<date> { spotify } sets that day's song, DELETE takes it away. days long gone are cleared out on
+// the way (the feed only sends from two days back)
+async function dayAdmin(request, env, method, date) {
+  await withDaysTable(env);
+  if (!DATE_RE.test(date || "")) throw new HttpError(404, "not found");
+  cleanDate(date);
+  if (method === "PUT") {
+    const spotify = spotifyTrack((await readJson(request)).spotify);
+    await env.DB.prepare("DELETE FROM stereo_days WHERE date < ?").bind(utcDay(-7)).run();
+    await env.DB.prepare(
+      "INSERT INTO stereo_days (date, spotify) VALUES (?, ?) ON CONFLICT(date) DO UPDATE SET spotify = excluded.spotify"
+    )
+      .bind(date, spotify)
+      .run();
+    return json({ date, spotify });
+  }
+  if (method === "DELETE") {
+    await env.DB.prepare("DELETE FROM stereo_days WHERE date = ?").bind(date).run();
+    return json({ ok: true });
+  }
+  throw new HttpError(404, "not found");
+}
+
+// PUT /stereo/set { youtube }: the full length set, or "" to have none
+async function putSet(request, env) {
+  await withDaysTable(env);
+  const link = String((await readJson(request)).youtube || "").trim();
+  if (!link) {
+    await env.DB.prepare("DELETE FROM settings WHERE key = ?").bind(SET_KEY).run();
+    return json({ youtube: "" });
+  }
+  const youtube = youtubeVideo(link);
+  await env.DB.prepare(
+    "INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value"
+  )
+    .bind(SET_KEY, JSON.stringify({ youtube }))
+    .run();
+  return json({ youtube });
 }
 
 // ---------- monologue: writing, kept in folders. a folder has a name and can sit inside another folder (parent); an

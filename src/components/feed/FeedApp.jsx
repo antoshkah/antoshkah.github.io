@@ -20,10 +20,11 @@ import Moments from "./Moments.jsx";
 import Archive from "./Archive.jsx";
 import Stereo, { stereoWayUp } from "./Stereo.jsx";
 import Recommend from "./Recommend.jsx";
+import Today from "./Today.jsx";
 import Monologue, { foldersFrom, wayUp } from "./Monologue.jsx";
 import { ArchiveIcon, BackIcon, MomentsIcon, MonologueIcon, StereoIcon } from "./icons.jsx";
 import { mountLike, seedCounts, setLikesApi } from "./likes.js";
-import { albumsFrom } from "./stereo-albums.js";
+import { albumsFrom, daysFrom, setFrom } from "./stereo-albums.js";
 import { useMedia, useSiteTheme } from "./hooks.js";
 import "./feed-app.css";
 
@@ -95,7 +96,7 @@ export default function FeedApp({ backHref }) {
   const theme = useSiteTheme();
   const narrow = useMedia("(max-width: 520px)");
   const [route, setRoute] = useState(currentRoute);
-  const [data, setData] = useState(null); // { moments, byId, archive, albums, folders }
+  const [data, setData] = useState(null); // { moments, byId, archive, albums, days, set, folders, live }
   const [note, setNote] = useState("");
 
   // ---------- data ----------
@@ -110,6 +111,8 @@ export default function FeedApp({ backHref }) {
         byId: prepared.byId,
         archive,
         albums: albumsFrom(raw.stereo),
+        days: daysFrom(raw.stereo),
+        set: setFrom(raw.stereo),
         folders: foldersFrom(raw.monologue),
         live: !why, // the api's own data, not the demo: recommendations are really sent
       });
@@ -215,6 +218,7 @@ export default function FeedApp({ backHref }) {
           <Stereo
             albums={data.albums}
             path={stereoPath}
+            header={<Today days={data.days} set={data.set} />}
             footer={<Recommend send={data.live ? sendRecommendation : pretendRecommendation} />}
           />
         );

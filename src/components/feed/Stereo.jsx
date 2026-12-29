@@ -6,8 +6,10 @@
 // an album's page takes the colour Spotify's player has behind it, and its text turns black or white to read on it.
 // an album has its own address (#stereo/<album>), and the browser's back button works. inside one, the way back to
 // the grid is the feed's exit button, which turns into a back button there (stereoWayUp, used by FeedApp).
-// under the covers goes footer: on the feed, the box to recommend an album (Recommend.jsx); on /post, the list of
-// what was recommended (post/Recommendations.jsx). with a footer the section shows even before there are albums.
+// over the covers goes header: on the feed, the song of the day and the set (Today.jsx); on /post, their fields
+// (post/TodayAdmin.jsx). under them goes footer: on the feed, the box to recommend an album (Recommend.jsx); on
+// /post, the list of what was recommended (post/Recommendations.jsx). with either, the section shows even before
+// there are albums.
 // /post shows the same grid with onAlbum passed in: there a cover opens the album in its editor (AlbumEditor.jsx).
 import { useEffect, useLayoutEffect, useRef } from "react";
 import Placeholder from "./Placeholder.jsx";
@@ -148,7 +150,7 @@ function AlbumPage({ album, headingRef }) {
   );
 }
 
-export default function Stereo({ albums, path, onAlbum, footer }) {
+export default function Stereo({ albums, path, onAlbum, header, footer }) {
   const album = (!onAlbum && path && albums.find((a) => a.id === path)) || null;
   const here = album ? album.id : "";
 
@@ -171,7 +173,7 @@ export default function Stereo({ albums, path, onAlbum, footer }) {
     if (!here) openedFromGrid = false;
   }, [here]);
 
-  if (!albums.length && !footer) return <Placeholder title="stereo" />;
+  if (!albums.length && !header && !footer) return <Placeholder title="stereo" />;
 
   const colors = album && colorsFor(album.bg);
   return (
@@ -188,6 +190,7 @@ export default function Stereo({ albums, path, onAlbum, footer }) {
           <AlbumPage album={album} headingRef={heading} />
         ) : (
           <>
+            {header}
             {albums.length > 0 && <Covers albums={albums} onAlbum={onAlbum} />}
             {footer}
           </>

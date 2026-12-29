@@ -437,6 +437,35 @@
   border-color: #b3261e;
 }
 
+/* the song of the day and the set, editable (TodayAdmin.jsx), over the covers: the feed's column (feed-app.css
+   fa-day), a field and its save button side by side, each player under its field once there's one */
+.pa-day .pa-field {
+  text-align: left;
+}
+
+.pa-day-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.pa-day-row .pa-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.pa-day-gap {
+  margin-top: 1rem;
+}
+
+.pa-day-remove {
+  justify-self: center;
+}
+
+.pa-day .pa-hint {
+  text-align: center;
+}
+
 /* what people recommended (Recommendations.jsx), under the covers: a column in the middle, a row each (the album,
    then who and when, faint), every other row washed, and a cross on the right to remove it */
 .pa-recs {
@@ -982,6 +1011,11 @@ body.theme-dark .pe-delete {
   padding-inline: 0.75rem 3.75rem;
 }
 
+/* a folder's address bar spans the column, its end clear of the corner button */
+.pa-app .fa-mono-page[data-view="folder"] .fa-mono-head {
+  padding-inline: 0 3.25rem;
+}
+
 /* a folder's popup: its name, centred */
 .pa-folder-dialog {
   width: min(calc(100% - 2rem), 22rem);
@@ -1039,18 +1073,23 @@ body.theme-dark .pe-delete {
 }
 
 /* an entry, editable (EntryEditor.jsx): the feed's entry page (feed-app.css fa-mono-*) with its text in fields, all of
-   it centred and in the serif */
+   it left-aligned and in the serif, like on the feed */
 .pe-mono-page {
   flex: 1 0 auto;
   width: min(100%, 43rem);
   margin: 0 auto;
   padding: calc(1.5rem + env(safe-area-inset-top, 0px)) clamp(1.25rem, 5vw, 2.5rem) 3rem;
-  text-align: center;
+  text-align: left;
 }
 
 .pe-mono .pe-text {
   font-family: var(--font-serif);
-  text-align: center;
+  text-align: left;
+}
+
+/* the preview: the formatted text where the field was, without the feed's gap over it (the field's box has it) */
+.fa-mono-body .fa-mono-text {
+  margin-top: 0;
 }
 
 /* the fields' text lines up with the page's: their padding is taken back by the margin, as in a moment's editor */
@@ -1076,7 +1115,7 @@ body.theme-dark .pe-delete {
   gap: 0.3rem;
   width: fit-content;
   min-height: 2.25rem;
-  margin: 0 auto clamp(0.75rem, 4vh, 2rem);
+  margin: 0 0 clamp(0.75rem, 4vh, 2rem) -0.9rem; /* its name lines up with the title under it */
   padding: 0 0.6rem 0 0.9rem;
   border-radius: 999px;
   opacity: 0.7;

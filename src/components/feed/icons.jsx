@@ -33,13 +33,11 @@ export const StereoIcon = () => (
   </Line>
 );
 
-// monologue: a thought bubble, a puffy cloud (round bumps all the way round) trailing two small bubbles to the
-// bottom left
+// monologue: a folder, like a file explorer's: its tab on the top left, and the line where its front opens
 export const MonologueIcon = () => (
   <Line>
-    <path d="M10.8 4.39A3.82 3.82 0 0 1 17.38 4.74A3.18 3.18 0 0 1 21.11 8.75A2.92 2.92 0 0 1 19.19 13.4A3.7 3.7 0 0 1 13.05 15.19A3.6 3.6 0 0 1 7.33 12.77A2.85 2.85 0 0 1 6.33 7.97A3.32 3.32 0 0 1 10.8 4.39z" />
-    <circle cx="6.2" cy="18" r="1.5" />
-    <circle cx="2.9" cy="21.2" r="1" fill="currentColor" />
+    <path d="M2.5 6.5A1.5 1.5 0 0 1 4 5h5.2l2.2 2.4H20a1.5 1.5 0 0 1 1.5 1.5v9.6A1.5 1.5 0 0 1 20 20H4a1.5 1.5 0 0 1-1.5-1.5Z" />
+    <path d="M2.5 10.4h19" />
   </Line>
 );
 
