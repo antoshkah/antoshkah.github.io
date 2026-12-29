@@ -58,7 +58,7 @@ html.fd-locked body {
 }
 
 /* ---------- page title: "feed" in cut-out newspaper letters (the .wip-cut paper from style.css),
-   pasted up like the main page's "app" link: white / black / white / black ---------- */
+   pasted up white / black / white / black ---------- */
 .fd-title {
   display: flex;
   justify-content: center;

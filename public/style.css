@@ -272,7 +272,7 @@ body.theme-dark .site-theme-toggle-icon {
   }
 }
 
-/* opening about and apps: the items drop in one after another, the main page's menu animation
+/* opening about: the items drop in one after another, the main page's menu animation
    (src/pages/main) on a smaller scale: a short drop with a little blur, not from the top. the back button comes last.
    a page with more than one group of items (about) numbers them itself with --d, so the order runs down the page */
 .center > .links > *,
@@ -401,7 +401,7 @@ html.page-enter main {
 }
 
 /* "wip": cut-out newspaper letters, ransom-note style. sized in em, so the letters grow with the font size they're
-   given: 1rem as it was, or the apps page's big one (.wip-big) */
+   given. the feed's moment page title uses the same paper (feed.css .fd-title) */
 .wip {
   display: inline-flex;
   align-items: center;
@@ -409,10 +409,6 @@ html.page-enter main {
   margin: 0;
   padding: 0.15em 0;
   font-size: 1rem;
-}
-
-.wip-big {
-  font-size: clamp(2.2rem, 11vw, 3.4rem);
 }
 
 .wip-cut {

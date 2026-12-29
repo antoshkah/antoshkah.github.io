@@ -19,6 +19,9 @@
 //           POST   /like/<id>       { liked: true | false } adds or takes back one like on a moment → { likes }
 //           GET    /monologue/entries/<id>   one monologue entry with its text: { id, folder, title, description,
 //                                   body, created_at, updated_at }
+//           POST   /stereo/recommendations   { album }   an album recommended, anonymously, in the box under
+//                                   stereo's albums (what it is, in the sender's words). a few an hour from one
+//                                   sender, and only so many waiting at once
 // admin:    GET    /me              checks the token
 //           PUT    /m/<key>         upload one file (body = the file)
 //           POST   /moments         { title, description, location, backdrop, date, media: [ { kind, key, thumb?, poster?, w, h, duration? } ] }
@@ -35,6 +38,8 @@
 //                                   a reviewed album (one link at least; what's missing is read from the links)
 //           PATCH  /stereo/albums/<id>   any of those fields
 //           DELETE /stereo/albums/<id>   removes one album
+//           GET    /stereo/recommendations   { recommendations: [ { id, album, created_at } ] }, the newest first
+//           DELETE /stereo/recommendations/<id>   removes one recommendation
 //           POST   /monologue/folders        { name, parent? }   a new folder, at the top or inside another
 //           PATCH  /monologue/folders/<id>   any of { name, parent } (parent moves it: a folder id, or null for the
 //                                   top; never into itself or one of its own subfolders)
@@ -47,6 +52,8 @@ const MAX_MEDIA = 9; // the cover + 8 more
 const MAX_ARCHIVE = 100;
 const MAX_ALBUMS = 1000; // stereo's reviewed albums
 const MAX_TRACKS = 200; // songs on one album
+const MAX_RECOMMENDATIONS = 500; // albums recommended to stereo and not yet removed on /post
+const RECOMMEND_PER_HOUR = 5; // recommendations from one sender in an hour
 const MAX_FOLDERS = 200; // monologue's folders
 const MAX_ENTRIES = 5000; // monologue's entries, all folders together (/feed lists them all, without their text)
 const MAX_BODY = 100000; // an entry's text, in characters: a long essay
@@ -93,6 +100,7 @@ async function route(request, env) {
   if ((method === "GET" || method === "HEAD") && section === "m" && id) return getMedia(request, env, id);
   if (method === "POST" && section === "like" && id) return like(request, env, id);
   if (method === "GET" && section === "monologue" && id === "entries" && sub) return getEntry(env, sub);
+  if (method === "POST" && section === "stereo" && id === "recommendations" && !sub) return recommend(request, env);
 
   // everything below needs the admin token
   await requireAdmin(request, env);
@@ -627,6 +635,7 @@ function albumsOut(rows) {
 async function stereoAdmin(request, env, url, method, id, sub) {
   await withAlbumsTable(env);
   if (method === "GET" && id === "lookup") return lookupAlbum(url);
+  if (id === "recommendations") return recommendationsAdmin(env, method, sub);
   if (id !== "albums") throw new HttpError(404, "not found");
   if (method === "POST" && !sub) return createAlbum(request, env);
   if (!ID_RE.test(sub)) throw new HttpError(404, "no such album");
@@ -674,6 +683,80 @@ async function deleteAlbum(env, id) {
   const { meta } = await env.DB.prepare("DELETE FROM stereo_albums WHERE id = ?").bind(id).run();
   if (!meta.changes) throw new HttpError(404, "no such album");
   return json({ ok: true });
+}
+
+// ---------- stereo's recommendations: anyone on the feed can recommend an album, anonymously (a line saying what it
+// is), and /post lists them until they're removed. one sender can send a few an hour: senders are
+// told apart by a hash of their address (with the admin token mixed in, so it can't be worked back), and that hash
+// is wiped once the hour is up. the table is made here the first time it's needed, like the albums' ----------
+let recommendationsTable = null;
+function withRecommendationsTable(env) {
+  if (!recommendationsTable) {
+    recommendationsTable = env.DB.prepare(
+      "CREATE TABLE IF NOT EXISTS stereo_recommendations (id TEXT PRIMARY KEY, album TEXT NOT NULL, " +
+        "sender TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL)"
+    )
+      .run()
+      .catch((e) => {
+        recommendationsTable = null; // try again next time
+        throw e;
+      });
+  }
+  return recommendationsTable;
+}
+
+// who sent a recommendation, as a hash (or "" when Cloudflare doesn't say, as on a local test)
+async function senderOf(request, env) {
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  if (!ip) return "";
+  const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(ip + "\n" + (env.ADMIN_TOKEN || "")));
+  return [...new Uint8Array(hash).slice(0, 16)].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function recommend(request, env) {
+  await withRecommendationsTable(env);
+  const body = await readJson(request);
+  const album = oneLine(body.album, 200);
+  if (!album) throw new HttpError(400, "which album?");
+  const now = Date.now();
+  const hourAgo = now - 3600 * 1000;
+  const sender = await senderOf(request, env);
+  await env.DB.prepare("UPDATE stereo_recommendations SET sender = '' WHERE sender != '' AND created_at < ?")
+    .bind(hourAgo)
+    .run();
+  const { waiting, mine } = await env.DB.prepare(
+    "SELECT count(*) AS waiting, coalesce(sum(sender != '' AND sender = ? AND created_at >= ?), 0) AS mine " +
+      "FROM stereo_recommendations"
+  )
+    .bind(sender, hourAgo)
+    .first();
+  if (mine >= RECOMMEND_PER_HOUR) throw new HttpError(429, "that's a lot of albums for one hour, try again later");
+  if (waiting >= MAX_RECOMMENDATIONS) throw new HttpError(429, "the box is full for now, try again another day");
+  await env.DB.prepare(
+    "INSERT INTO stereo_recommendations (id, album, sender, created_at) VALUES (?, ?, ?, ?)"
+  )
+    .bind(crypto.randomUUID(), album, sender, now)
+    .run();
+  return json({ ok: true }, 201);
+}
+
+// /post's list (GET), and removing one (DELETE /stereo/recommendations/<id>)
+async function recommendationsAdmin(env, method, id) {
+  await withRecommendationsTable(env);
+  if (method === "GET" && !id) {
+    const { results } = await env.DB.prepare(
+      "SELECT id, album, created_at FROM stereo_recommendations ORDER BY created_at DESC, rowid DESC LIMIT ?"
+    )
+      .bind(MAX_RECOMMENDATIONS)
+      .all();
+    return json({ recommendations: results });
+  }
+  if (method === "DELETE" && ID_RE.test(id)) {
+    const { meta } = await env.DB.prepare("DELETE FROM stereo_recommendations WHERE id = ?").bind(id).run();
+    if (!meta.changes) throw new HttpError(404, "no such recommendation");
+    return json({ ok: true });
+  }
+  throw new HttpError(404, "not found");
 }
 
 // ---------- monologue: writing, kept in folders. a folder has a name and can sit inside another folder (parent); an

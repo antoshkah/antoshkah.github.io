@@ -437,6 +437,101 @@
   border-color: #b3261e;
 }
 
+/* what people recommended (Recommendations.jsx), under the covers: a column in the middle, a row each (the album,
+   then who and when, faint), every other row washed, and a cross on the right to remove it */
+.pa-recs {
+  width: min(100%, 32rem);
+  margin: clamp(2.5rem, 8vw, 4rem) auto 0;
+}
+
+.pa-recs:first-child {
+  margin-top: 0;
+}
+
+.pa-recs h2 {
+  margin: 0 0 0.6rem;
+  padding-inline: 0.75rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.pa-recs h2 span {
+  font-weight: 500;
+  opacity: 0.5;
+}
+
+.pa-recs ul {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa-recs li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.4rem 0.55rem 0.75rem;
+  border-radius: 10px;
+}
+
+.pa-recs li:nth-child(odd) {
+  background: color-mix(in srgb, var(--text) 5%, transparent);
+}
+
+.pa-recs li b {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.pa-recs li span {
+  display: block;
+  margin-top: 0.1rem;
+  font-size: 0.8rem;
+  opacity: 0.6;
+}
+
+.pa-recs li button {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  opacity: 0.6;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.pa-recs li button:hover,
+.pa-recs li button:focus-visible {
+  background: color-mix(in srgb, var(--text) 10%, transparent);
+  opacity: 1;
+}
+
+.pa-recs li button:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 1px;
+}
+
+.pa-recs li svg {
+  width: 1.1rem;
+  height: 1.1rem;
+}
+
+.pa-recs-note {
+  margin: 0;
+  padding-inline: 0.75rem;
+  font-size: 0.85rem;
+  opacity: 0.6;
+}
+
 /* ---------- an album, editable (AlbumEditor.jsx): its page as on the feed (feed-app.css fa-album-*), in its colour,
    with its two links above it and a score to pick for the album and for every song ---------- */
 .pe-album-page {

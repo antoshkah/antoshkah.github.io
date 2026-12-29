@@ -19,6 +19,7 @@ import GooeyNav from "../react-bits/GooeyNav.jsx";
 import Moments from "./Moments.jsx";
 import Archive from "./Archive.jsx";
 import Stereo, { stereoWayUp } from "./Stereo.jsx";
+import Recommend from "./Recommend.jsx";
 import Monologue, { foldersFrom, wayUp } from "./Monologue.jsx";
 import { ArchiveIcon, BackIcon, MomentsIcon, MonologueIcon, StereoIcon } from "./icons.jsx";
 import { mountLike, seedCounts, setLikesApi } from "./likes.js";
@@ -55,6 +56,21 @@ function currentRoute() {
 const like = (moment, host) => mountLike(moment, host, 18);
 
 const feedApi = () => ((window.FEED_CONFIG && window.FEED_CONFIG.api) || "").replace(/\/+$/, "");
+
+// an album recommended in the box under stereo's covers, sent to the api. a refusal carries the api's own words
+// (too many this hour, the box is full) for the box to show. with demo data nothing is sent: it just says thanks
+async function sendRecommendation(body) {
+  const res = await fetch(feedApi() + "/stereo/recommendations", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+  }).catch(() => null);
+  if (res && res.ok) return;
+  const data = res ? await res.json().catch(() => ({})) : {};
+  throw new Error(data.error || "couldn't send it, try again in a bit");
+}
+
+const pretendRecommendation = () => new Promise((done) => setTimeout(done, 500));
 
 // a monologue entry with its text (/feed lists entries without it)
 function loadEntry(id) {
@@ -95,6 +111,7 @@ export default function FeedApp({ backHref }) {
         archive,
         albums: albumsFrom(raw.stereo),
         folders: foldersFrom(raw.monologue),
+        live: !why, // the api's own data, not the demo: recommendations are really sent
       });
       if (why) setNote(why);
     };
@@ -194,7 +211,13 @@ export default function FeedApp({ backHref }) {
       case "archive":
         return <Archive photos={data.archive} theme={theme} narrow={narrow} />;
       case "stereo":
-        return <Stereo albums={data.albums} path={stereoPath} />;
+        return (
+          <Stereo
+            albums={data.albums}
+            path={stereoPath}
+            footer={<Recommend send={data.live ? sendRecommendation : pretendRecommendation} />}
+          />
+        );
       case "monologue":
         return <Monologue folders={data.folders} path={monologuePath} loadEntry={loadEntry} />;
       default:

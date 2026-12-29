@@ -2,8 +2,7 @@
 // the main page: the name in the middle (components/MainTitle.jsx: "antoshkah" is written, backspaced to "kah!",
 // which then becomes React Bits TechText, letters you can drag around), and a hamburger at the top. its menu opens in
 // the middle of the screen, one row of round icon buttons, each named under it: feed (moments' circle in a square),
-// apps (the same square with an A), theme (light/dark) and about (an info icon), and the page fades back while it's
-// open. the icons and their names shimmer like the menu's words used to (React Bits GradientText): the theme's warm
+// theme (light/dark) and about (an info icon), and the page fades back while it's open. the icons and their names shimmer like the menu's words used to (React Bits GradientText): the theme's warm
 // browns sliding slowly across and back (.home-shine). on phones the hamburger is a little bigger, for thumbs. behind
 // it all, React Bits Heatwave in the theme's colours, coming down from the top (components/MainBackground.jsx).
 import Page from "../../layouts/Page.astro";
@@ -23,8 +22,6 @@ const SQUARE = "<rect x='3.5' y='3.5' width='17' height='17' stroke-linejoin='mi
 const GLYPHS = {
   // the moments icon from the feed's nav (components/feed/icons.jsx MomentsIcon): a circle in a square
   feed: glyph(SQUARE + "<circle cx='12' cy='12' r='4.6'/>"),
-  // the same square, with an A in it
-  apps: glyph(SQUARE + "<path d='M8.6 16.3 12 7.7l3.4 8.6M9.75 13.4h4.5'/>"),
   // an info icon
   about: glyph("<circle cx='12' cy='12' r='9.5'/><path d='M12 11v5.5'/><circle cx='12' cy='7.6' r='0.6' fill='#000'/>"),
 };
@@ -50,15 +47,11 @@ const GLYPHS = {
         <span class="home-mark"><span class="home-glyph home-shine" style={GLYPHS.feed} aria-hidden="true"></span></span>
         <span class="home-label home-shine">feed</span>
       </a>
-      <a class="home-icon" href={url("app/")} data-shortcut-key="a" style="--i: 1">
-        <span class="home-mark"><span class="home-glyph home-shine" style={GLYPHS.apps} aria-hidden="true"></span></span>
-        <span class="home-label home-shine">apps</span>
-      </a>
-      <button class="home-icon home-theme" id="theme-button" type="button" aria-label="theme: switch to light mode" style="--i: 2">
+      <button class="home-icon home-theme" id="theme-button" type="button" aria-label="theme: switch to light mode" style="--i: 1">
         <span class="home-mark"><span class="home-orb home-shine" aria-hidden="true"></span></span>
         <span class="home-label home-shine" aria-hidden="true">theme</span>
       </button>
-      <a class="home-icon" href={url("about/")} data-shortcut-key="b" style="--i: 3">
+      <a class="home-icon" href={url("about/")} data-shortcut-key="b" style="--i: 2">
         <span class="home-mark"><span class="home-glyph home-shine" style={GLYPHS.about} aria-hidden="true"></span></span>
         <span class="home-label home-shine">about</span>
       </a>
@@ -215,7 +208,7 @@ const GLYPHS = {
   }
 
   /* ---------- the menu: in the middle of the screen, a row of round icon buttons with their names under them,
-     dropping in one after another (feed, apps, theme, about) ---------- */
+     dropping in one after another (feed, theme, about) ---------- */
   .home-menu {
     position: fixed;
     z-index: 2;

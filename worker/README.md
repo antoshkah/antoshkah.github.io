@@ -54,6 +54,11 @@ Worker reads each album's name, artist, year, cover and songs from Apple's publi
 page), and the page's colour from Spotify's player. Stereo used to be a list of genres, kept in the `settings` table:
 that list is left there, unused.
 
+Anyone on the feed can recommend an album, anonymously, in the box under stereo's albums; `/post` lists them under
+its covers until they're removed. They're kept in the `stereo_recommendations` table, which the Worker also makes by itself.
+One sender can send 5 an hour (told apart by a hash of their address, wiped after the hour) and at most 500 can be
+waiting at once.
+
 Monologue (folders of writing) keeps its folders and entries in two more tables. To turn it on: paste the whole of
 [`schema.sql`](schema.sql) into the D1 console again and **Execute**, then redeploy `worker.js`. Until then the feed's
 monologue is empty, and adding a folder on `/post` says the tables are missing.

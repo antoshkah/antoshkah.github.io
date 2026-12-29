@@ -525,6 +525,7 @@ body.theme-dark .fa-year-menu {
   background: color-mix(in srgb, var(--text) 8%, transparent);
   color: inherit;
   font: inherit;
+  text-decoration: none; /* a cover with no art shows its name: not underlined, though it's a link */
   cursor: pointer;
   box-shadow: 0 6px 18px rgb(0 0 0 / 0.14);
   transition:
@@ -767,6 +768,115 @@ body.theme-dark .fa-year-menu {
 
 .fa-listen:active {
   transform: scale(0.92);
+}
+
+/* the box under the covers (Recommend.jsx): "recommend an album?", a column in the middle with one field, a faint
+   pill of the text colour, and the send button, filled with it, inside the field at its end */
+.fa-recommend {
+  display: grid;
+  gap: 0.6rem;
+  width: min(100%, 26rem);
+  margin: clamp(2.5rem, 8vw, 4rem) auto 0;
+}
+
+.fa-recommend:first-child {
+  margin-top: 0;
+}
+
+.fa-recommend h2 {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+  text-align: center;
+}
+
+.fa-recommend input {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: 0.5rem 1rem;
+  border: 1px solid color-mix(in srgb, var(--text) 16%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--text) 6%, transparent);
+  color: inherit;
+  font: inherit;
+  font-size: 16px; /* 16px stops iOS zooming in */
+}
+
+.fa-recommend input::placeholder {
+  color: inherit;
+  opacity: 0.5;
+}
+
+.fa-recommend input:focus-visible {
+  outline: none;
+  border-color: color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+.fa-recommend input:disabled {
+  opacity: 0.6;
+}
+
+.fa-recommend-field {
+  position: relative;
+}
+
+.fa-recommend-field input {
+  padding-right: 5rem; /* the text stops short of the button */
+}
+
+.fa-recommend-send {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.3rem;
+  bottom: 0.3rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    opacity 150ms ease,
+    transform 150ms ease;
+}
+
+.fa-recommend-send:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.fa-recommend-send:not(:disabled):active {
+  transform: scale(0.96);
+}
+
+.fa-recommend-send:focus-visible,
+.fa-recommend-again:focus-visible {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.fa-recommend-note {
+  margin: 0;
+  font-size: 0.9rem;
+  text-align: center;
+  opacity: 0.75;
+}
+
+/* "recommend another": a link in the thank you line */
+.fa-recommend-again {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
 /* ---------- monologue (Monologue.jsx): the folders, a folder's entries, an entry to read, each in the middle of the

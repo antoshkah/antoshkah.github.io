@@ -124,7 +124,7 @@ window.backArrowReset = function (button) {
   if (scope) scope.classList.remove("back-leaving");
 };
 
-// the about and apps pages drop their items in one after another (style.css, drop-in). something inside an item that
+// the about page drops its items in one after another (style.css, drop-in). something inside an item that
 // animates by itself (the about page's glass icons) waits for its item to land: afterDropIn(el, fn)
 // calls fn once the drop-in of the item holding el has finished, or right away if there is none (reduced motion)
 window.afterDropIn = function (el, fn) {
